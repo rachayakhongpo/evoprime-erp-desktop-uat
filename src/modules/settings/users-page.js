@@ -1,14 +1,4 @@
-/**
- * จัดการผู้ใช้/ตำแหน่ง (เฉพาะผู้บริหาร)
- * route: #/settings/users (รายการ) · #/settings/users/:id (แก้)
- * ตารางที่ใช้: profiles, positions
- * กติกาสำคัญ:
- *  - ตำแหน่งกำหนดสิทธิ์ทั้งหมด · เปลี่ยนได้เฉพาะผู้บริหาร (ฐานข้อมูลบังคับ)
- *  - ไม่มีการลบผู้ใช้ ใช้ "ปิดใช้งาน" แทน (ประวัติ "ใครทำ" ยังอ่านได้)
- *  - เพิ่มพนักงาน: เรียก Edge Function invite-employee (key ระดับผู้ดูแลอยู่ในฟังก์ชันเท่านั้น ไม่อยู่ในหน้าเว็บ)
- *    → พนักงานได้อีเมลลิงก์ตั้งรหัสผ่านเอง · ตำแหน่งตั้งให้ทันที
- *    ยังเพิ่มทาง Supabase Dashboard ได้เหมือนเดิม (ขึ้นในรายการแบบ "รอกำหนดตำแหน่ง")
- */
+/** รายชื่อพนักงานและการกำหนดตำแหน่งโดยผู้พัฒนาระบบ */
 import { element, emptyState, statusChip } from '../../shared/ui/dom.js';
 import {
   createFormField,
@@ -32,7 +22,7 @@ export function profileChip(profile) {
   if (!profile.is_active) return statusChip('ปิดใช้งาน', 'red');
   if (!profile.position_code) return statusChip('รอกำหนดตำแหน่ง', 'gold');
   const name = profile.positions?.name_th ?? profile.position_code;
-  return statusChip(profile.can_switch_role ? `${name} · สลับมุมมองได้` : name, 'purple');
+  return statusChip(name, 'purple');
 }
 
 export async function renderUsersPage(container, _params, context) {
@@ -41,10 +31,7 @@ export async function renderUsersPage(container, _params, context) {
   container.append(
     subHeader({ title: 'ผู้ใช้และตำแหน่ง', eyebrow: 'ตั้งค่า', backHref: '#/settings' }),
     pageBody([
-      await renderInviteSection(context, () => {
-        container.replaceChildren();
-        renderUsersPage(container, {}, context);
-      }),
+      element('p', { className: 'muted', text: 'เพิ่มบัญชีทดสอบผ่าน Supabase Authentication' }),
       result.ok ? null : emptyState(result.errorMessage),
       element(
         'div',
@@ -85,7 +72,20 @@ export async function renderUserEditPage(container, { id }, context) {
     );
     return;
   }
-  const isSelf = profile.id === context.sessionStore.getState().profile.id;
+  const actor = context.sessionStore.getState().profile;
+  if (actor.realPositionCode !== 'developer') {
+    container.append(
+      subHeader({ title: profile.full_name, backHref: '#/settings/users' }),
+      pageBody([
+        element('p', {
+          text: profile.positions?.name_th ?? profile.position_code ?? 'รอกำหนดตำแหน่ง',
+        }),
+      ])
+    );
+    return;
+  }
+  const privileged = ['executive', 'developer'];
+  const protectedAccess = profile.id === actor.id || privileged.includes(profile.position_code);
   const fields = [
     { name: 'full_name', label: 'ชื่อ-นามสกุล', required: true },
     { name: 'nickname', label: 'ชื่อเล่น' },
@@ -94,31 +94,24 @@ export async function renderUserEditPage(container, { id }, context) {
       name: 'position_code',
       label: 'ตำแหน่ง (กำหนดสิทธิ์ทั้งหมด)',
       type: 'select',
-      options: (positionResult.data ?? []).map((position) => ({
-        value: position.code,
-        label: position.name_th,
-      })),
-      // ชุด 28: ผู้พัฒนาระบบ = บัญชีผู้ดูแล/ผู้พัฒนา ดูได้ทุกหน้า (สลับ "ดูในฐานะ…" ได้เสมอ) แก้ไขไม่ได้
-      hint: 'ว่าง = ยังไม่มีสิทธิ์เห็นข้อมูลใด ๆ · ผู้พัฒนาระบบ = ดูได้ทุกหน้า แก้ไขไม่ได้ ไม่เห็นชื่อสารจริง/% สูตร/ต้นทุน',
-      // กันผู้บริหารถอดสิทธิ์ตัวเองโดยไม่ตั้งใจ
-      readOnly: isSelf,
+      options: (positionResult.data ?? [])
+        .filter(
+          (position) =>
+            !privileged.includes(position.code) || position.code === profile.position_code
+        )
+        .map((position) => ({
+          value: position.code,
+          label: position.name_th,
+        })),
+      readOnly: protectedAccess,
     },
     {
       name: 'is_active',
       label: 'ใช้งานได้ (ไม่ติ๊ก = ปิดบัญชี เข้าระบบแล้วไม่เห็นข้อมูล)',
       type: 'checkbox',
-      readOnly: isSelf,
+      readOnly: protectedAccess,
     },
-    // บัญชีพิเศษ (ชุด 20-21): เมนู "ดูในฐานะ…" — เฉพาะบัญชีผู้บริหาร (คำตอบ PR #26 ข้อ 1 · ฐานข้อมูลบังคับ)
-    // ยังไม่ได้รัน SQL ชุด 20 = ไม่มีคอลัมน์ → ไม่แสดงช่องนี้
-    'can_switch_role' in profile && profile.position_code === 'executive'
-      ? {
-          name: 'can_switch_role',
-          label: 'สลับมุมมองตำแหน่งได้ ("ดูในฐานะ…" ทุกตำแหน่ง — เฉพาะบัญชีผู้บริหาร)',
-          type: 'checkbox',
-        }
-      : null,
-  ].filter(Boolean);
+  ];
   const form = element(
     'form',
     { className: 'form', attributes: { novalidate: true, id: 'form-user' } },
@@ -139,10 +132,10 @@ export async function renderUserEditPage(container, { id }, context) {
     }),
     pageBody([
       element('section', { className: 'card' }, [
-        isSelf
+        protectedAccess
           ? element('p', {
               className: 'muted',
-              text: 'บัญชีของคุณเอง: เปลี่ยนตำแหน่ง/ปิดใช้งานตัวเองไม่ได้ (ให้ผู้บริหารอีกคนทำ)',
+              text: 'การเปลี่ยนตำแหน่งหรือสถานะของบัญชีผู้ดูแลระบบทำผ่าน Supabase',
             })
           : null,
         form,
@@ -159,69 +152,18 @@ export async function renderUserEditPage(container, { id }, context) {
     const errorMessage = validateFieldValues(editableFields, values);
     if (errorMessage) return message.showError(errorMessage);
     setBusy(saveButton, true);
-    const result = await context.dataService.update('profiles', id, values);
+    const result = await context.dataService.rpc('update_employee_access', {
+      target_user_id: id,
+      employee_full_name: values.full_name,
+      employee_nickname: values.nickname || null,
+      employee_phone: values.phone || null,
+      employee_position: protectedAccess ? profile.position_code : values.position_code || null,
+      employee_active: protectedAccess ? profile.is_active : values.is_active,
+    });
     setBusy(saveButton, false);
     if (!result.ok) return message.showError(result.errorMessage);
     if (!result.data) return message.showError('ไม่ได้บันทึก — ตำแหน่งของคุณไม่มีสิทธิ์แก้ผู้ใช้');
+    if (profile.id === actor.id) await context.sessionStore.reloadProfile();
     window.location.hash = '#/settings/users';
   });
-}
-
-/** ฟอร์ม "+ เพิ่มพนักงาน" (ชื่อ อีเมล ตำแหน่ง) → อีเมลเชิญตั้งรหัสผ่าน */
-async function renderInviteSection(context, reload) {
-  const positions = await context.dataService.list('positions', { order: [['sort_order', true]] });
-  const fields = [
-    { name: 'full_name', label: 'ชื่อ-นามสกุล', required: true },
-    { name: 'nickname', label: 'ชื่อเล่น' },
-    { name: 'email', label: 'อีเมล (ใช้ login)', type: 'email', required: true },
-    {
-      name: 'position_code',
-      label: 'ตำแหน่ง',
-      type: 'select',
-      required: true,
-      options: (positions.data ?? []).map((position) => ({
-        value: position.code,
-        label: position.name_th,
-      })),
-    },
-  ];
-  const form = element(
-    'form',
-    { className: 'form', attributes: { novalidate: true } },
-    fields.map((field) => createFormField(field))
-  );
-  const message = createMessage();
-  const button = element('button', {
-    className: 'button is-primary is-compact',
-    text: 'ส่งอีเมลเชิญ',
-    attributes: { type: 'submit' },
-  });
-  form.append(
-    element('div', {
-      className: 'muted',
-      text: 'พนักงานจะได้อีเมลลิงก์ "ตั้งรหัสผ่าน" แล้ว login ได้ทันทีตามตำแหน่งที่เลือก',
-    }),
-    message.element,
-    button
-  );
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const values = readFormValues(form, fields);
-    const errorMessage = validateFieldValues(fields, values);
-    if (errorMessage) return message.showError(errorMessage);
-    setBusy(button, true, 'กำลังส่ง...');
-    const result = await context.dataService.invokeFunction('invite-employee', values);
-    setBusy(button, false);
-    if (!result.ok) {
-      return message.showError(
-        `${result.errorMessage} (ถ้าเพิ่งติดตั้ง ตรวจว่า deploy Edge Function แล้ว — docs/DEPLOY-EDGE-FUNCTIONS.md)`
-      );
-    }
-    window.alert(result.data?.warning ?? `ส่งอีเมลเชิญไปที่ ${values.email} แล้ว`);
-    reload();
-  });
-  return element('details', { className: 'card' }, [
-    element('summary', { className: 'button is-primary is-compact', text: '+ เพิ่มพนักงาน' }),
-    form,
-  ]);
 }

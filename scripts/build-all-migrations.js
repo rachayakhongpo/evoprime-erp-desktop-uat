@@ -295,6 +295,13 @@ export const SQL_EDITOR_BUNDLES = [
     nextStep:
       'ไม่มีขั้นตอนเพิ่ม — ลองเข้าบัญชีผู้พัฒนาระบบ ดูในฐานะผู้บริหาร หน้าใบแจ้งหนี้ต้องว่าง',
   },
+  {
+    outputFile: 'MIGRATIONS-30-direct-role-access.sql',
+    title: 'MIGRATIONS-30 — สิทธิ์ตามบัญชีจริงและจัดการสิทธิ์พนักงาน',
+    firstVersion: '202612241000',
+    lastVersion: '202612241000',
+    nextStep: 'ทดสอบผู้บริหาร ผู้พัฒนาระบบ และบัญชีพนักงานใน Sandbox',
+  },
 ];
 
 export function listMigrations() {

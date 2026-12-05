@@ -6,9 +6,7 @@
 import { canSeeBilling } from '../../shared/constants/formula-visibility.js';
 import { canWrite } from '../../shared/constants/write-permissions.js';
 import { createSignOutButton } from '../../app/auth/no-access-page.js';
-import { canUseViewAs, switchViewAs, viewAsChoices } from '../../app/auth/view-as.js';
 import { dashboardsFor } from '../dashboard/dashboard-definitions.js';
-import { setBusy } from '../../shared/ui/form-helpers.js';
 import { POSITIONS } from '../../shared/constants/positions.js';
 import { element } from '../../shared/ui/dom.js';
 import { ICONS } from '../../shared/ui/icons.js';
@@ -77,46 +75,6 @@ function menuLink(href, label) {
   ]);
 }
 
-/**
- * การ์ด "ดูในฐานะ…" (บัญชีที่ผู้บริหารเปิดสิทธิ์สลับมุมมอง) — แตะตำแหน่ง = สลับทันที (สิทธิ์ฐานข้อมูลเปลี่ยนตาม)
- */
-function renderViewAsCard(profile, context) {
-  if (!canUseViewAs(profile)) return null;
-  const choices = viewAsChoices(profile.realPositionCode);
-  const buttons = [
-    { value: null, label: `ตัวเอง (${profile.realPositionName ?? '-'})` },
-    ...choices,
-  ].map((choice) =>
-    element('button', {
-      className: 'chip-choice',
-      text: choice.label,
-      attributes: {
-        type: 'button',
-        'aria-pressed': String((profile.viewingAs ?? null) === choice.value),
-      },
-      on: {
-        click: async (event) => {
-          const button = event.currentTarget;
-          setBusy(button, true, 'กำลังสลับ...');
-          const result = await switchViewAs(context, choice.value);
-          setBusy(button, false);
-          if (!result.ok) window.alert(result.errorMessage);
-        },
-      },
-    })
-  );
-  return element('section', { className: 'card' }, [
-    element('h2', { className: 'card-section-title', text: 'ดูในฐานะ…' }),
-    element('div', {
-      className: 'muted',
-      text: profile.isReadOnly
-        ? 'บัญชีผู้พัฒนาระบบ: สลับแล้วเห็นเมนู หน้าจอ และปุ่มของตำแหน่งที่เลือก แต่ "อ่านอย่างเดียว" ทุกกรณี (กดบันทึก/อนุมัติแล้วระบบปฏิเสธ) · ชื่อสารจริง % สูตร และต้นทุน ถูกปิดเสมอ · การสลับและการกดที่ถูกปฏิเสธบันทึกในบันทึกตรวจสอบ'
-        : 'สลับแล้วเมนู งาน และสิทธิ์ในฐานข้อมูล (ชื่อสาร/สูตร/ต้นทุน/การเงิน) เป็นตามตำแหน่งที่เลือกจริง · ทุกการกระทำบันทึกเป็น "ชื่อจริง (ในฐานะ …)" · ผู้อนุมัติ = ชื่อจริง',
-    }),
-    element('div', { className: 'chip-choices' }, buttons),
-  ]);
-}
-
 export function renderSettingsPage(container, _params, context) {
   const { session, profile } = context.sessionStore.getState();
   const isExecutive = profile.positionCode === POSITIONS.EXECUTIVE;
@@ -133,7 +91,6 @@ export function renderSettingsPage(container, _params, context) {
         createSignOutButton(context),
       ]),
       renderManualCard(profile),
-      renderViewAsCard(profile, context),
       dashboardsFor(profile.positionCode).length
         ? menuLinkCard('#/dashboard', 'Dashboard ฝ่าย (ตัวเลข · กราฟ · งานค้าง)')
         : null,
@@ -203,7 +160,7 @@ export function renderSettingsPage(container, _params, context) {
       isExecutive
         ? element('section', { className: 'card' }, [
             element('h2', { className: 'card-section-title', text: 'ผู้ดูแลระบบ' }),
-            menuLink('#/settings/users', 'ผู้ใช้และตำแหน่ง'),
+            menuLink('#/settings/users', profile.isReadOnly ? 'ผู้ใช้และสิทธิ์' : 'รายชื่อผู้ใช้'),
             menuLink(
               '#/settings/import',
               'นำเข้าข้อมูลตั้งต้นจาก Excel (สาร Supplier ลูกค้า SKU BOM ห้อง ยอดยกมา)'

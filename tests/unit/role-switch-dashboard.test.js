@@ -1,7 +1,6 @@
 /** เทสต์ชุด 20: สลับมุมมองตำแหน่ง (เมนู/แถบเตือน/audit) + Dashboard ต่อฝ่าย (ช่วงวันที่ · ตัวเลข · กราฟ · Excel) */
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { canUseViewAs, viewAsBannerText, viewAsChoices } from '../../src/app/auth/view-as.js';
 import { describeActor } from '../../src/modules/audit/audit-helpers.js';
 import {
   dashboardsFor,
@@ -21,28 +20,9 @@ import {
   thaiTodayKey,
 } from '../../src/modules/dashboard/dashboard-helpers.js';
 import { dashboardHref } from '../../src/modules/dashboard/dashboard-page.js';
-import { POSITIONS } from '../../src/shared/constants/positions.js';
 
-describe('สลับมุมมองตำแหน่ง', () => {
-  it('สลับได้เฉพาะบัญชีผู้บริหาร (คำตอบ PR #26 ข้อ 1) · เลือกได้ทุกตำแหน่งอื่น', () => {
-    expect(viewAsChoices('factory_manager')).toEqual([]);
-    const executive = viewAsChoices('executive').map((choice) => choice.value);
-    expect(executive).not.toContain('executive');
-    expect(executive).toContain('finance');
-    // ชุด 28: ไม่มี "ผู้พัฒนาระบบ" ให้เลือก (ไม่มีหน้าของตัวเอง)
-    expect(executive).not.toContain('developer');
-    expect(executive).toHaveLength(Object.keys(POSITIONS).length - 2);
-    expect(canUseViewAs({ canSwitchRole: true, realPositionCode: 'executive' })).toBe(true);
-    expect(canUseViewAs({ canSwitchRole: true, realPositionCode: 'factory_manager' })).toBe(false);
-    expect(canUseViewAs({ canSwitchRole: false, realPositionCode: 'executive' })).toBe(false);
-  });
-
-  it('แถบเตือน + audit "ชื่อจริง (ในฐานะ X)"', () => {
-    expect(viewAsBannerText({ viewingAs: 'warehouse', positionName: 'คลังสินค้า' })).toBe(
-      'กำลังดูในฐานะ: คลังสินค้า'
-    );
-    expect(viewAsBannerText({ viewingAs: null })).toBeNull();
-    expect(viewAsBannerText(null)).toBeNull();
+describe('ประวัติเดิม', () => {
+  it('แสดงชื่อผู้ทำรายการตามประวัติเดิม', () => {
     expect(describeActor('นภา', 'warehouse')).toBe('นภา (ในฐานะ คลังสินค้า)');
     expect(describeActor('นภา', null)).toBe('นภา');
     expect(describeActor(null, null)).toBe('ระบบ');

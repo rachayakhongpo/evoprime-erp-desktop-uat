@@ -4,7 +4,6 @@
  *       เมนู "ดูในฐานะ…" ทุกตำแหน่งรวมผู้บริหาร · แถบเตือน (อ่านอย่างเดียว) · ความลับสูตรปิด · audit ชื่อจริง · สีเทา
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { canUseViewAs, viewAsBannerText, viewAsChoices } from '../../src/app/auth/view-as.js';
 import { describeActor } from '../../src/modules/audit/audit-helpers.js';
 import { createDataService } from '../../src/shared/api/data-service.js';
 import {
@@ -49,7 +48,7 @@ function createFakeClient({ rpcError = null } = {}) {
     }),
     rpc: vi.fn(async (name) => {
       calls.push({ rpc: name });
-      if (name === 'log_read_only_denial' || name === 'set_view_as_position')
+      if (name === 'log_read_only_denial' || name === 'update_employee_access')
         return { data: null, error: null };
       return { data: rpcError ? null : 'ok', error: rpcError };
     }),
@@ -92,34 +91,7 @@ describe('ตำแหน่งผู้พัฒนาระบบ', () => {
   });
 });
 
-describe('ดูในฐานะ… (ผู้พัฒนาระบบ)', () => {
-  it('สลับได้ทุกตำแหน่ง รวมผู้บริหาร (ยกเว้นตัวเอง)', () => {
-    const choices = viewAsChoices('developer').map((choice) => choice.value);
-    expect(choices).toContain('executive');
-    expect(choices).toContain('rd');
-    expect(choices).toContain('finance');
-    expect(choices).not.toContain('developer');
-    expect(choices).toHaveLength(Object.keys(POSITIONS).length - 1);
-    expect(canUseViewAs({ canSwitchRole: true, realPositionCode: 'developer' })).toBe(true);
-  });
-
-  it('แถบเตือน "กำลังดูในฐานะ: X (อ่านอย่างเดียว)"', () => {
-    expect(
-      viewAsBannerText({
-        realPositionCode: 'developer',
-        viewingAs: 'executive',
-        positionName: 'ผู้บริหาร',
-      })
-    ).toBe('กำลังดูในฐานะ: ผู้บริหาร (อ่านอย่างเดียว)');
-    expect(viewAsBannerText({ realPositionCode: 'developer', viewingAs: null })).toBe(
-      'บัญชีผู้พัฒนาระบบ (อ่านอย่างเดียว)'
-    );
-    // ผู้บริหารยังเหมือนเดิม
-    expect(
-      viewAsBannerText({ realPositionCode: 'executive', viewingAs: 'qc', positionName: 'QC' })
-    ).toBe('กำลังดูในฐานะ: QC');
-  });
-
+describe('ประวัติเดิม', () => {
   it('audit: "ชื่อจริง (ผู้พัฒนาระบบ ดูในฐานะ X)"', () => {
     expect(describeActor('สมชาย', 'executive', 'developer')).toBe(
       'สมชาย (ผู้พัฒนาระบบ ดูในฐานะ ผู้บริหาร)'
@@ -180,13 +152,11 @@ describe('data-service: บัญชีอ่านอย่างเดีย�
     ]);
   });
 
-  it('อ่านได้ตามปกติ · สลับมุมมองได้ · RPC รายงานผ่าน', async () => {
+  it('อ่านได้ตามปกติ · จัดการสิทธิ์ได้ · RPC รายงานผ่าน', async () => {
     const client = createFakeClient();
     const service = createDataService(client, { isReadOnly: () => true });
     expect((await service.list('customers')).ok).toBe(true);
-    expect((await service.rpc('set_view_as_position', { target_position: 'executive' })).ok).toBe(
-      true
-    );
+    expect((await service.rpc('update_employee_access', { target_user_id: 'u1' })).ok).toBe(true);
     expect((await service.rpc('dashboard_overview', {})).data).toBe('ok');
   });
 

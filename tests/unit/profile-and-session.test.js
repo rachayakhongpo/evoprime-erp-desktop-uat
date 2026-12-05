@@ -33,8 +33,6 @@ describe('profile-service', () => {
       positionName: 'คลังสินค้า',
       realPositionCode: 'warehouse',
       realPositionName: 'คลังสินค้า',
-      canSwitchRole: false,
-      viewingAs: null,
       isReadOnly: false,
       isActive: true,
     });
@@ -42,58 +40,20 @@ describe('profile-service', () => {
     expect(toProfile(null)).toBeNull();
   });
 
-  it('สลับมุมมอง: ตำแหน่งที่มีผล = ตำแหน่งที่ดูอยู่ · ไม่มีสิทธิ์สลับ = ไม่สนค่าที่ค้าง', () => {
-    const manager = {
-      ...ROW,
-      position_code: 'executive',
-      positions: { name_th: 'ผู้บริหาร' },
-      can_switch_role: true,
-      view_as_position: 'qc',
-    };
-    expect(toProfile(manager)).toMatchObject({
-      positionCode: 'qc',
-      positionName: 'QC',
-      realPositionCode: 'executive',
-      realPositionName: 'ผู้บริหาร',
-      viewingAs: 'qc',
-      canSwitchRole: true,
-    });
-    expect(toProfile({ ...manager, can_switch_role: false })).toMatchObject({
-      positionCode: 'executive',
-      viewingAs: null,
-    });
-    expect(toProfile({ ...manager, view_as_position: 'executive' }).viewingAs).toBeNull();
-    // ชุด 28: ผู้พัฒนาระบบสลับได้ + อ่านอย่างเดียวเสมอ
+  it('ignores a saved role switch and keeps the developer identity', () => {
+    const staleProfile = { ...ROW, can_switch_role: true, view_as_position: 'qc' };
+    expect(toProfile({ ...staleProfile, position_code: 'executive' }).positionCode).toBe(
+      'executive'
+    );
     expect(
-      toProfile({ ...manager, position_code: 'developer', view_as_position: 'executive' })
+      toProfile({ ...staleProfile, position_code: 'developer', positions: null })
     ).toMatchObject({
       positionCode: 'executive',
       realPositionCode: 'developer',
-      viewingAs: 'executive',
-      canSwitchRole: true,
+      positionName: 'ผู้พัฒนาระบบ',
       isReadOnly: true,
     });
-    // ไม่ใช่ผู้บริหาร = ไม่สนค่าที่ค้าง (คำตอบ PR #26 ข้อ 1)
-    expect(toProfile({ ...manager, position_code: 'factory_manager' })).toMatchObject({
-      positionCode: 'factory_manager',
-      viewingAs: null,
-      canSwitchRole: false,
-    });
-  });
-
-  it('ยังไม่ได้รัน SQL ชุด 20 (ไม่มีคอลัมน์) → โหลดแบบเดิม', async () => {
-    const query = {
-      select: vi.fn(() => query),
-      eq: vi.fn(() => query),
-      maybeSingle: vi
-        .fn()
-        .mockResolvedValueOnce({ data: null, error: { code: '42703', message: 'no column' } })
-        .mockResolvedValueOnce({ data: ROW, error: null }),
-    };
-    const result = await createProfileService({ from: () => query }).loadProfile('u1');
-    expect(query.select).toHaveBeenCalledTimes(2);
-    expect(query.select.mock.calls[1][0]).not.toContain('can_switch_role');
-    expect(result.profile.positionCode).toBe('warehouse');
+    expect(toProfile(staleProfile).positionCode).toBe('warehouse');
   });
 
   it('โหลดแถวของตัวเองตาม id', async () => {

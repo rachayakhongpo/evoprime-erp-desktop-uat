@@ -61,12 +61,15 @@ echo "━━ รอบ 1: migration ทีละไฟล์"
 run_query postgres "create database step_by_step"
 run_sql step_by_step "$REPO_DIR/tests/db/00-supabase-stub.sql"
 for migration in "$REPO_DIR"/supabase/migrations/*.sql; do
+  [[ "$(basename "$migration")" == "202612241000_direct_role_access.sql" ]] && continue
   echo "▶ migration $(basename "$migration")"
   run_sql step_by_step "$migration"
   run_query step_by_step \
     "insert into supabase_migrations.schema_migrations (version) values ('$(basename "$migration" | cut -d_ -f1)')" >/dev/null
 done
 run_test_files step_by_step
+run_sql step_by_step "$REPO_DIR/supabase/migrations/202612241000_direct_role_access.sql"
+run_sql step_by_step "$REPO_DIR/tests/db/direct-role-access.sql"
 
 echo "▶ ถอย migration ทุกไฟล์ (ใหม่ → เก่า)"
 for rollback in $(ls "$REPO_DIR"/supabase/rollbacks/*.rollback.sql | sort -r); do
@@ -172,6 +175,10 @@ run_sql all_in_one "$BUNDLE_28"
 BUNDLE_29="$REPO_DIR/supabase/MIGRATIONS-29-developer-finance-mask.sql"
 echo "▶ MIGRATIONS-29-developer-finance-mask.sql"
 run_sql all_in_one "$BUNDLE_29"
+run_test_files all_in_one
+BUNDLE_30="$REPO_DIR/supabase/MIGRATIONS-30-direct-role-access.sql"
+run_sql all_in_one "$BUNDLE_30"
+run_sql all_in_one "$REPO_DIR/tests/db/direct-role-access.sql"
 MIGRATION_COUNT="$(ls "$REPO_DIR"/supabase/migrations/*.sql | wc -l)"
 RECORDED="$(run_query all_in_one "select count(*) from supabase_migrations.schema_migrations where name is not null")"
 [[ "$RECORDED" == "$MIGRATION_COUNT" ]] || { echo "✗ บันทึกเลข migration $RECORDED/$MIGRATION_COUNT" >&2; exit 1; }
@@ -206,8 +213,7 @@ expect_failure all_in_one "$BUNDLE_26" "รัน migration ชุดนี้�
 expect_failure all_in_one "$BUNDLE_27" "รัน migration ชุดนี้ไปแล้ว"
 expect_failure all_in_one "$BUNDLE_28" "รัน migration ชุดนี้ไปแล้ว"
 expect_failure all_in_one "$BUNDLE_29" "รัน migration ชุดนี้ไปแล้ว"
-
-run_test_files all_in_one
+expect_failure all_in_one "$BUNDLE_30" "รัน migration ชุดนี้ไปแล้ว"
 
 echo "▶ FIRST-ADMIN.sql"
 expect_failure all_in_one "$REPO_DIR/supabase/FIRST-ADMIN.sql" "ไม่พบผู้ใช้อีเมล"

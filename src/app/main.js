@@ -7,21 +7,18 @@
  */
 import '../shared/ui/base.css';
 import { isSupabaseConfigured } from '../shared/api/supabase-client.js';
-import { secretNoticeFor } from '../shared/api/read-only.js';
 import { createAppContext } from './app-context.js';
 import { ACCESS, decideRedirect } from './auth/access-control.js';
 import { isRecoveryReturn, parseAuthLink, RESET_PASSWORD_PATH } from './auth/password-recovery.js';
 import { renderLayout } from './layout.js';
 import { accentColorFor } from '../shared/constants/position-theme.js';
 import { startRouter } from './router.js';
-import { switchViewAs } from './auth/view-as.js';
-import { setBusy } from '../shared/ui/form-helpers.js';
 import { visibleMasterDataEntities } from '../modules/settings/settings-page.js';
 import { ROUTES, NOT_FOUND_ROUTE } from './routes.js';
 
 async function startApp() {
   const appElement = document.getElementById('app');
-  const { contentElement, updateNavigation, updateViewAsBanner, updateSecretNotice } = renderLayout(
+  const { contentElement, updateNavigation } = renderLayout(
     appElement,
     ROUTES,
     visibleMasterDataEntities
@@ -68,20 +65,10 @@ async function startApp() {
       updateNavigation({
         visible: (route.access ?? ACCESS.STAFF) === ACCESS.STAFF,
         path,
-        // ผู้พัฒนาระบบ = สีเทาเสมอ (แม้สลับดูในฐานะฝ่ายอื่น) ให้รู้ว่าเป็นบัญชีอ่านอย่างเดียว
-        accentColor: accentColorFor(profile?.isReadOnly ? 'developer' : profile?.positionCode),
+        accentColor: accentColorFor(profile?.realPositionCode),
         positionCode: profile?.positionCode,
         profile,
       });
-      // แถบ "กำลังดูในฐานะ…" (บัญชีสลับมุมมอง) — กด "กลับเป็นตัวเอง" คืนสิทธิ์ตำแหน่งจริงที่ฐานข้อมูล
-      updateViewAsBanner(profile, async (button) => {
-        setBusy(button, true);
-        const result = await switchViewAs(context, null);
-        setBusy(button, false);
-        if (!result.ok) window.alert(result.errorMessage);
-      });
-      // ชุด 29: หน้าการเงิน/R&D ของผู้พัฒนาระบบ → แถบแจ้งว่าเป็นความลับ (แทนหน้าเปล่า)
-      updateSecretNotice(secretNoticeFor(path, profile?.isReadOnly));
     },
   });
   context.sessionStore.subscribe(() => router.rerender());

@@ -191,7 +191,8 @@ export function createDesktopNavigation(shell, routes, visibleEntities) {
   function update({ visible, path, profile }) {
     nav.hidden = top.hidden = !visible;
     if (!visible) return;
-    profileText.textContent = profile?.positionName || profile?.positionCode || 'บัญชีของฉัน';
+    profileText.textContent = profile?.fullName?.trim() || 'บัญชีของฉัน';
+    profileText.title = profileText.textContent;
     const available = desktopGroupsFor(profile, routes, visibleEntities);
     const paths = available.flatMap((g) => g.items.map((i) => i[1]));
     const active = paths

@@ -190,6 +190,11 @@
     font-weight: 700;
     white-space: nowrap;
   }
+  .desktop-profile {
+    max-width: clamp(140px, 25vw, 380px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .app-shell:not(.without-nav) .app-content {
     max-width: 1600px;
     margin: 0 auto;

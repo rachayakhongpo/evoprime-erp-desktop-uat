@@ -22,7 +22,7 @@ export const DATABASE_READ_ONLY_MESSAGE =
  * RPC ที่บัญชีอ่านอย่างเดียวเรียกได้ (ไม่เขียนข้อมูล หรือเป็นข้อยกเว้นที่ฐานข้อมูลอนุญาต)
  * RPC อื่นส่งไปให้ฐานข้อมูลตัดสิน (รายงาน/Dashboard เป็นการอ่าน → ผ่าน · อนุมัติ/ปิดเดือน → ฐานข้อมูลปฏิเสธ)
  */
-const ALWAYS_ALLOWED_RPCS = new Set(['set_view_as_position', 'log_read_only_denial']);
+const ALWAYS_ALLOWED_RPCS = new Set(['update_employee_access', 'log_read_only_denial']);
 
 /**
  * Edge Function ที่ทำงานแทนผู้ใช้ (เชิญพนักงาน · ส่งไฟล์ขึ้น Drive · เก็บถาวร audit · ส่ง LINE)

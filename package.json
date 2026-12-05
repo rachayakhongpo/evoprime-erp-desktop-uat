@@ -1,0 +1,39 @@
+{
+  "name": "erp2",
+  "version": "2.0.0-rc.14",
+  "private": true,
+  "description": "ERP 2.0 — Evoprime โรงงานรับจ้างผลิตอาหารเสริม (OEM)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:db": "bash tests/db/run-db-tests.sh",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "build:sql": "node scripts/build-all-migrations.js",
+    "manuals": "node scripts/manuals/build-manuals.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.0",
+    "fflate": "^0.8.3",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@fontsource/noto-sans-thai": "^5.3.0",
+    "eslint": "^9.39.5",
+    "globals": "^16.5.0",
+    "jsdom": "^26.1.0",
+    "pg": "^8.23.1",
+    "prettier": "^3.9.10",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.0"
+  }
+}

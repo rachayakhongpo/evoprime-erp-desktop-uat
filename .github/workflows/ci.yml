@@ -1,0 +1,23 @@
+# ตรวจทุก PR และทุก push เข้า main: lint + เทสต์หน้าเว็บ + เทสต์ฐานข้อมูล (migration/RLS) + build
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: เทสต์ฐานข้อมูล (PostgreSQL ที่มีในเครื่อง runner)
+        run: |
+          export PATH="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1):$PATH"
+          npm run test:db
+      - run: npm run build

@@ -1,0 +1,18 @@
+// ตั้งค่า Cloudflare Workers — เสิร์ฟเว็บแอปเป็น static assets จากโฟลเดอร์ public/ (ผลลัพธ์ของ npm run build)
+// ไม่มีโค้ดฝั่งเซิร์ฟเวอร์: ข้อมูลทั้งหมดอยู่ที่ Supabase · ค่า VITE_* ตั้งใน Cloudflare เป็น "Build variables" (ดู README)
+{
+  "name": "evoprime-erp-desktop-uat",
+  "compatibility_date": "2026-11-01",
+  // สั่ง build เว็บก่อน deploy ทุกครั้ง → แม้ใน Cloudflare ไม่ได้ตั้ง Build command ไว้ ก็ยังได้ public/ ล่าสุด
+  "build": {
+    "command": "npm run build",
+  },
+  // จำเป็นสำหรับ preview ทุก PR: Cloudflare รัน `npx wrangler preview` กับ branch ที่ไม่ใช่ main
+  // และคำสั่งนี้ต้องมีบล็อก previews (ว่างได้) — ค่า assets/compatibility ด้านบนใช้ร่วมกัน
+  "previews": {},
+  "assets": {
+    "directory": "./public",
+    // ลิงก์ที่ไม่ตรงไฟล์ใด ๆ ให้ส่ง index.html (แอปหน้าเดียว) แทนการขึ้น 404
+    "not_found_handling": "single-page-application",
+  },
+}

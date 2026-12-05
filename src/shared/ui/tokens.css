@@ -1,0 +1,44 @@
+/*
+ * ค่ากลางของหน้าตา (สี ระยะ ขนาด) — คัดจาก mockup ที่ผู้บริหารยืนยัน (docs/mockups/README.md)
+ * กติกา: ห้ามใส่รหัสสีตรง ๆ ในไฟล์อื่น ให้ใช้ var(--...) จากไฟล์นี้ เปลี่ยนสีทั้งระบบได้ที่เดียว
+ */
+:root {
+  /* สีตามฝ่าย */
+  --color-navy: #2e3456; /* หัวหน้าสำนักงาน/ผู้บริหาร · ปุ่มหลัก */
+  --color-navy-soft: #3e4670;
+  --color-purple: #7c5fb0; /* วางแผน/ผลิต */
+  --color-purple-soft: #efeaf8;
+  --color-teal: #1f8fa9; /* คลัง/QC */
+  --color-teal-dark: #0f6f84;
+  --color-teal-soft: #e3f3f7;
+  --color-gold: #b7791f; /* แพ็ค/ส่ง */
+  --color-gold-dark: #9a5b00;
+  --color-gold-soft: #fff1dc;
+  --color-gray: #5f6673; /* ผู้พัฒนาระบบ (อ่านอย่างเดียว) */
+  --color-gray-soft: #eceef2;
+  --color-red: #b3261e; /* เตือน/คิวชน/ไม่ผ่าน */
+  --color-red-soft: #fbe9e7;
+  --color-orange: #e07a1f; /* ตัวเลขแจ้งเตือน */
+
+  /* พื้นและตัวอักษร */
+  --color-page: #f4f5fa;
+  --color-card: #ffffff;
+  --color-text: #1c2240;
+  --color-text-secondary: #5b6480;
+  --color-border: #e3e6f0;
+  --color-input-border: #c9cedf;
+  --color-chip-neutral: #e3e6f0;
+
+  /* ขนาด */
+  --touch-target: 44px; /* ปุ่ม/ช่องกรอกต่ำสุด (CLAUDE.md ข้อ 6) */
+  --button-height: 48px;
+  --radius-card: 14px;
+  --radius-button: 12px;
+  --radius-input: 10px;
+  --gap-page: 16px;
+  --bottom-nav-height: 70px;
+  --content-max-width: 720px; /* แท็บเล็ต/คอม: คอลัมน์กลางไม่ยืดเต็มจอ */
+
+  --shadow-card: 0 1px 2px rgba(28, 34, 64, 0.06);
+  --font-family: 'Noto Sans Thai', 'Sarabun', Tahoma, system-ui, sans-serif;
+}

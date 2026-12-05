@@ -1,0 +1,312 @@
+/**
+ * Dashboard ต่อฝ่าย
+ * route: #/ (หน้าแรก — คำตอบ PR #26 ข้อ 2: Dashboard + งานของฉันอยู่ข้าง ๆ)
+ *        #/dashboard · #/dashboard/:department · #/dashboard/:department/:range · #/dashboard/:department/custom/:start/:end
+ * ทำอะไร: ตัวเลขใหญ่ด้านบน → กราฟ 3-5 อัน → งานค้างด้านล่าง · เลือกช่วง วันนี้ / 7 วัน / เดือนนี้ / กำหนดเอง
+ *         ส่งออก Excel (ข้อมูล + รูปกราฟ) · พิมพ์ A4 (PDF)
+ * เกี่ยวกับใคร: ทุกตำแหน่งที่มี Dashboard ฝ่าย (dashboardsFor) · ผู้บริหาร/ผู้จัดการโรงงานเห็นทุกฝ่ายเป็นแท็บ + ภาพรวม
+ * กติกาสำคัญ:
+ *  - ตัวเลขมาจาก department_dashboard() ในฐานข้อมูล (ผ่าน RLS ของผู้ดู) — ไม่มีช่องกรอกมือ
+ *  - ต้นทุน/กำไร: ฐานข้อมูลคืนให้ผู้บริหารเท่านั้น (ตำแหน่งอื่นได้ null → ซ่อน)
+ *  - งานค้างด้านล่าง = การ์ดเดียวกับ "งานของฉัน" ของตำแหน่งนั้น
+ */
+import { loadMyTasks } from '../../app/my-tasks/load-my-tasks.js';
+import {
+  createTaskActionHandler,
+  renderMyTasksPage,
+  renderTaskCard,
+} from '../../app/my-tasks/my-tasks-page.js';
+import { barList, chartPng } from '../../shared/ui/bar-chart.js';
+import { element, emptyState, replaceChildren } from '../../shared/ui/dom.js';
+import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
+import { heroHeader, pageBody, subHeader } from '../../shared/ui/page-header.js';
+import { formatThaiLongDate } from '../../shared/utils/thai-format.js';
+import { downloadBytes } from '../../shared/utils/xlsx-writer.js';
+import { DEPARTMENTS, dashboardsFor, FORMATS, taskPositionFor } from './dashboard-definitions.js';
+import {
+  buildDashboardWorkbook,
+  chartBlocks,
+  dateRangeFor,
+  kpiTiles,
+  RANGE_OPTIONS,
+  rangeLabel,
+  thaiTodayKey,
+} from './dashboard-helpers.js';
+
+const TONE_COLORS = { red: 'var(--color-red)', gold: 'var(--color-gold)' };
+
+function kpiTile(tile) {
+  return element(
+    tile.href ? 'a' : 'div',
+    {
+      className: 'stat-tile',
+      attributes: tile.href ? { href: tile.href } : {},
+    },
+    [
+      element('span', { className: 'stat-label', text: tile.label }),
+      element('span', {
+        className: 'stat-value',
+        text: tile.text,
+        style: {
+          'font-size': tile.text.length > 9 ? '17px' : '',
+          ...(tile.isAlert ? { color: TONE_COLORS[tile.tone] } : {}),
+        },
+      }),
+    ]
+  );
+}
+
+function chartCard(chart) {
+  return element('section', { className: 'card dashboard-chart' }, [
+    element('h2', { className: 'card-section-title', text: chart.title }),
+    barList({
+      rows: chart.rows,
+      format: FORMATS[chart.format] ?? FORMATS.count,
+      ariaLabel: chart.title,
+      emptyText: 'ยังไม่มีข้อมูลในช่วงนี้',
+    }),
+  ]);
+}
+
+/** ลิงก์ของหน้านี้ · ตัวอย่าง: ('qc', '7d') → '#/dashboard/qc/7d' */
+export function dashboardHref(department, rangeKey, custom) {
+  if (rangeKey === 'custom' && custom?.start && custom?.end)
+    return `#/dashboard/${department}/custom/${custom.start}/${custom.end}`;
+  return `#/dashboard/${department}/${rangeKey}`;
+}
+
+/**
+ * หน้าแรก: ตำแหน่งที่มี Dashboard ฝ่าย = Dashboard (วันนี้) + งานของฉันอยู่ข้าง ๆ (แท็บเล็ต) / ต่อท้าย (มือถือ)
+ * ตำแหน่งที่ไม่มี (ผู้ช่วยทั่วไป) = หน้างานของฉันแบบเดิม
+ */
+export function renderHomePage(container, params, context) {
+  const { profile } = context.sessionStore.getState();
+  if (!dashboardsFor(profile.positionCode).length)
+    return renderMyTasksPage(container, params, context);
+  return renderDashboardPage(container, {}, context, { isHome: true });
+}
+
+export async function renderDashboardPage(container, params, context, { isHome = false } = {}) {
+  const { profile } = context.sessionStore.getState();
+  const departments = dashboardsFor(profile.positionCode);
+  if (!departments.length) {
+    container.append(
+      subHeader({ title: 'Dashboard', backHref: '#/' }),
+      pageBody([emptyState('ตำแหน่งนี้ยังไม่มี Dashboard ฝ่าย — ดูงานที่ต้องทำได้ที่ "งานของฉัน"')])
+    );
+    return;
+  }
+  const department = departments.includes(params.department) ? params.department : departments[0];
+  const rangeKey = RANGE_OPTIONS.some((option) => option.key === params.range)
+    ? params.range
+    : 'today';
+  const range = dateRangeFor(rangeKey, thaiTodayKey(), { start: params.start, end: params.end });
+  const definition = DEPARTMENTS[department];
+  const periodLabel = rangeLabel(range);
+  const message = createMessage();
+
+  // แท็บฝ่าย (ผู้บริหาร/ผู้จัดการ)
+  const tabs =
+    departments.length > 1
+      ? element(
+          'div',
+          {
+            className: 'chip-scroll no-print',
+            attributes: { role: 'tablist', 'aria-label': 'ฝ่าย' },
+          },
+          departments.map((key) =>
+            element('a', {
+              className: 'chip-choice',
+              text: DEPARTMENTS[key].title,
+              attributes: {
+                href: dashboardHref(key, rangeKey, range),
+                role: 'tab',
+                'aria-pressed': String(key === department),
+                'aria-selected': String(key === department),
+                style: 'display:inline-flex;align-items:center;text-decoration:none',
+              },
+            })
+          )
+        )
+      : null;
+
+  // ช่วงวันที่
+  const startInput = element('input', { attributes: { type: 'date', 'aria-label': 'ตั้งแต่' } });
+  const endInput = element('input', { attributes: { type: 'date', 'aria-label': 'ถึง' } });
+  startInput.value = range.start;
+  endInput.value = range.end;
+  const customRow = element('div', { className: 'dashboard-custom-range' }, [
+    element('label', { className: 'field' }, [
+      element('span', { className: 'field-label', text: 'ตั้งแต่' }),
+      startInput,
+    ]),
+    element('label', { className: 'field' }, [
+      element('span', { className: 'field-label', text: 'ถึง' }),
+      endInput,
+    ]),
+  ]);
+  customRow.hidden = rangeKey !== 'custom';
+  const applyCustom = () => {
+    if (startInput.value && endInput.value)
+      window.location.hash = dashboardHref(department, 'custom', {
+        start: startInput.value,
+        end: endInput.value,
+      });
+  };
+  startInput.addEventListener('change', applyCustom);
+  endInput.addEventListener('change', applyCustom);
+  const rangeChips = element(
+    'div',
+    { className: 'chip-choices' },
+    RANGE_OPTIONS.map((option) =>
+      element('button', {
+        className: 'chip-choice',
+        text: option.label,
+        attributes: { type: 'button', 'aria-pressed': String(option.key === rangeKey) },
+        on: {
+          click: () => {
+            if (option.key === 'custom') {
+              customRow.hidden = false;
+              startInput.focus();
+              return;
+            }
+            window.location.hash = dashboardHref(department, option.key);
+          },
+        },
+      })
+    )
+  );
+
+  const statGrid = element('div', { className: 'stat-grid' });
+  const chartArea = element('div', { className: 'dashboard-charts' });
+  const taskList = element('div', { className: 'list' });
+  const taskCount = element('div', { className: 'section-heading-meta', text: 'กำลังโหลด...' });
+  const excelButton = element('button', {
+    className: 'button is-compact',
+    text: 'Excel',
+    attributes: { type: 'button' },
+  });
+  const printButton = element('button', {
+    className: 'button is-compact',
+    text: 'พิมพ์ A4',
+    attributes: { type: 'button' },
+    on: { click: () => window.print() },
+  });
+
+  // หน้าแรก: หัวกรมท่า (วันที่ · สวัสดี · ตำแหน่ง · กระดิ่ง = จำนวนงาน) · ปุ่ม Excel/พิมพ์อยู่ในการ์ดช่วงวันที่
+  const heroOptions = {
+    dateText: formatThaiLongDate(new Date()),
+    greeting: `สวัสดี คุณ${profile.nickname || profile.fullName}`,
+    roleText: `${profile.positionName ?? profile.positionCode} · Dashboard ${definition.title}`,
+  };
+  let header = isHome
+    ? heroHeader(heroOptions)
+    : subHeader({
+        title: definition.title,
+        eyebrow: `Dashboard · ${periodLabel}`,
+        backHref: '#/',
+        actions: [excelButton, printButton],
+      });
+  container.append(
+    header,
+    pageBody(
+      [
+        tabs,
+        element('div', { className: 'card no-print' }, [
+          rangeChips,
+          customRow,
+          isHome ? element('div', { className: 'button-row' }, [excelButton, printButton]) : null,
+        ]),
+        element('div', {
+          className: 'print-only',
+          text: `Dashboard ${definition.title} · ${periodLabel} · ${profile.fullName}`,
+        }),
+        message.element,
+        // แท็บเล็ต/จอใหญ่: Dashboard ซ้าย · งานของฉัน/งานค้างขวา · มือถือ: เรียงลงมา
+        element('div', { className: 'dashboard-layout dashboard-print' }, [
+          element('div', { className: 'list' }, [statGrid, chartArea]),
+          element('aside', { className: 'list dashboard-tasks' }, [
+            element('div', { className: 'section-heading' }, [
+              element('h2', {
+                className: 'section-heading-title',
+                text: isHome ? 'งานของฉัน' : 'งานค้าง',
+              }),
+              taskCount,
+            ]),
+            taskList,
+          ]),
+        ]),
+        element('div', {
+          className: 'muted no-print',
+          text: 'ตัวเลขคำนวณจากข้อมูลจริงในระบบ · แตะตัวเลขเพื่อไปหน้าทำงาน · PDF: กด "พิมพ์ A4" แล้วเลือก "บันทึกเป็น PDF"',
+        }),
+      ].filter(Boolean)
+    )
+  );
+
+  const [dashboardResult, taskResult] = await Promise.all([
+    context.dataService.rpc('department_dashboard', {
+      department,
+      period_start: range.start,
+      period_end: range.end,
+    }),
+    loadMyTasks(context, taskPositionFor(department, profile.positionCode)).catch((error) => ({
+      tasks: [],
+      errorMessage: error.message,
+    })),
+  ]);
+  if (!dashboardResult.ok) message.showError(dashboardResult.errorMessage);
+  const tiles = kpiTiles(department, dashboardResult.data);
+  const charts = chartBlocks(department, dashboardResult.data);
+  const tasks = taskResult.tasks ?? [];
+  replaceChildren(statGrid, tiles.map(kpiTile));
+  replaceChildren(chartArea, charts.map(chartCard));
+  taskCount.textContent = `${tasks.length} รายการ`;
+  // ปุ่มบนการ์ด (เช่น อนุมัติคำขอเลื่อน) → ทำแล้ววาดหน้าใหม่
+  const handleAction = createTaskActionHandler(context, () => {
+    container.replaceChildren();
+    renderDashboardPage(container, params, context, { isHome });
+  });
+  replaceChildren(taskList, [
+    taskResult.errorMessage ? emptyState(taskResult.errorMessage) : null,
+    ...(tasks.length === 0 && !taskResult.errorMessage
+      ? [emptyState(isHome ? 'ไม่มีงานค้างวันนี้' : 'ไม่มีงานค้าง')]
+      : tasks.map((task) => renderTaskCard(task, handleAction))),
+  ]);
+  if (isHome) {
+    const updatedHeader = heroHeader({ ...heroOptions, notificationCount: tasks.length });
+    header.replaceWith(updatedHeader);
+    header = updatedHeader;
+  }
+
+  excelButton.addEventListener('click', async () => {
+    setBusy(excelButton, true, 'กำลังสร้าง…');
+    try {
+      const chartImages = [];
+      for (const chart of charts.filter((item) => item.rows.length)) {
+        chartImages.push(
+          await chartPng({
+            title: chart.title,
+            rows: chart.rows,
+            format: FORMATS[chart.format] ?? FORMATS.count,
+          })
+        );
+      }
+      downloadBytes(
+        `Dashboard-${department}-${range.start}-${range.end}.xlsx`,
+        buildDashboardWorkbook({
+          title: definition.title,
+          periodLabel,
+          viewerName: profile.fullName,
+          tiles,
+          charts,
+          tasks,
+          chartImages,
+        })
+      );
+    } catch (error) {
+      message.showError(`สร้างไฟล์ไม่สำเร็จ: ${error.message}`);
+    }
+    setBusy(excelButton, false);
+  });
+}

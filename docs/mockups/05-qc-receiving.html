@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QC รับเข้า</title>
+</head>
+<body style="background:#DDE1EC;margin:0;padding:24px 0;display:flex;justify-content:center"><!-- Mockup อ้างอิง (ไม่ใช่โค้ดระบบ): 5. QC รับเข้า — เฟส 2 · ยืนยันโดยผู้บริหาร 24 พ.ย. 2569 · ใช้โครง/สี/ระยะ/ปุ่ม เป็นแบบสร้างหน้าจริง -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2E3456;text-decoration:none}a:hover{color:#7C5FB0}
+</style>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F5FA; color: #1C2240; font-family: 'Noto Sans Thai', 'Sarabun', Tahoma, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="background: #1F8FA9; color: #FFFFFF; padding: 18px 20px 14px; display: flex; justify-content: space-between; align-items: center">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <div style="font-size: 13px; opacity: 0.9">QC · สมหญิง</div>
+      <div style="font-size: 20px; font-weight: 700">ของรอตรวจรับเข้า</div>
+    </div>
+    <span style="font-size: 13px; font-weight: 700; background: #FFFFFF; color: #0F6F84; padding: 6px 12px; border-radius: 12px">5 Lot</span>
+  </div>
+
+  <div style="flex: 1 1 auto; overflow: auto; padding: 12px 16px 0; display: flex; flex-direction: column; gap: 10px">
+
+    <div style="background: #E3F3F7; border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px">
+      <input id="qc-all" type="checkbox" checked style="width: 20px; height: 20px">
+      <label for="qc-all" style="flex: 1 1 auto; font-size: 13px; color: #0F6F84; font-weight: 600">เลือกแล้ว 2 รายการ</label>
+      <button style="height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: #1F8FA9; color: #FFFFFF; font-size: 13px; font-weight: 700; font-family: inherit">ผ่านที่เลือก (2)</button>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px">
+      <input id="lot1" type="checkbox" checked style="width: 20px; height: 20px">
+      <label for="lot1" style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px">
+        <span style="font-size: 14px; font-weight: 700">Whey Protein Isolate 90%</span>
+        <span style="font-size: 12px; color: #5B6480">M-0017-2611-002 · 600 kg · Thai Bio · รับ 14 พ.ย.</span>
+      </label>
+      <span style="font-size: 11px; color: #5B6480">3 รูป</span>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px">
+      <input id="lot2" type="checkbox" checked style="width: 20px; height: 20px">
+      <label for="lot2" style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px">
+        <span style="font-size: 14px; font-weight: 700">Maltodextrin DE10</span>
+        <span style="font-size: 12px; color: #5B6480">M-0042-2611-001 · 800 kg · Global Nutra · รับ 14 พ.ย.</span>
+      </label>
+      <span style="font-size: 11px; color: #5B6480">2 รูป</span>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; border: 2px solid #1F8FA9">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <div style="display: flex; flex-direction: column; gap: 1px">
+          <span style="font-size: 14px; font-weight: 700">ซองฟอยล์ 10g — ตรวจแยก</span>
+          <span style="font-size: 12px; color: #5B6480">PK-0101-2611-003 · 50,000 ซอง · แบบฟอร์ม "QC รับเข้า v3"</span>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button style="height: 44px; border-radius: 10px; border: 2px solid #1F8FA9; background: #E3F3F7; color: #0F6F84; font-size: 14px; font-weight: 700; font-family: inherit">ผ่าน</button>
+        <button style="height: 44px; border-radius: 10px; border: 1px solid #C9CEDF; background: #FFFFFF; color: #5B6480; font-size: 14px; font-weight: 600; font-family: inherit">ไม่ผ่าน</button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label for="moist" style="font-size: 12px; color: #5B6480">ความชื้น (%) · เกณฑ์ ≤ 6</label>
+          <input id="moist" type="number" value="4.8" style="height: 44px; border-radius: 10px; border: 1px solid #C9CEDF; padding: 0 12px; font-size: 15px; font-family: inherit; color: #1C2240; background: #FFFFFF">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label for="wt" style="font-size: 12px; color: #5B6480">น้ำหนักสุ่ม (g/ซอง)</label>
+          <input id="wt" type="number" value="1.02" style="height: 44px; border-radius: 10px; border: 1px solid #C9CEDF; padding: 0 12px; font-size: 15px; font-family: inherit; color: #1C2240; background: #FFFFFF">
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <label for="seal" style="font-size: 12px; color: #5B6480">สภาพซีล/พิมพ์</label>
+        <select id="seal" style="height: 44px; border-radius: 10px; border: 1px solid #C9CEDF; padding: 0 12px; font-size: 14px; font-family: inherit; color: #1C2240; background: #FFFFFF">
+          <option>ปกติ</option>
+          <option>มีรอยย่น</option>
+          <option>พิมพ์เพี้ยน</option>
+        </select>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12px; color: #5B6480">รูปถ่าย (บังคับอย่างน้อย 1)</span>
+        <div style="display: flex; gap: 8px">
+          <div style="width: 72px; height: 56px; border-radius: 8px; background: #EEF0F6; display: flex; align-items: center; justify-content: center; color: #5B6480">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="M21 15l-5-5L5 21"></path></svg>
+          </div>
+          <div style="width: 72px; height: 56px; border-radius: 8px; background: #EEF0F6; display: flex; align-items: center; justify-content: center; color: #5B6480">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="M21 15l-5-5L5 21"></path></svg>
+          </div>
+          <button aria-label="ถ่ายรูป" style="width: 72px; height: 56px; border-radius: 8px; border: 2px dashed #1F8FA9; background: #FFFFFF; color: #1F8FA9; display: flex; align-items: center; justify-content: center; font-family: inherit">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+          </button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <label for="qnote" style="font-size: 12px; color: #5B6480">หมายเหตุ</label>
+        <input id="qnote" type="text" placeholder="ไม่บังคับ" style="height: 44px; border-radius: 10px; border: 1px solid #C9CEDF; padding: 0 12px; font-size: 14px; font-family: inherit; color: #1C2240; background: #FFFFFF">
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button style="height: 48px; border-radius: 12px; border: 1px solid #B3261E; background: #FFFFFF; color: #B3261E; font-size: 14px; font-weight: 700; font-family: inherit">กักกัน Lot นี้</button>
+        <button style="height: 48px; border-radius: 12px; border: 0; background: #1F8FA9; color: #FFFFFF; font-size: 14px; font-weight: 700; font-family: inherit">บันทึกผล: ผ่าน</button>
+      </div>
+      <div style="font-size: 11px; color: #5B6480">ผ่านแล้ว Lot นี้นับเป็นสต็อกใช้ได้ทันที · แจ้งไลน์กลุ่มคลัง-QC และวางแผน</div>
+    </div>
+    <div style="height: 8px"></div>
+  </div>
+
+  <nav aria-label="เมนูหลัก" style="background: #FFFFFF; border-top: 1px solid #E3E6F0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 6px 14px">
+    <a href="05-qc-receiving.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #1F8FA9; font-weight: 700">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+      รอตรวจ
+    </a>
+    <a href="05-qc-receiving.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #5B6480; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+      QC ผลิต
+    </a>
+    <a href="05-qc-receiving.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #5B6480; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+      ประวัติ
+    </a>
+    <a href="01-my-tasks.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #5B6480; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+      ค้นหา
+    </a>
+  </nav>
+</div>
+</body>
+</html>

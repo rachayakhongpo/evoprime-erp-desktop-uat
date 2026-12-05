@@ -1,0 +1,11 @@
+public/
+node_modules/
+package-lock.json
+supabase/migrations/
+supabase/rollbacks/
+tests/db/*.sql
+*.md
+docs/mockups/
+docs/legacy/
+.manuals-build/
+docs/design/mockups/

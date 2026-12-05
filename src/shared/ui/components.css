@@ -1,0 +1,1169 @@
+/*
+ * ชิ้นส่วนหน้าจอที่ใช้ซ้ำ (คัดจาก mockup 01-09)
+ * หัวหน้า · เมนูล่าง · การ์ด · ป้ายสถานะ · ปุ่ม · ช่องกรอก · แถวรายการ · ตัวเลขสรุป
+ */
+
+/* ---------- หัวหน้าแบบทักทาย (01 งานของฉัน) ---------- */
+.hero-header {
+  background: var(--color-navy);
+  color: #fff;
+  padding: 20px 20px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.hero-header .hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hero-header .hero-date,
+.hero-header .hero-role {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.hero-header .hero-greeting {
+  font-size: 20px;
+  font-weight: 700;
+}
+.icon-button {
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border-radius: 12px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  position: relative;
+}
+.hero-header .icon-button {
+  background: var(--color-navy-soft);
+  color: #fff;
+}
+.badge-count {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--color-orange);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- หัวหน้าหน้าย่อย (02, 03) ---------- */
+.sub-header {
+  background: var(--color-card);
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sub-header-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sub-header .icon-button {
+  background: var(--color-page);
+  color: var(--color-navy);
+}
+.sub-header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.sub-header-eyebrow {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.sub-header-title {
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- เมนูล่าง ---------- */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: var(--color-card);
+  border-top: 1px solid var(--color-border);
+  padding: 8px 6px calc(14px + env(safe-area-inset-bottom));
+}
+.bottom-nav-inner {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.bottom-nav a {
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.bottom-nav a[aria-current='page'] {
+  color: var(--accent-color, var(--color-purple));
+  font-weight: 700;
+}
+
+/* ---------- การ์ด ---------- */
+.card {
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-card);
+}
+a.card {
+  color: var(--color-text);
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+.card-subtitle {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.card-section-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+.card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.card-action-hint {
+  font-size: 13px;
+  color: var(--color-navy);
+  font-weight: 500;
+}
+.card.is-accent {
+  border-left: 4px solid var(--card-accent, var(--color-purple));
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.section-heading-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+.section-heading-meta {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.muted {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+/* ---------- ตัวเลขสรุป (3 ช่อง) ---------- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.stat-tile {
+  background: var(--color-card);
+  border-radius: 12px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* ---------- ป้ายสถานะ ---------- */
+.chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+  color: #3e4670;
+  background: var(--color-chip-neutral);
+}
+.chip.tone-purple {
+  color: var(--color-purple);
+  background: var(--color-purple-soft);
+}
+.chip.tone-teal {
+  color: var(--color-teal-dark);
+  background: var(--color-teal-soft);
+}
+.chip.tone-gold {
+  color: var(--color-gold-dark);
+  background: var(--color-gold-soft);
+}
+.chip.tone-red {
+  color: var(--color-red);
+  background: var(--color-red-soft);
+}
+.chip.tone-solid-teal {
+  color: #fff;
+  background: var(--color-teal);
+}
+
+/* ---------- ปุ่ม ---------- */
+.button {
+  min-height: var(--button-height);
+  padding: 0 16px;
+  border-radius: var(--radius-button);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--color-input-border);
+  background: var(--color-card);
+  color: var(--color-navy);
+}
+.button.is-primary {
+  border: 0;
+  background: var(--color-navy);
+  color: #fff;
+}
+.button.is-accent {
+  border: 0;
+  background: var(--accent-color, var(--color-purple));
+  color: #fff;
+  font-weight: 700;
+}
+.button.is-danger {
+  border-color: var(--color-red);
+  color: var(--color-red);
+  font-weight: 700;
+}
+/* ปุ่มอนุมัติ (เขียว) และปุ่มใหญ่ 52px สำหรับตัดสินใจบนมือถือ (mockup 04) */
+.button.is-teal {
+  border: 0;
+  background: var(--color-teal);
+  color: #fff;
+  font-weight: 700;
+}
+.button.is-large {
+  min-height: 52px;
+  font-size: 15px;
+}
+.button.is-compact {
+  min-height: var(--touch-target);
+  border-radius: 10px;
+}
+.button.is-link {
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  min-height: var(--touch-target);
+}
+.button-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 10px;
+}
+.action-bar {
+  position: sticky;
+  bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+  background: var(--color-card);
+  border-top: 1px solid var(--color-border);
+  padding: 10px 16px 14px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* ---------- ฟอร์ม ---------- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.field-label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.field-label .required {
+  color: var(--color-red);
+}
+.field-hint {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.field input,
+.field select,
+.field textarea {
+  min-height: var(--touch-target);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-input-border);
+  padding: 0 12px;
+  font-size: 15px;
+  background: var(--color-card);
+  color: var(--color-text);
+  width: 100%;
+}
+.field textarea {
+  padding: 10px 12px;
+  min-height: 88px;
+  resize: vertical;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 2px solid var(--color-purple);
+  outline-offset: 1px;
+}
+.field-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-target);
+  font-size: 14px;
+}
+.field-check input {
+  width: 22px;
+  min-height: 22px;
+  height: 22px;
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.form-message {
+  font-size: 13px;
+}
+.form-message:empty {
+  display: none;
+}
+.form-message[data-kind='error'] {
+  color: var(--color-red);
+  font-weight: 600;
+}
+.form-message[data-kind='success'] {
+  color: var(--color-teal-dark);
+  font-weight: 600;
+}
+.form-message[data-kind='info'] {
+  color: var(--color-text-secondary);
+}
+
+/* ---------- แถวรายการ (ข้อมูลหลัก) ---------- */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.list-item {
+  min-height: 56px;
+}
+.list-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.list-item-title {
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.list-item-meta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.search-input {
+  min-height: var(--touch-target);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-input-border);
+  padding: 0 12px;
+  font-size: 15px;
+  width: 100%;
+  background: var(--color-card);
+}
+.empty-state {
+  text-align: center;
+  padding: 24px 8px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+.menu-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+}
+
+/* ---------- ตัวเลือกช่วง (3/7/15 วัน) ---------- */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  background: var(--color-page);
+  border-radius: 10px;
+  padding: 4px;
+}
+.segmented button,
+.segmented a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  line-height: 1.2;
+  padding: 0 4px;
+  min-height: var(--touch-target);
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.segmented button[aria-pressed='true'],
+.segmented a[aria-pressed='true'] {
+  background: var(--color-card);
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+/* ---------- ตาราง key-value ---------- */
+.key-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.key-value {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.key-value-label {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+.key-value-value {
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- ส่วนพับได้ (ฟอร์มที่ไม่ต้องใช้ทุกครั้ง) ---------- */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] > summary {
+  margin-bottom: 12px;
+}
+
+/* ---------- ป๊อปอัพ ---------- */
+.dialog {
+  border: 0;
+  border-radius: var(--radius-card);
+  padding: 16px;
+  width: min(92vw, 480px);
+  box-shadow: 0 8px 32px rgba(28, 34, 64, 0.25);
+}
+.dialog::backdrop {
+  background: rgba(28, 34, 64, 0.45);
+}
+
+/* ---------- แถวตารางสูตร (ส่วนผสม/บรรจุภัณฑ์) ---------- */
+.formula-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 44px;
+  gap: 6px;
+  align-items: start;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+.formula-row select,
+.formula-row input {
+  min-height: var(--touch-target);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-input-border);
+  padding: 0 8px;
+  font-size: 14px;
+  width: 100%;
+  background: var(--color-card);
+}
+.formula-row .formula-computed {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.formula-row .icon-button {
+  background: var(--color-page);
+  color: var(--color-red);
+}
+.callout {
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.callout.tone-teal {
+  background: var(--color-teal-soft);
+  color: var(--color-teal-dark);
+}
+.callout.tone-gold {
+  background: var(--color-gold-soft);
+  color: var(--color-gold-dark);
+}
+.callout.tone-red {
+  background: var(--color-red-soft);
+  color: var(--color-red);
+}
+
+/* ช่องติ๊กเลือกที่แตะง่ายบนมือถือ (พื้นที่แตะ 44px) */
+.checkbox-target {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+}
+.checkbox-target input {
+  width: 22px;
+  height: 22px;
+}
+
+/* รูปแนบ: รูปย่อ 72px แตะลบ/เปิดเต็มได้ */
+.photo-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.photo-preview {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: var(--color-page);
+}
+.photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(28, 34, 64, 0.7);
+  color: #fff;
+}
+
+/* ชิปเลือก (ห้อง/เหตุผล) แบบแตะเลือก เลื่อนแนวนอนได้ */
+.chip-choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chip-choice {
+  min-height: var(--touch-target);
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-input-border);
+  background: var(--color-card);
+  color: var(--color-text);
+  font-size: 14px;
+}
+.chip-choice[aria-pressed='true'] {
+  background: var(--accent-color, var(--color-teal));
+  border-color: transparent;
+  color: #fff;
+  font-weight: 700;
+}
+.chip-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.chip-scroll .chip-choice {
+  flex: 0 0 auto;
+}
+
+/* ป้าย Lot สำหรับพิมพ์ (QR + Code) */
+.lot-label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.lot-label svg {
+  width: 120px;
+  height: 120px;
+  flex: 0 0 auto;
+}
+@media print {
+  .bottom-nav,
+  .sub-header,
+  .action-bar,
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* รายงาน Batch (mockup 08) — มือถือ + พิมพ์ A4 หน้าเดียว */
+.print-only {
+  display: none;
+}
+.report-step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-border, #e5e7eb);
+}
+.report-step:first-of-type {
+  border-top: 0;
+}
+.signature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.signature-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 88px;
+  padding: 10px;
+  border: 1px dashed var(--color-border, #cbd5e1);
+  border-radius: 10px;
+  font-size: 13px;
+  word-break: break-word;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  .print-only {
+    display: block;
+  }
+  /* พิมพ์: ไม่เว้นที่แถบเมนู/ขอบหน้าจอ (กันรายงานถูกดันไปหน้าถัดไป) */
+  html body .app-shell {
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  html body .page-body {
+    display: block;
+    padding: 0;
+  }
+  .batch-report {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    font-size: 10px;
+  }
+  /* หัว สรุป ขั้นตอน เต็มความกว้าง · ส่วนอื่นแบ่ง 2 คอลัมน์ ให้จบใน A4 หน้าเดียว */
+  .batch-report > :nth-child(-n + 4) {
+    grid-column: 1 / -1;
+  }
+  .batch-report .signature-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .batch-report .card-row,
+  .batch-report .card-subtitle,
+  .batch-report .list-item-title {
+    font-size: 10px !important;
+  }
+  .batch-report .card-section-title {
+    font-size: 12px;
+  }
+  .batch-report .signature-box {
+    min-height: 60px;
+  }
+  .batch-report .stat-tile {
+    padding: 4px 8px;
+  }
+  .batch-report .report-step {
+    padding: 3px 0;
+    gap: 1px;
+  }
+  .batch-report .card {
+    break-inside: avoid;
+    box-shadow: none;
+    padding: 6px 8px;
+    gap: 2px;
+  }
+  .batch-report .stat-value {
+    font-size: 16px;
+  }
+}
+
+/* แถบขั้นตอนผลิต (mockup 07): 1 ชั่ง · 2 ผสม · 3 บรรจุ */
+.step-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.step-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--color-page);
+  font-size: 13px;
+}
+.step-chip.is-current {
+  background: var(--color-purple-soft);
+  outline: 2px solid var(--color-purple);
+}
+
+/* เอกสาร A4 (ใบส่งของ ใบวางบิล ป้าย FG) — ดูบนจอเป็นการ์ดขาว · พิมพ์เต็มหน้า */
+.a4-document {
+  background: #fff;
+  color: #111;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+}
+.a4-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  border-bottom: 2px solid #111;
+  padding-bottom: 8px;
+}
+.a4-logo {
+  max-width: 110px;
+  max-height: 56px;
+  object-fit: contain;
+}
+.a4-company {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.a4-company strong {
+  font-size: 16px;
+}
+.a4-doctype {
+  text-align: right;
+  font-size: 12px;
+}
+.a4-doctype strong {
+  display: block;
+  font-size: 15px;
+}
+.a4-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+}
+.a4-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.a4-table th,
+.a4-table td {
+  border: 1px solid #999;
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+.a4-table th {
+  background: #f2f3fa;
+}
+.a4-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.a4-sign {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+.a4-sign-box {
+  text-align: center;
+  font-size: 12px;
+}
+.a4-sign-line {
+  border-bottom: 1px solid #111;
+  height: 48px;
+  margin-bottom: 4px;
+}
+.fg-label-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.fg-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px dashed #999;
+  border-radius: 8px;
+  padding: 8px;
+  background: #fff;
+  color: #111;
+  font-size: 12px;
+  break-inside: avoid;
+}
+.fg-label svg {
+  width: 96px;
+  height: 96px;
+  flex: 0 0 auto;
+}
+@media print {
+  .a4-document {
+    border-radius: 0;
+    padding: 0;
+  }
+  .fg-label-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media print {
+  html,
+  body {
+    background: #fff;
+  }
+}
+
+/* กราฟแท่งแนวนอน (Dashboard การเงิน · src/shared/ui/bar-chart.js) — 1 ชุดข้อมูล สีเดียว */
+.bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'label value' 'track track';
+  gap: 2px 8px;
+  font-size: 13px;
+}
+.bar-label {
+  grid-area: label;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+.bar-value {
+  grid-area: value;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+.bar-track {
+  grid-area: track;
+  height: 12px;
+  border-left: 1px solid var(--color-border);
+}
+.bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-purple);
+  border-radius: 0 4px 4px 0;
+}
+/* Dashboard พิมพ์ A4 1-2 หน้า: ซ่อนปุ่ม · การ์ดไม่ขาดกลางหน้า */
+@media print {
+  .dashboard-print .card {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+  .dashboard-print .bar-fill {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* เฟส 4: ปุ่มค้นหา + กระดิ่งบนหัวหน้าแรก */
+.hero-actions {
+  display: flex;
+  gap: 8px;
+}
+/* ย้อนรอย Lot (เฟส 4) */
+.trace-document .trace-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  break-inside: avoid;
+  overflow-x: auto;
+}
+/* ป้าย QR หลายป้ายต่อแผ่น (เฟส 4) — หน้าจอ: ตัวอย่างย่อ · พิมพ์: A4 */
+.qr-sheets {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.qr-sheet {
+  display: grid;
+  gap: 4px;
+  background: #fff;
+  border: 1px dashed var(--color-border);
+  padding: 6px;
+}
+.qr-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--color-border);
+  padding: 4px;
+  min-height: 70px;
+  overflow: hidden;
+}
+.qr-label svg {
+  width: 60px;
+  height: 60px;
+  flex: none;
+}
+.qr-label-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  line-height: 1.3;
+  word-break: break-all;
+}
+.qr-sheet-large .qr-label {
+  min-height: 140px;
+}
+.qr-sheet-large .qr-label svg {
+  width: 110px;
+  height: 110px;
+}
+.qr-sheet-large .qr-label-text {
+  font-size: 14px;
+}
+@media print {
+  .qr-sheet {
+    border: 0;
+    padding: 0;
+    gap: 0;
+    height: 277mm;
+    break-after: page;
+    grid-auto-rows: 1fr;
+  }
+  .qr-sheet:last-child {
+    break-after: auto;
+  }
+  .qr-label {
+    border: 1px dotted #999;
+  }
+  /* ขนาดจริงบนกระดาษ: 24 ป้าย → QR 26 มม. · 10 ป้าย → QR 45 มม. (สแกนมือถือได้ระยะ 15-30 ซม.) */
+  .qr-sheet-small .qr-label svg {
+    width: 26mm;
+    height: 26mm;
+  }
+  .qr-sheet-large .qr-label svg {
+    width: 45mm;
+    height: 45mm;
+  }
+  .qr-sheet-small .qr-label-text {
+    font-size: 9pt;
+  }
+  .qr-sheet-large .qr-label-text {
+    font-size: 12pt;
+  }
+}
+
+/* Dashboard ต่อฝ่าย (src/modules/dashboard) — มือถือ 1 คอลัมน์ · แท็บเล็ต/จอใหญ่ กราฟ 2 คอลัมน์ · พิมพ์ A4 */
+.dashboard-custom-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.dashboard-custom-range[hidden] {
+  display: none;
+}
+.dashboard-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@media (min-width: 720px) {
+  .dashboard-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.view-as-banner {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--color-gold-soft);
+  border-bottom: 3px solid var(--color-gold);
+  color: #1c2240;
+  font-size: 14px;
+  font-weight: 700;
+}
+.view-as-banner[hidden] {
+  display: none;
+}
+.view-as-banner button[hidden],
+.view-as-banner a[hidden] {
+  display: none;
+}
+/* ผู้พัฒนาระบบ (ชุด 29): แถบแจ้งหน้าการเงิน/R&D "ข้อมูล…เป็นความลับ ไม่แสดงสำหรับตำแหน่งนี้" */
+.secret-notice {
+  margin: 8px 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border-left: 4px solid var(--color-gray);
+  background: var(--color-gray-soft);
+  color: #1c2240;
+  font-size: 15px;
+  font-weight: 600;
+}
+.secret-notice[hidden] {
+  display: none;
+}
+/* ผู้พัฒนาระบบ (ชุด 28): แถบสีเทา = อ่านอย่างเดียว */
+.view-as-banner.read-only {
+  background: var(--color-gray-soft);
+  border-bottom-color: var(--color-gray);
+}
+.view-as-banner a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #1c2240;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+}
+.view-as-banner button {
+  min-height: var(--touch-target);
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 0;
+  background: #1c2240;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+}
+@media print {
+  .view-as-banner {
+    display: none !important;
+  }
+  .dashboard-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .dashboard-chart {
+    break-inside: avoid;
+  }
+}
+
+/* หน้าแรก/Dashboard (คำตอบ PR #26 ข้อ 2): มือถือเรียงลง · แท็บเล็ตแนวนอน/จอใหญ่ Dashboard ซ้าย + งานของฉันขวา */
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+@media (min-width: 1000px) {
+  /* หน้า Dashboard กว้างกว่าคอลัมน์กลางปกติ (720px) เพื่อวางงานของฉันข้าง ๆ */
+  .app-content:has(.dashboard-layout) {
+    max-width: 1240px;
+  }
+  .dashboard-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  }
+  .dashboard-layout .dashboard-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-tasks {
+    position: sticky;
+    top: 8px;
+  }
+}
+@media print {
+  .dashboard-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ชั่งน้ำหนัก: ช่องตัวเลข + เลือกหน่วย kg/g/mg (หน้าผลิต ขั้นชั่ง) */
+.weight-with-unit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  gap: 8px;
+}
+
+/* ใบเสนอราคา: จำนวน · หน่วย · ราคา ในแถวเดียว (มือถือ 3 ช่องแคบ) */
+.quotation-row-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.quotation-totals {
+  margin-left: auto;
+  width: min(100%, 320px);
+}

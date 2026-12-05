@@ -1,0 +1,113 @@
+/**
+ * หน้ารายการข้อมูลหลัก (ใช้ร่วม: สาร Supplier ลูกค้า SKU ห้องผลิต)
+ * ทำอะไร: ค้นหา + รายการเป็นการ์ด + ปุ่ม "+ เพิ่ม" (แสดงเฉพาะตำแหน่งที่เพิ่มได้)
+ * route: #/settings/data/:entity
+ * กติกาสำคัญ: ข้อมูลที่ไม่มีสิทธิ์เห็น ฐานข้อมูลไม่ส่งมาเลย (RLS) หน้านี้แสดงตามที่ได้รับ
+ */
+import { canWrite } from '../../../shared/constants/write-permissions.js';
+import { element, emptyState, replaceChildren, statusChip } from '../../../shared/ui/dom.js';
+import { ICONS } from '../../../shared/ui/icons.js';
+import { pageBody, subHeader } from '../../../shared/ui/page-header.js';
+import { findEntity, isEntityVisibleTo } from './entity-registry.js';
+
+/** ค้นหาแบบไม่สนตัวพิมพ์ ตัวอย่าง: 'm-00' เจอ 'M-0017' */
+export function matchesSearch(searchableText, query) {
+  const normalizedQuery = query.trim().toLowerCase();
+  return normalizedQuery === '' || searchableText.toLowerCase().includes(normalizedQuery);
+}
+
+export async function renderEntityListPage(container, { entity: entityKey }, context) {
+  const entity = findEntity(entityKey);
+  const viewerPosition = context.sessionStore.getState().profile.positionCode;
+  if (!entity || !isEntityVisibleTo(entity, viewerPosition)) {
+    container.append(emptyState('ไม่พบข้อมูลหลักนี้ หรือตำแหน่งของคุณไม่มีสิทธิ์เห็น'));
+    return;
+  }
+  const { profile } = context.sessionStore.getState();
+  const writable = canWrite(profile.positionCode, entity.permissionResource);
+
+  const addButton = writable
+    ? element(
+        'a',
+        {
+          className: 'button is-primary is-compact',
+          iconHtml: ICONS.plus,
+          attributes: { href: `#/settings/data/${entity.key}/new` },
+        },
+        ['เพิ่ม']
+      )
+    : null;
+  const searchInput = element('input', {
+    className: 'search-input',
+    attributes: {
+      type: 'search',
+      placeholder: entity.searchPlaceholder ?? 'ค้นหา',
+      'aria-label': 'ค้นหา',
+    },
+  });
+  const listElement = element('div', { className: 'list' }, [emptyState('กำลังโหลด...')]);
+  const countText = element('span', { className: 'section-heading-meta' });
+
+  container.append(
+    subHeader({
+      title: entity.titlePlural,
+      eyebrow: 'ข้อมูลหลัก',
+      backHref: '#/settings',
+      actions: [addButton],
+    }),
+    pageBody([
+      searchInput,
+      element('div', { className: 'section-heading' }, [
+        element('span', {
+          className: 'section-heading-title',
+          text: `รายการ${entity.titlePlural}`,
+        }),
+        countText,
+      ]),
+      listElement,
+    ])
+  );
+
+  const result = await entity.loadList(context);
+  if (!result.ok) {
+    replaceChildren(listElement, [emptyState(result.errorMessage)]);
+    return;
+  }
+  const rows = result.data;
+
+  const renderRows = () => {
+    const visibleRows = rows.filter((row) =>
+      matchesSearch(entity.searchText(row), searchInput.value)
+    );
+    countText.textContent = `${visibleRows.length} รายการ`;
+    if (visibleRows.length === 0) {
+      replaceChildren(listElement, [
+        emptyState(rows.length === 0 ? `ยังไม่มี${entity.titlePlural}` : 'ไม่พบรายการที่ค้นหา'),
+      ]);
+      return;
+    }
+    replaceChildren(
+      listElement,
+      visibleRows.map((row) => {
+        const item = entity.listItem(row);
+        return element(
+          'a',
+          { className: 'card list-item', attributes: { href: entity.itemHref(row) } },
+          [
+            element('div', { className: 'card-row' }, [
+              element('div', { className: 'list-item-main' }, [
+                element('span', { className: 'list-item-title', text: item.title }),
+                item.meta
+                  ? element('span', { className: 'list-item-meta', text: item.meta })
+                  : null,
+              ]),
+              ...(item.chips ?? []).map((chip) => statusChip(chip.text, chip.tone)),
+            ]),
+          ]
+        );
+      })
+    );
+  };
+  searchInput.addEventListener('input', renderRows);
+  renderRows();
+}

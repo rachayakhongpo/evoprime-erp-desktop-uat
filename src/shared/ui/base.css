@@ -1,0 +1,81 @@
+/*
+ * สไตล์พื้นฐานทั้งแอป — มือถือก่อน (ออกแบบที่กว้าง 390px แล้วขยาย)
+ * กติกา: ปุ่ม/ช่องกรอก/ลิงก์ที่กดได้สูงอย่างน้อย 44px · สีใช้จาก tokens.css
+ */
+@import './tokens.css';
+@import './components.css';
+@import './desktop.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+a {
+  color: var(--color-navy);
+  text-decoration: none;
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* โครงหน้า: เนื้อหา + เมนูล่างติดขอบล่าง */
+.app-shell {
+  min-height: 100vh;
+  padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+}
+.app-shell.without-nav {
+  padding-bottom: 0;
+}
+.app-content {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+}
+.page-body {
+  padding: 14px var(--gap-page) 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* มองไม่เห็นแต่โปรแกรมอ่านหน้าจออ่านได้ */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ซ่อนด้วย attribute hidden ได้เสมอ แม้ class จะตั้ง display ไว้ (เช่น .form, .callout, .field-grid) */
+[hidden] {
+  display: none !important;
+}

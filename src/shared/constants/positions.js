@@ -1,0 +1,37 @@
+/**
+ * ตำแหน่งงาน (Blueprint หัวข้อ 3)
+ * กติกาสำคัญ: code ต้องตรงกับตาราง positions ในฐานข้อมูล (migration 202611110001) ทุกตัว
+ */
+export const POSITIONS = Object.freeze({
+  EXECUTIVE: 'executive',
+  FACTORY_MANAGER: 'factory_manager',
+  PLANNER: 'planner',
+  PURCHASING: 'purchasing',
+  WAREHOUSE: 'warehouse',
+  QC: 'qc',
+  PRODUCTION: 'production',
+  PACKING: 'packing',
+  ASSISTANT: 'assistant',
+  RD: 'rd',
+  FINANCE: 'finance',
+  // ชุด 27: บัญชี 3 ระดับ — finance = พนักงานบัญชี (code เดิม) · chief_accountant = หัวหน้าบัญชี · ผู้บริหาร
+  CHIEF_ACCOUNTANT: 'chief_accountant',
+  // ชุด 28: ผู้พัฒนาระบบ — ดูได้ทุกหน้า (สลับ "ดูในฐานะ…" ได้ทุกตำแหน่ง) แก้ไขไม่ได้ทุกกรณี
+  DEVELOPER: 'developer',
+});
+
+export const POSITION_NAMES_TH = Object.freeze({
+  [POSITIONS.EXECUTIVE]: 'ผู้บริหาร',
+  [POSITIONS.FACTORY_MANAGER]: 'ผู้จัดการโรงงาน',
+  [POSITIONS.PLANNER]: 'วางแผนผลิต',
+  [POSITIONS.PURCHASING]: 'จัดซื้อ',
+  [POSITIONS.WAREHOUSE]: 'คลังสินค้า',
+  [POSITIONS.QC]: 'QC',
+  [POSITIONS.PRODUCTION]: 'ผลิต',
+  [POSITIONS.PACKING]: 'แพ็ค',
+  [POSITIONS.ASSISTANT]: 'ผู้ช่วยทั่วไป',
+  [POSITIONS.RD]: 'R&D',
+  [POSITIONS.FINANCE]: 'พนักงานบัญชี',
+  [POSITIONS.CHIEF_ACCOUNTANT]: 'หัวหน้าบัญชี',
+  [POSITIONS.DEVELOPER]: 'ผู้พัฒนาระบบ',
+});

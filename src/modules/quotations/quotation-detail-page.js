@@ -1,0 +1,429 @@
+/**
+ * ใบเสนอราคา — รายละเอียด + ปุ่มตามสถานะ + พิมพ์ A4 · ผู้บริหาร/การเงิน (+ วางแผน: ร่างเท่านั้น)
+ * route: #/quotations/:id · #/quotations/:id/print
+ * ปุ่ม: แก้ (ร่าง) · ส่ง (ราคาต่ำกว่าราคาตกลง → ขออนุมัติ) · อนุมัติ/ไม่อนุมัติราคา (ผู้บริหาร)
+ *       · ลูกค้ายืนยัน (→ PO ลูกค้าอัตโนมัติ · ผู้บริหารเลือกอัปเดตราคาตกลง ใช่/ไม่) · ยกเลิก (มีเหตุผล)
+ *       · คัดลอกเป็นใบใหม่ (ใบหมดอายุ/ใบเดิม) · พิมพ์ A4
+ * กติกาสำคัญ: ทุกปุ่มเรียกฟังก์ชันฐานข้อมูล (ตรวจสิทธิ์/สถานะซ้ำ) · บันทึกชื่อ เวลา อุปกรณ์
+ *  - ชุด 26: รายการโหลดผ่าน quotation_item_lines() — วางแผนได้ราคาเป็นค่าว่าง (ฐานข้อมูลตัดให้) → ซ่อนช่องเงิน
+ *    รายการที่ยังไม่มีราคา แสดง "รอใส่ราคา" · ส่งลูกค้าได้เมื่อมีราคาครบ (ฐานข้อมูลตรวจ)
+ */
+import { canSeeBilling } from '../../shared/constants/formula-visibility.js';
+import {
+  documentHeader,
+  loadCompanyProfile,
+  signatureRow,
+} from '../../shared/ui/document-header.js';
+import { element, emptyState, statusChip } from '../../shared/ui/dom.js';
+import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
+import { pageBody, subHeader } from '../../shared/ui/page-header.js';
+import { POSITIONS } from '../../shared/constants/positions.js';
+import { WRITE_PERMISSIONS } from '../../shared/constants/write-permissions.js';
+import {
+  formatMoney,
+  formatNumber,
+  formatThaiDateTime,
+  formatThaiShortDate,
+} from '../../shared/utils/thai-format.js';
+import {
+  APPLY_PRICE_QUESTION,
+  PRICE_APPROVAL_LABELS,
+  QUOTATION_STATUSES,
+  quotationActions,
+} from './quotation-helpers.js';
+
+const deviceText = () => navigator.userAgent;
+
+async function loadQuotation(dataService, id) {
+  const [quotationResult, itemResult] = await Promise.all([
+    dataService.getById('v_quotations', id),
+    dataService.rpc('quotation_item_lines', { target_quotation_id: id }),
+  ]);
+  return {
+    quotation: quotationResult.data,
+    items: itemResult.data ?? [],
+    errorMessage: quotationResult.errorMessage ?? itemResult.errorMessage,
+  };
+}
+
+function itemTable(items, { showAgreed, showPrices = true }) {
+  const headers = showPrices
+    ? ['รายการ', 'จำนวน', 'ราคา/หน่วย', 'ราคา/ซอง', 'จำนวนเงิน']
+    : ['รายการ', 'จำนวน', 'กำหนดส่ง'];
+  const money = (item, value) => (item.price_missing ? 'รอใส่ราคา' : value);
+  return element('div', { style: { 'overflow-x': 'auto' } }, [
+    element('table', { className: 'a4-table' }, [
+      element('thead', {}, [
+        element(
+          'tr',
+          {},
+          headers.map((header, index) =>
+            element('th', { className: index ? 'num' : '', text: header })
+          )
+        ),
+      ]),
+      element(
+        'tbody',
+        {},
+        items.map((item) =>
+          element('tr', {}, [
+            element('td', {}, [
+              element('div', { text: `${item.sku_code} ${item.sku_name}` }),
+              showAgreed && item.needs_price_approval && !item.price_missing
+                ? element('div', {
+                    style: { color: 'var(--color-gold-dark)', 'font-size': '12px' },
+                    text:
+                      item.agreed_unit_price === null
+                        ? 'ยังไม่มีราคาตกลง'
+                        : `ต่ำกว่าราคาตกลง ${formatNumber(item.agreed_unit_price, 4)} บาท/ซอง`,
+                  })
+                : null,
+            ]),
+            element('td', {
+              className: 'num',
+              text: `${formatNumber(item.quantity, 0)} ${item.packaging_unit_name ?? ''} (${formatNumber(item.base_units, 0)} ซอง)`,
+            }),
+            ...(showPrices
+              ? [
+                  element('td', {
+                    className: 'num',
+                    text: money(item, formatMoney(item.unit_price_per_level)),
+                  }),
+                  element('td', {
+                    className: 'num',
+                    text: money(item, formatNumber(item.unit_price, 4)),
+                  }),
+                  element('td', {
+                    className: 'num',
+                    text: money(item, formatMoney(item.line_amount)),
+                  }),
+                ]
+              : [
+                  element('td', {
+                    className: 'num',
+                    text: item.requested_delivery_date
+                      ? formatThaiShortDate(item.requested_delivery_date)
+                      : '-',
+                  }),
+                ]),
+          ])
+        )
+      ),
+    ]),
+  ]);
+}
+
+function totalsBlock(quotation) {
+  const line = (label, value, bold) =>
+    element('div', { className: 'card-row' }, [
+      element('span', { text: label }),
+      element(bold ? 'strong' : 'span', { text: `${formatMoney(value)} บาท` }),
+    ]);
+  return element('div', { className: 'quotation-totals' }, [
+    line('รวมก่อน VAT', quotation.subtotal),
+    line(`VAT ${formatNumber(quotation.vat_percent)}%`, quotation.vat_amount),
+    line('รวมทั้งสิ้น', quotation.total_amount, true),
+  ]);
+}
+
+export async function renderQuotationDetailPage(container, { id }, context) {
+  const { dataService } = context;
+  const { quotation, items, errorMessage } = await loadQuotation(dataService, id);
+  if (!quotation) {
+    container.append(
+      subHeader({ title: 'ใบเสนอราคา', backHref: '#/quotations' }),
+      pageBody([emptyState(errorMessage ?? 'ไม่พบใบเสนอราคา (หรือไม่มีสิทธิ์ดูราคาขาย)')])
+    );
+    return;
+  }
+  const positionCode = context.sessionStore.getState().profile.positionCode;
+  const isExecutive = positionCode === POSITIONS.EXECUTIVE;
+  const showPrices = canSeeBilling(positionCode);
+  const canManage = WRITE_PERMISSIONS.quotations_manage.includes(positionCode);
+  const canDraft = WRITE_PERMISSIONS.quotations.includes(positionCode);
+  const actions = quotationActions(quotation, { isExecutive, canManage, canDraft });
+  const status = QUOTATION_STATUSES[quotation.effective_status] ?? QUOTATION_STATUSES.draft;
+  const approval = PRICE_APPROVAL_LABELS[quotation.price_approval_status];
+  const message = createMessage();
+  const reload = () => {
+    container.replaceChildren();
+    renderQuotationDetailPage(container, { id }, context);
+  };
+  const run = async (button, rpcName, args, successText) => {
+    message.clear();
+    setBusy(button, true);
+    const result = await dataService.rpc(rpcName, args);
+    setBusy(button, false);
+    if (!result.ok) return message.showError(result.errorMessage);
+    if (successText) window.alert(successText(result.data));
+    reload();
+  };
+  // ผู้บริหาร: อัปเดตราคาตกลงของ SKU ในใบ = ราคาในใบ (เฉพาะรายการที่ราคาต่างจากเดิม · มีผลวันนี้)
+  const applyPrices = async () => {
+    const result = await dataService.rpc('apply_quotation_prices_to_skus', {
+      target_quotation_id: id,
+    });
+    if (!result.ok) return message.showError(result.errorMessage);
+    window.alert(
+      result.data > 0
+        ? `อัปเดตราคาตกลงแล้ว ${result.data} SKU (มีผลวันนี้)`
+        : 'ราคาตกลงเท่ากับราคาในใบอยู่แล้ว'
+    );
+  };
+  const actionButton = (label, primary, handler) =>
+    element('button', {
+      className: primary ? 'button is-primary' : 'button',
+      text: label,
+      attributes: { type: 'button' },
+      on: { click: (event) => handler(event.currentTarget) },
+    });
+
+  // ลูกค้ายืนยัน → PO ลูกค้า · ผู้บริหารถาม "อัปเดตราคาตกลง?" ใช่/ไม่ (ไม่อัตโนมัติ)
+  const confirmQuotation = async (button, reference) => {
+    message.clear();
+    setBusy(button, true);
+    const result = await dataService.rpc('confirm_quotation', {
+      target_quotation_id: id,
+      customer_reference: reference,
+      device: deviceText(),
+    });
+    setBusy(button, false);
+    if (!result.ok) return message.showError(result.errorMessage);
+    window.alert('สร้าง PO ลูกค้าแล้ว (ราคา/จำนวน/กำหนดส่งดึงจากใบเสนอราคา)');
+    if (isExecutive && window.confirm(APPLY_PRICE_QUESTION)) await applyPrices();
+    reload();
+  };
+  const buttons = [
+    actions.edit
+      ? element('a', {
+          className: 'button',
+          text: 'แก้ไข',
+          attributes: { href: `#/quotations/${id}/edit` },
+        })
+      : null,
+    actions.send
+      ? actionButton(
+          quotation.below_agreed_count > 0 && !isExecutive
+            ? 'ส่ง (ขออนุมัติราคา)'
+            : 'ส่งใบเสนอราคา',
+          true,
+          (button) =>
+            run(
+              button,
+              'send_quotation',
+              { target_quotation_id: id, device: deviceText() },
+              (data) =>
+                data.status === 'sent'
+                  ? 'ส่งแล้ว — พิมพ์/บันทึก PDF ส่งลูกค้า'
+                  : 'ส่งขออนุมัติราคาให้ผู้บริหารแล้ว'
+            )
+        )
+      : null,
+    actions.decidePrice
+      ? actionButton('อนุมัติราคา', true, (button) =>
+          run(button, 'decide_quotation_price', {
+            target_quotation_id: id,
+            approve: true,
+            device: deviceText(),
+          })
+        )
+      : null,
+    actions.decidePrice
+      ? actionButton('ไม่อนุมัติ', false, (button) => {
+          const note = window.prompt('เหตุผลที่ไม่อนุมัติราคา');
+          if (note)
+            run(button, 'decide_quotation_price', {
+              target_quotation_id: id,
+              approve: false,
+              note,
+              device: deviceText(),
+            });
+        })
+      : null,
+    actions.confirm
+      ? actionButton('ลูกค้ายืนยัน → สร้าง PO ลูกค้า', true, (button) => {
+          const reference = window.prompt('เลข PO ของลูกค้า (ถ้ามี)', '');
+          if (reference === null) return;
+          confirmQuotation(button, reference);
+        })
+      : null,
+    actions.applyPrices
+      ? actionButton('อัปเดตราคาตกลง SKU = ราคาในใบ', false, async (button) => {
+          if (!window.confirm(APPLY_PRICE_QUESTION)) return;
+          setBusy(button, true);
+          await applyPrices();
+          setBusy(button, false);
+        })
+      : null,
+    actions.copy
+      ? actionButton('คัดลอกเป็นใบใหม่', false, async (button) => {
+          message.clear();
+          setBusy(button, true);
+          const result = await dataService.rpc('copy_quotation', { target_quotation_id: id });
+          setBusy(button, false);
+          if (!result.ok) return message.showError(result.errorMessage);
+          window.location.hash = `#/quotations/${result.data.id}/edit`;
+        })
+      : null,
+    actions.print
+      ? element('a', {
+          className: 'button',
+          text: 'พิมพ์ A4',
+          attributes: { href: `#/quotations/${id}/print` },
+        })
+      : null,
+    actions.cancel
+      ? actionButton('ยกเลิก', false, (button) => {
+          const reason = window.prompt('เหตุผลที่ยกเลิก');
+          if (reason) run(button, 'cancel_quotation', { target_quotation_id: id, reason });
+        })
+      : null,
+  ].filter(Boolean);
+
+  const meta = (label, value) =>
+    value
+      ? element('div', { className: 'card-row' }, [
+          element('span', { className: 'muted', text: label }),
+          element('span', { text: value }),
+        ])
+      : null;
+
+  container.append(
+    subHeader({
+      title: quotation.document_number,
+      eyebrow: 'ใบเสนอราคา',
+      backHref: '#/quotations',
+    }),
+    pageBody([
+      element('section', { className: 'card' }, [
+        element('div', { className: 'card-row' }, [
+          element('div', { className: 'card-title', text: quotation.customer_name }),
+          statusChip(status.label, status.tone),
+        ]),
+        approval ? statusChip(approval.label, approval.tone) : null,
+        meta('วันที่เสนอ', formatThaiShortDate(quotation.quoted_on)),
+        meta('ยืนราคาถึง', formatThaiShortDate(quotation.valid_until)),
+        meta(
+          'กำหนดส่ง',
+          quotation.requested_delivery_date
+            ? formatThaiShortDate(quotation.requested_delivery_date)
+            : null
+        ),
+        meta('เงื่อนไขชำระ', quotation.payment_terms),
+        meta('หมายเหตุ', quotation.notes),
+        meta(
+          'อนุมัติราคา',
+          quotation.price_decided_at
+            ? `${quotation.price_decided_by_name ?? '-'} · ${formatThaiDateTime(new Date(quotation.price_decided_at))}${quotation.price_decision_note ? ` · ${quotation.price_decision_note}` : ''}`
+            : null
+        ),
+        meta('เหตุผลยกเลิก', quotation.cancel_reason),
+        quotation.customer_po_id
+          ? element('a', {
+              className: 'card-row menu-link',
+              text: `PO ลูกค้า ${quotation.customer_po_number}${quotation.customer_reference ? ` (PO ลูกค้า ${quotation.customer_reference})` : ''} →`,
+              attributes: { href: `#/customer-pos/${quotation.customer_po_id}` },
+            })
+          : null,
+      ]),
+      element('section', { className: 'card' }, [
+        itemTable(items, { showAgreed: true, showPrices }),
+        showPrices ? totalsBlock(quotation) : null,
+        Number(quotation.missing_price_count) > 0
+          ? element('div', {
+              className: 'callout tone-gold',
+              text: showPrices
+                ? `ยังไม่มีราคา ${quotation.missing_price_count} รายการ — กด "แก้" ใส่ราคาก่อนส่งลูกค้า`
+                : 'การเงิน/ผู้บริหารจะใส่ราคาแล้วส่งลูกค้า',
+            })
+          : null,
+      ]),
+      message.element,
+      element('div', { className: 'button-row' }, buttons),
+    ])
+  );
+}
+
+/** พิมพ์ A4 (บันทึก PDF ส่งลูกค้า) — ไม่แสดงราคาตกลง/ป้ายอนุมัติภายใน */
+export async function renderQuotationPrintPage(container, { id }, context) {
+  const { dataService } = context;
+  const showPrices = canSeeBilling(context.sessionStore.getState().profile.positionCode);
+  const [{ quotation, items, errorMessage }, company] = await Promise.all([
+    loadQuotation(dataService, id),
+    loadCompanyProfile(dataService),
+  ]);
+  if (!quotation) {
+    container.append(
+      subHeader({ title: 'พิมพ์ใบเสนอราคา', backHref: '#/quotations' }),
+      pageBody([emptyState(errorMessage ?? 'ไม่พบใบเสนอราคา')])
+    );
+    return;
+  }
+  const meta = (label, value) =>
+    element('div', {}, [
+      element('span', { className: 'muted', text: `${label}: ` }),
+      element('strong', { text: value ?? '-' }),
+    ]);
+  const printButton = element('button', {
+    className: 'button is-compact',
+    text: 'พิมพ์',
+    attributes: { type: 'button' },
+    on: { click: () => window.print() },
+  });
+  const draftMark =
+    quotation.status === 'draft'
+      ? ' (ร่าง)'
+      : quotation.effective_status === 'expired'
+        ? ' (หมดอายุ)'
+        : '';
+  container.append(
+    subHeader({
+      title: `พิมพ์ ${quotation.document_number}`,
+      backHref: `#/quotations/${id}`,
+      actions: [printButton],
+    }),
+    pageBody([
+      element('article', { className: 'a4-document' }, [
+        documentHeader(company, `ใบเสนอราคา Quotation${draftMark}`, quotation.document_number),
+        element('div', { className: 'a4-meta' }, [
+          meta('ลูกค้า', quotation.customer_legal_name),
+          meta('วันที่', formatThaiShortDate(quotation.quoted_on)),
+          meta('ที่อยู่', quotation.customer_address),
+          meta('ยืนราคาถึง', formatThaiShortDate(quotation.valid_until)),
+          meta(
+            'เลขผู้เสียภาษี',
+            [quotation.customer_tax_id, quotation.customer_branch_name]
+              .filter(Boolean)
+              .join(' · ') || null
+          ),
+          meta(
+            'กำหนดส่ง',
+            quotation.requested_delivery_date
+              ? formatThaiShortDate(quotation.requested_delivery_date)
+              : null
+          ),
+          meta(
+            'ผู้ติดต่อ',
+            [quotation.customer_contact_name, quotation.customer_phone]
+              .filter(Boolean)
+              .join(' · ') || null
+          ),
+          meta('เงื่อนไขชำระ', quotation.payment_terms),
+        ]),
+        itemTable(items, { showAgreed: false, showPrices }),
+        showPrices ? totalsBlock(quotation) : null,
+        quotation.notes ? element('div', { text: `หมายเหตุ: ${quotation.notes}` }) : null,
+        element('div', {
+          className: 'muted',
+          text: 'ราคาต่อซองก่อน VAT · ใบเสนอราคานี้ไม่ใช่ใบกำกับภาษี',
+        }),
+        signatureRow(['ผู้เสนอราคา / วันที่', 'ลูกค้ายืนยันสั่งซื้อ / วันที่']),
+        element('div', {
+          className: 'muted',
+          style: { 'font-size': '11px' },
+          text: `เอกสารนี้สร้างจากระบบ ERP 2.0 · พิมพ์เมื่อ ${formatThaiDateTime(new Date())}`,
+        }),
+      ]),
+    ])
+  );
+}

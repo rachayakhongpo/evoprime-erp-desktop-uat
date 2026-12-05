@@ -1,0 +1,294 @@
+/**
+ * ประวัติการแก้ไข (audit log) — ผู้บริหารเท่านั้น (เฟส 4 PR #24)
+ * route: #/settings/audit
+ * ทำอะไร: ใคร ทำอะไร (เพิ่ม/แก้/ลบ) ตารางไหน เมื่อไร บนอุปกรณ์ไหน (User-Agent + IP) · ค่าก่อน → หลัง ทีละช่อง
+ *         กรอง: ตาราง · การกระทำ · ผู้ทำ · ช่วงวันที่ · ค้นข้อความ (เลขเอกสาร/ค่าในข้อมูล) · โหลดทีละ 50
+ * ตารางที่ใช้: v_audit_log · v_audit_tables · profiles
+ * กติกาสำคัญ: audit log แก้/ลบ/ล้างไม่ได้ (ฐานข้อมูลบังคับ แม้ผู้ดูแลระบบ) — หน้านี้อ่านอย่างเดียว
+ *  อายุเก็บ (ชุด 19 · คำตอบ PR #24 ข้อ 5): เริ่มต้น 5 ปี ตั้งได้ 3-10 ปี · เก่ากว่านั้นระบบ (Edge Function audit-archive
+ *  เดือนละครั้ง) ส่งออกเป็นไฟล์ .jsonl.gz เก็บใน Storage แล้วจึงลบจากตาราง · ผู้บริหารดาวน์โหลดไฟล์เก็บถาวรได้ที่หน้านี้
+ */
+import { element, emptyState, statusChip } from '../../shared/ui/dom.js';
+import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
+import { pageBody, subHeader } from '../../shared/ui/page-header.js';
+import { formatThaiDateTime } from '../../shared/utils/thai-format.js';
+import { ACTION_LABELS, changedFields, describeActor, describeDevice } from './audit-helpers.js';
+
+const PAGE_SIZE = 50;
+
+export async function renderAuditLogPage(container, _params, context) {
+  const { dataService } = context;
+  const [tableResult, profileResult, settingResult, archiveResult] = await Promise.all([
+    dataService.list('v_audit_tables', { order: [['table_name', true]] }),
+    dataService.list('profiles', {
+      select: 'id, full_name, nickname',
+      order: [['full_name', true]],
+    }),
+    dataService.list('system_settings', { limit: 1 }),
+    dataService.list('audit_log_archives', { order: [['archive_month', false]], limit: 120 }),
+  ]);
+  const message = createMessage();
+  const option = (value, text) => element('option', { text, attributes: { value } });
+  const tableSelect = element('select', { attributes: { 'aria-label': 'ตาราง' } }, [
+    option('', 'ทุกตาราง'),
+    ...(tableResult.data ?? []).map((row) =>
+      option(row.table_name, `${row.table_name} (${row.change_count})`)
+    ),
+  ]);
+  const actionSelect = element('select', { attributes: { 'aria-label': 'การกระทำ' } }, [
+    option('', 'ทุกการกระทำ'),
+    ...Object.entries(ACTION_LABELS).map(([value, [label]]) => option(value, label)),
+  ]);
+  const userSelect = element('select', { attributes: { 'aria-label': 'ผู้ทำ' } }, [
+    option('', 'ทุกคน'),
+    ...(profileResult.data ?? []).map((row) => option(row.id, row.nickname || row.full_name)),
+  ]);
+  const fromInput = element('input', { attributes: { type: 'date', 'aria-label': 'ตั้งแต่' } });
+  const toInput = element('input', { attributes: { type: 'date', 'aria-label': 'ถึง' } });
+  const searchInput = element('input', {
+    attributes: {
+      type: 'search',
+      'aria-label': 'ค้นข้อความ',
+      placeholder: 'ค้น เช่น PO-2026-0003 หรือค่าในข้อมูล',
+    },
+  });
+  const list = element('div', { className: 'list' });
+  const moreButton = element('button', {
+    className: 'button',
+    text: 'โหลดเพิ่ม',
+    attributes: { type: 'button' },
+  });
+  let offset = 0;
+
+  const row = (log) => {
+    // ชุด 28: แถว read_only_denials = ผู้พัฒนาระบบกดเขียนแล้วถูกปฏิเสธ
+    const [label, tone] =
+      log.table_name === 'read_only_denials'
+        ? ['ถูกปฏิเสธ (อ่านอย่างเดียว)', 'red']
+        : (ACTION_LABELS[log.action] ?? [log.action, 'neutral']);
+    const changes = changedFields(log.old_data, log.new_data);
+    return element('details', { className: 'card', style: { gap: '4px' } }, [
+      element('summary', {}, [
+        element('div', { className: 'card-row' }, [
+          element('strong', {
+            text: `${log.table_name}${log.document_number ? ` · ${log.document_number}` : ''}`,
+          }),
+          statusChip(label, tone),
+        ]),
+        element('div', {
+          className: 'card-subtitle',
+          text: [
+            formatThaiDateTime(log.changed_at),
+            describeActor(log.changed_by_name, log.acting_as_position, log.changed_by_position),
+            describeDevice(log.device),
+            log.ip_address,
+            `${changes.length} ช่อง`,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        }),
+      ]),
+      element('div', {
+        className: 'muted',
+        style: { 'font-size': '12px', 'word-break': 'break-all' },
+        text: `รายการ ${log.record_id ?? log.record_key ?? '-'} · ${log.device ?? 'ไม่มีข้อมูลอุปกรณ์'}`,
+      }),
+      ...changes.map((change) =>
+        element('div', { style: { 'font-size': '13px', 'word-break': 'break-word' } }, [
+          element('strong', { text: `${change.field}: ` }),
+          element('span', { className: 'muted', text: change.before }),
+          element('span', { text: ' → ' }),
+          element('span', { text: change.after }),
+        ])
+      ),
+    ]);
+  };
+
+  const load = async (append = false) => {
+    if (!append) offset = 0;
+    const filters = [];
+    if (tableSelect.value) filters.push(['table_name', 'eq', tableSelect.value]);
+    if (actionSelect.value) filters.push(['action', 'eq', actionSelect.value]);
+    if (userSelect.value) filters.push(['changed_by', 'eq', userSelect.value]);
+    if (fromInput.value) filters.push(['changed_at', 'gte', `${fromInput.value}T00:00:00+07:00`]);
+    if (toInput.value) filters.push(['changed_at', 'lte', `${toInput.value}T23:59:59+07:00`]);
+    const text = searchInput.value.trim().replace(/[%,()]/g, ' ');
+    if (text) filters.push(['search_text', 'ilike', `%${text}%`]);
+    setBusy(moreButton, true, 'กำลังโหลด…');
+    const result = await dataService.list('v_audit_log', {
+      filters,
+      order: [['changed_at', false]],
+      limit: PAGE_SIZE,
+      offset,
+    });
+    setBusy(moreButton, false);
+    if (!result.ok) return message.showError(result.errorMessage);
+    const rows = result.data ?? [];
+    if (!append) list.replaceChildren();
+    list.append(...rows.map(row));
+    if (!append && !rows.length) list.append(emptyState('ไม่พบประวัติตามเงื่อนไข'));
+    offset += rows.length;
+    moreButton.hidden = rows.length < PAGE_SIZE;
+  };
+  moreButton.addEventListener('click', () => load(true));
+  for (const control of [tableSelect, actionSelect, userSelect, fromInput, toInput])
+    control.addEventListener('change', () => load());
+  let timer = null;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => load(), 400);
+  });
+
+  const retentionCard = createRetentionCard({
+    dataService,
+    message,
+    settings: settingResult.data?.[0] ?? null,
+    archives: archiveResult.data ?? [],
+  });
+  container.append(
+    subHeader({
+      title: 'ประวัติการแก้ไข (audit)',
+      eyebrow: 'ผู้บริหาร · อ่านอย่างเดียว · เก็บถาวร',
+      backHref: '#/settings',
+    }),
+    pageBody([
+      element('section', { className: 'card', style: { gap: '8px' } }, [
+        searchInput,
+        element('div', { className: 'field-grid' }, [tableSelect, actionSelect, userSelect]),
+        element('div', { className: 'field-grid' }, [fromInput, toInput]),
+      ]),
+      list,
+      moreButton,
+      retentionCard,
+      message.element,
+    ])
+  );
+  await load();
+}
+
+/** อายุเก็บ + ไฟล์เก็บถาวร (ดาวน์โหลด) + เก็บถาวรตอนนี้ */
+function createRetentionCard({ dataService, message, settings, archives }) {
+  const years = element('input', {
+    attributes: {
+      type: 'number',
+      min: '3',
+      max: '10',
+      step: '1',
+      inputmode: 'numeric',
+      'aria-label': 'อายุเก็บ (ปี)',
+    },
+  });
+  years.value = String(settings?.audit_retention_years ?? 5);
+  const saveButton = element('button', {
+    className: 'button is-compact',
+    text: 'บันทึกอายุเก็บ',
+    attributes: { type: 'button' },
+  });
+  saveButton.disabled = !settings;
+  saveButton.addEventListener('click', async () => {
+    const value = Number(years.value);
+    if (!(value >= 3 && value <= 10)) return message.showError('อายุเก็บต้อง 3-10 ปี');
+    setBusy(saveButton, true);
+    const result = await dataService.update('system_settings', settings.id, {
+      audit_retention_years: value,
+    });
+    setBusy(saveButton, false);
+    if (!result.ok) return message.showError(result.errorMessage);
+    message.showSuccess(`ตั้งอายุเก็บ ${value} ปีแล้ว`);
+  });
+  const archiveButton = element('button', {
+    className: 'button is-compact',
+    text: 'เก็บถาวรตอนนี้',
+    attributes: { type: 'button' },
+  });
+  archiveButton.addEventListener('click', async () => {
+    setBusy(archiveButton, true, 'กำลังเก็บถาวร…');
+    const result = await dataService.invokeFunction('audit-archive', {});
+    setBusy(archiveButton, false);
+    if (!result.ok) return message.showError(result.errorMessage);
+    message.showSuccess(
+      result.data.archived.length
+        ? `เก็บถาวร ${result.data.archived.map((row) => `${row.month} (${row.rows} แถว)`).join(', ')}`
+        : 'ยังไม่มีเดือนที่เก่ากว่าอายุเก็บ'
+    );
+  });
+  // Google Drive (คำตอบ PR #26 ข้อ 5): Gmail บริษัท › "ERP Evoprime – เก็บถาวร" › audit-log (ไม่แชร์ให้สำนักงานบัญชี)
+  const driveButton = element('button', {
+    className: 'button is-compact',
+    text: 'อัปโหลดเข้า Google Drive',
+    attributes: { type: 'button' },
+  });
+  driveButton.addEventListener('click', async () => {
+    setBusy(driveButton, true, 'กำลังอัปโหลด…');
+    const result = await dataService.invokeFunction('drive-sync', { action: 'archive' });
+    setBusy(driveButton, false);
+    if (!result.ok) return message.showError(`อัปโหลดไม่สำเร็จ: ${result.errorMessage}`);
+    const { uploaded = 0, failed = 0, error } = result.data ?? {};
+    if (failed)
+      return message.showError(`อัปโหลด ${uploaded} ไฟล์ · ไม่สำเร็จ ${failed} ไฟล์: ${error}`);
+    message.showSuccess(
+      uploaded
+        ? `อัปโหลดเข้า Google Drive ${uploaded} ไฟล์แล้ว`
+        : 'ไฟล์เก็บถาวรอยู่ใน Google Drive ครบแล้ว'
+    );
+  });
+  const driveFolderLink = settings?.drive_archive_folder_url
+    ? element('a', {
+        className: 'card-row menu-link',
+        text: 'เปิดโฟลเดอร์ Google Drive "ERP Evoprime – เก็บถาวร" ↗',
+        attributes: { href: settings.drive_archive_folder_url, target: '_blank', rel: 'noopener' },
+      })
+    : null;
+  const driveStatus = (row) =>
+    row.drive_file_id
+      ? ' · อยู่ใน Drive แล้ว'
+      : row.drive_error
+        ? ' · Drive ไม่สำเร็จ'
+        : ' · ยังไม่ขึ้น Drive';
+  const files = element('div', { className: 'list' });
+  if (archives.length) {
+    dataService
+      .signedUrls(
+        'audit-archives',
+        archives.map((row) => row.storage_path)
+      )
+      .then((signed) => {
+        const urlByPath = Object.fromEntries(
+          (signed.data ?? []).map((item) => [item.path, item.signedUrl])
+        );
+        files.replaceChildren(
+          ...archives.map((row) =>
+            element(urlByPath[row.storage_path] ? 'a' : 'div', {
+              className: 'card-row',
+              style: { 'font-size': '13px' },
+              text: `${String(row.archive_month).slice(0, 7)} · ${row.row_count} แถว${row.purged_at ? ' · ลบจากตารางแล้ว' : ''}${'drive_file_id' in row ? driveStatus(row) : ''} ⬇`,
+              attributes: urlByPath[row.storage_path]
+                ? {
+                    href: urlByPath[row.storage_path],
+                    download: `audit-${String(row.archive_month).slice(0, 7)}.jsonl.gz`,
+                  }
+                : {},
+            })
+          )
+        );
+      });
+  }
+  return element('details', { className: 'card' }, [
+    element('summary', { text: 'อายุเก็บ + ไฟล์เก็บถาวร' }),
+    element('div', {
+      className: 'muted',
+      text: 'แนะนำ 5 ปี (พ.ร.บ.การบัญชี 2543 ม.14 และประมวลรัษฎากร ให้เก็บเอกสารบัญชีอย่างน้อย 5 ปี) · เก่ากว่านั้นระบบส่งออกเป็นไฟล์เก็บถาวรเดือนละครั้งแล้วจึงลบจากตาราง (ไม่มีการลบโดยไม่มีไฟล์)',
+    }),
+    element(
+      'div',
+      { className: 'card-row', style: { gap: '8px', 'justify-content': 'flex-start' } },
+      [years, saveButton, archiveButton, driveButton]
+    ),
+    element('div', {
+      className: 'muted',
+      text: 'สำเนาไฟล์เก็บถาวรขึ้น Google Drive ของ Gmail บริษัทอัตโนมัติหลังเก็บถาวร (โฟลเดอร์ "ERP Evoprime – เก็บถาวร" — ห้ามแชร์ให้สำนักงานบัญชี มีข้อมูลลับ)',
+    }),
+    driveFolderLink,
+    archives.length ? files : element('div', { className: 'muted', text: 'ยังไม่มีไฟล์เก็บถาวร' }),
+  ]);
+}

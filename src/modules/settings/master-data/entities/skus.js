@@ -1,0 +1,45 @@
+/**
+ * ข้อมูลหลัก: SKU (สินค้าที่ผลิตให้ลูกค้า)
+ * ตารางที่ใช้: skus (+ ชื่อลูกค้า) · เพิ่ม/แก้: ผู้บริหาร วางแผน
+ * กติกาสำคัญ: กดรายการ → หน้ารายละเอียด SKU (หน่วยบรรจุ BOM ราคาขาย) ไม่ใช่ฟอร์มแก้ตรง ๆ
+ */
+import { activeField, defineTableEntity, inactiveChips } from '../entity-defaults.js';
+
+export const SKUS_ENTITY = defineTableEntity({
+  key: 'skus',
+  table: 'skus',
+  titlePlural: 'SKU สินค้า',
+  titleSingular: 'SKU',
+  permissionResource: 'skus',
+  listSelect: '*, customers(name)',
+  listOrder: [['code', true]],
+  searchPlaceholder: 'ค้นหารหัส/ชื่อสินค้า/ลูกค้า',
+  itemHref: (row) => `#/settings/skus/${row.id}`,
+  afterSaveHref: (row) => `#/settings/skus/${row.id}`,
+  listItem: (row) => ({
+    title: `${row.code} · ${row.name}`,
+    meta: row.customers?.name ?? 'ไม่ผูกลูกค้า (ผลิตเก็บได้)',
+    chips: inactiveChips(row),
+  }),
+  searchText: (row) => `${row.code} ${row.name} ${row.customers?.name ?? ''}`,
+  recordTitle: (values) => `${values.code} · ${values.name}`,
+  async fields(context, { isNew }) {
+    const customers = await context.dataService.list('customers', {
+      filters: [['is_active', 'eq', true]],
+      order: [['name', true]],
+    });
+    return [
+      { name: 'code', label: 'รหัสสินค้า (SKU)', required: true },
+      { name: 'name', label: 'ชื่อสินค้า', required: true },
+      {
+        name: 'customer_id',
+        label: 'ลูกค้า',
+        type: 'select',
+        options: (customers.data ?? []).map((row) => ({ value: row.id, label: row.name })),
+        hint: 'ว่าง = สินค้าไม่ผูกลูกค้า',
+      },
+      { name: 'description', label: 'รายละเอียด', type: 'textarea' },
+      ...activeField(isNew),
+    ];
+  },
+});

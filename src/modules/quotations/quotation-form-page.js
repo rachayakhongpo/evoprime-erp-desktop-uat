@@ -1,0 +1,327 @@
+/**
+ * ทำ/แก้ใบเสนอราคา (ร่าง) — ผู้บริหาร/การเงิน
+ * route: #/quotations/new · #/quotations/:id/edit
+ * ทำอะไร: เลือกลูกค้า → รายการ SKU × จำนวน × หน่วย × ราคาต่อซอง (เติมราคาตกลงให้) → ยอดรวม + VAT
+ *         ราคาต่ำกว่าราคาตกลง/ยังไม่มีราคาตกลง = ป้ายเตือน (ตอนส่งต้องให้ผู้บริหารอนุมัติ)
+ * ตารางที่ใช้: customers · skus · sku_packaging_levels · quotation_sku_prices() · quotation_item_lines() · save_quotation()
+ * ชุด 26 (คำตอบข้อ 1): วางแผนกรอกจำนวน/หน่วย/กำหนดส่งอย่างเดียว — ไม่เห็นราคา/VAT/เงื่อนไขชำระ
+ *   → การเงิน/ผู้บริหารเปิดร่างมาใส่ราคาแล้วส่ง (ฐานข้อมูลไม่ส่งราคาให้วางแผน และไม่รับราคาที่วางแผนส่งมา)
+ */
+import { canSeeBilling } from '../../shared/constants/formula-visibility.js';
+import { element, emptyState } from '../../shared/ui/dom.js';
+import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
+import { pageBody, subHeader } from '../../shared/ui/page-header.js';
+import { baseUnitsPerLevel } from '../../shared/utils/packaging-units.js';
+import { formatMoney, formatNumber } from '../../shared/utils/thai-format.js';
+import { loadSkuOptions } from '../customers/customer-po-item-rows.js';
+import {
+  checkPrice,
+  defaultValidUntil,
+  lineTotals,
+  quotationTotals,
+  readQuotationRows,
+} from './quotation-helpers.js';
+
+const todayKey = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+
+function field(label, control, hint) {
+  return element('label', { className: 'field' }, [
+    element('span', { className: 'field-label', text: label }),
+    control,
+    hint ? element('span', { className: 'field-hint', text: hint }) : null,
+  ]);
+}
+
+export async function renderQuotationFormPage(container, { id }, context) {
+  const { dataService } = context;
+  const showPrices = canSeeBilling(context.sessionStore.getState().profile.positionCode);
+  const [customerResult, { skus, packagingBySku }, priceResult, existingResult, itemResult] =
+    await Promise.all([
+      dataService.list('customers', {
+        filters: [['is_active', 'eq', true]],
+        order: [['name', true]],
+      }),
+      loadSkuOptions(context),
+      showPrices
+        ? dataService.rpc('quotation_sku_prices')
+        : Promise.resolve({ ok: true, data: [] }),
+      id ? dataService.getById('v_quotations', id) : Promise.resolve({ ok: true, data: null }),
+      id
+        ? dataService.rpc('quotation_item_lines', { target_quotation_id: id })
+        : Promise.resolve({ ok: true, data: [] }),
+    ]);
+  const existing = existingResult.data;
+  if (id && (!existing || existing.status !== 'draft')) {
+    container.append(
+      subHeader({ title: 'แก้ใบเสนอราคา', backHref: id ? `#/quotations/${id}` : '#/quotations' }),
+      pageBody([emptyState(existing ? 'แก้ได้เฉพาะใบที่ยังเป็นร่าง' : 'ไม่พบใบเสนอราคา')])
+    );
+    return;
+  }
+  const agreedBySku = Object.fromEntries(
+    (priceResult.data ?? []).map((row) => [row.sku_id, row.agreed_unit_price])
+  );
+  const message = createMessage();
+  if (!priceResult.ok) message.showError(priceResult.errorMessage);
+
+  // ---------- หัวใบ ----------
+  const customerSelect = element('select', { attributes: { 'aria-label': 'ลูกค้า' } }, [
+    element('option', { text: 'เลือกลูกค้า...', attributes: { value: '' } }),
+    ...(customerResult.data ?? []).map((customer) =>
+      element('option', {
+        text: `${customer.contact_code ?? ''} ${customer.name}`.trim(),
+        attributes: { value: customer.id },
+      })
+    ),
+  ]);
+  customerSelect.value = existing?.customer_id ?? '';
+  const input = (type, value, attributes = {}) => {
+    const node = element('input', { attributes: { type, ...attributes } });
+    node.value = value ?? '';
+    return node;
+  };
+  const validUntil = input('date', existing?.valid_until ?? defaultValidUntil(todayKey()), {
+    'aria-label': 'ยืนราคาถึง',
+  });
+  const deliveryDate = input('date', existing?.requested_delivery_date, {
+    'aria-label': 'กำหนดส่ง',
+  });
+  const vatInput = input('number', existing?.vat_percent ?? 7, {
+    min: '0',
+    max: '30',
+    step: 'any',
+    inputmode: 'decimal',
+    'aria-label': 'VAT %',
+  });
+  const termsInput = input('text', existing?.payment_terms, {
+    placeholder: 'เช่น เครดิต 30 วัน · มัดจำ 30%',
+    'aria-label': 'เงื่อนไขชำระ',
+  });
+  const notesInput = element('textarea', { attributes: { rows: '2', 'aria-label': 'หมายเหตุ' } });
+  notesInput.value = existing?.notes ?? '';
+
+  // ---------- รายการ ----------
+  const rows = [];
+  const rowList = element('div', { className: 'list' });
+  const totalsLine = element('div', { className: 'callout tone-teal' });
+
+  const skuOptionsFor = (customerId) => {
+    // SKU ของลูกค้ารายนี้ขึ้นก่อน
+    const sorted = [...skus].sort(
+      (first, second) =>
+        Number(second.customer_id === customerId) - Number(first.customer_id === customerId) ||
+        first.code.localeCompare(second.code)
+    );
+    return [
+      element('option', { text: 'เลือก SKU...', attributes: { value: '' } }),
+      ...sorted.map((sku) =>
+        element('option', {
+          text: `${sku.code} · ${sku.name}${packagingBySku[sku.id] ? '' : ' (ยังไม่ตั้งหน่วยบรรจุ)'}`,
+          attributes: { value: sku.id, disabled: !packagingBySku[sku.id] },
+        })
+      ),
+    ];
+  };
+
+  const recompute = () => {
+    if (!showPrices) return;
+    const amounts = rows.map((row) => {
+      const levels = packagingBySku[row.skuSelect.value];
+      if (
+        !levels ||
+        !row.levelSelect.value ||
+        !row.quantityInput.value ||
+        row.priceInput.value === ''
+      ) {
+        row.info.textContent = '';
+        row.warning.textContent = '';
+        return 0;
+      }
+      const perLevel = baseUnitsPerLevel(levels, Number(row.levelSelect.value));
+      const totals = lineTotals({
+        quantity: row.quantityInput.value,
+        baseUnitsPerLevel: perLevel,
+        unitPrice: row.priceInput.value,
+      });
+      const unitName = levels.find(
+        (level) => level.level === Number(row.levelSelect.value)
+      )?.unitName;
+      row.info.textContent = `= ${formatNumber(totals.baseUnits, 0)} ${levels[0].unitName} · ${formatMoney(totals.pricePerLevel)} บาท/${unitName} · ${formatMoney(totals.amount)} บาท`;
+      const check = checkPrice(row.priceInput.value, agreedBySku[row.skuSelect.value]);
+      row.warning.textContent = check.text ?? '';
+      return totals.amount;
+    });
+    const totals = quotationTotals(amounts, vatInput.value || 0);
+    const needsApproval = rows.some(
+      (row) =>
+        row.skuSelect.value &&
+        row.priceInput.value !== '' &&
+        checkPrice(row.priceInput.value, agreedBySku[row.skuSelect.value]).needsApproval
+    );
+    totalsLine.className = `callout ${needsApproval ? 'tone-gold' : 'tone-teal'}`;
+    totalsLine.textContent = `ก่อน VAT ${formatMoney(totals.subtotal)} · VAT ${formatMoney(totals.vat)} · รวม ${formatMoney(totals.total)} บาท${needsApproval ? ' · มีราคาต่ำกว่าราคาตกลง → ผู้บริหารอนุมัติก่อนส่ง' : ''}`;
+  };
+
+  const addRow = (item = {}) => {
+    const skuSelect = element(
+      'select',
+      { attributes: { 'aria-label': 'SKU' } },
+      skuOptionsFor(customerSelect.value)
+    );
+    skuSelect.value = item.sku_id ?? '';
+    const quantityInput = input('number', item.quantity, {
+      min: '1',
+      step: '1',
+      inputmode: 'numeric',
+      'aria-label': 'จำนวน',
+    });
+    const levelSelect = element('select', { attributes: { 'aria-label': 'หน่วย' } });
+    const priceInput = input('number', item.unit_price, {
+      min: '0',
+      step: 'any',
+      inputmode: 'decimal',
+      'aria-label': 'ราคา/ซอง',
+      placeholder: 'บาท/ซอง',
+    });
+    const info = element('div', { className: 'card-subtitle' });
+    const warning = element('div', {
+      style: { color: 'var(--color-gold-dark)', 'font-size': '13px' },
+    });
+    const refreshLevels = () => {
+      const levels = packagingBySku[skuSelect.value] ?? [];
+      levelSelect.replaceChildren(
+        ...[...levels]
+          .reverse()
+          .map((level) =>
+            element('option', { text: level.unitName, attributes: { value: String(level.level) } })
+          )
+      );
+    };
+    refreshLevels();
+    if (item.packaging_level) levelSelect.value = String(item.packaging_level);
+    const row = { skuSelect, quantityInput, levelSelect, priceInput, info, warning };
+    skuSelect.addEventListener('change', () => {
+      refreshLevels();
+      // เติมราคาตกลงต่อซองให้ (แก้ได้)
+      const agreed = agreedBySku[skuSelect.value];
+      if (agreed !== null && agreed !== undefined) priceInput.value = String(Number(agreed));
+      recompute();
+    });
+    [quantityInput, levelSelect, priceInput].forEach((control) =>
+      control.addEventListener('input', recompute)
+    );
+    const deliveryInput = input('date', item.requested_delivery_date, {
+      'aria-label': 'กำหนดส่งรายการนี้',
+    });
+    row.deliveryInput = deliveryInput;
+    const removeButton = element('button', {
+      className: 'icon-button',
+      text: '✕',
+      attributes: { type: 'button', 'aria-label': 'ลบรายการ' },
+    });
+    const rowElement = element('div', { className: 'card' }, [
+      field('SKU', skuSelect),
+      element('div', { className: 'quotation-row-grid' }, [
+        field('จำนวน', quantityInput),
+        field('หน่วย', levelSelect),
+        showPrices
+          ? field('ราคา/ซอง (บาท)', priceInput)
+          : field('กำหนดส่ง (ถ้าต่างจากหัวใบ)', deliveryInput),
+      ]),
+      info,
+      warning,
+      removeButton,
+    ]);
+    removeButton.addEventListener('click', () => {
+      rows.splice(rows.indexOf(row), 1);
+      rowElement.remove();
+      recompute();
+    });
+    rows.push(row);
+    rowList.append(rowElement);
+    recompute();
+  };
+
+  customerSelect.addEventListener('change', () => {
+    rows.forEach((row) => {
+      const current = row.skuSelect.value;
+      row.skuSelect.replaceChildren(...skuOptionsFor(customerSelect.value));
+      row.skuSelect.value = current;
+    });
+  });
+  vatInput.addEventListener('input', recompute);
+  (itemResult.data?.length ? itemResult.data : [{}]).forEach(addRow);
+
+  const addButton = element('button', {
+    className: 'button is-compact',
+    text: '+ เพิ่มรายการ',
+    attributes: { type: 'button' },
+    on: { click: () => addRow() },
+  });
+  const saveButton = element('button', {
+    className: 'button is-primary',
+    text: 'บันทึกร่าง',
+    attributes: { type: 'button' },
+  });
+  saveButton.addEventListener('click', async () => {
+    message.clear();
+    if (!customerSelect.value) return message.showError('เลือกลูกค้า');
+    if (!validUntil.value) return message.showError('กรอกวันยืนราคา');
+    const { items, errorMessage } = readQuotationRows(
+      rows.map((row) => ({
+        skuId: row.skuSelect.value,
+        quantity: row.quantityInput.value,
+        level: row.levelSelect.value,
+        unitPrice: row.priceInput.value,
+        deliveryDate: row.deliveryInput.value,
+      })),
+      { withPrice: showPrices }
+    );
+    if (errorMessage) return message.showError(errorMessage);
+    setBusy(saveButton, true);
+    const result = await dataService.rpc('save_quotation', {
+      target_quotation_id: id ?? null,
+      customer_id: customerSelect.value,
+      valid_until: validUntil.value,
+      items,
+      requested_delivery_date: deliveryDate.value || null,
+      vat_percent: Number(vatInput.value || 0),
+      payment_terms: termsInput.value,
+      notes: notesInput.value,
+    });
+    setBusy(saveButton, false);
+    if (!result.ok) return message.showError(result.errorMessage);
+    window.location.hash = `#/quotations/${result.data.id}`;
+  });
+
+  container.append(
+    subHeader({
+      title: id ? `แก้ ${existing.document_number}` : 'ใบเสนอราคาใหม่',
+      eyebrow: 'ใบเสนอราคา (QT)',
+      backHref: id ? `#/quotations/${id}` : '#/quotations',
+    }),
+    pageBody([
+      element('section', { className: 'card form' }, [
+        field('ลูกค้า', customerSelect),
+        element('div', { className: 'quotation-row-grid' }, [
+          field('ยืนราคาถึง', validUntil, 'เลยวันนี้ = หมดอายุ'),
+          field('กำหนดส่ง', deliveryDate),
+          showPrices ? field('VAT (%)', vatInput) : null,
+        ]),
+        showPrices ? field('เงื่อนไขชำระ', termsInput) : null,
+        field('หมายเหตุ', notesInput),
+      ]),
+      element('h2', { className: 'section-heading-title', text: 'รายการ' }),
+      rowList,
+      addButton,
+      showPrices
+        ? totalsLine
+        : element('div', {
+            className: 'callout tone-gold',
+            text: 'วางแผนกรอกจำนวน/กำหนดส่งเท่านั้น — การเงิน/ผู้บริหารใส่ราคาแล้วส่งลูกค้า (ขึ้นการ์ด "รอใส่ราคา")',
+          }),
+      message.element,
+    ]),
+    element('div', { className: 'action-bar' }, [saveButton])
+  );
+}

@@ -1,0 +1,122 @@
+/**
+ * หน้าเพิ่ม/แก้ข้อมูลหลัก (ใช้ร่วม)
+ * ทำอะไร: วาดฟอร์มจากคำอธิบายช่อง (entity.fields) · ตรวจค่า · บันทึก · ส่วนเสริมของแต่ละข้อมูล (เช่น ราคามาตรฐานของสาร)
+ * route: #/settings/data/:entity/new และ #/settings/data/:entity/:id
+ * กติกาสำคัญ: ตำแหน่งที่แก้ไม่ได้ → เห็นฟอร์มแบบอ่านอย่างเดียว ไม่มีปุ่มบันทึก
+ */
+import { createTagEditor } from '../../../shared/ui/tag-editor.js';
+import { canWrite } from '../../../shared/constants/write-permissions.js';
+import { element, emptyState } from '../../../shared/ui/dom.js';
+import {
+  createFormField,
+  createMessage,
+  readFormValues,
+  setBusy,
+  validateFieldValues,
+} from '../../../shared/ui/form-helpers.js';
+import { pageBody, subHeader } from '../../../shared/ui/page-header.js';
+import { findEntity, isEntityVisibleTo } from './entity-registry.js';
+
+/** ข้อมูลหลักที่ติดแท็กได้ → ชนิดเอกสารใน document_tags */
+const TAG_ENTITY_TYPES = { customers: 'customer', skus: 'sku' };
+
+export async function renderEntityFormPage(container, { entity: entityKey, id }, context) {
+  const entity = findEntity(entityKey);
+  const viewerPosition = context.sessionStore.getState().profile.positionCode;
+  if (!entity || !isEntityVisibleTo(entity, viewerPosition)) {
+    container.append(emptyState('ไม่พบข้อมูลหลักนี้ หรือตำแหน่งของคุณไม่มีสิทธิ์เห็น'));
+    return;
+  }
+  const isNew = id === undefined;
+  const { profile } = context.sessionStore.getState();
+  const writable = canWrite(profile.positionCode, entity.permissionResource);
+  const listHref = `#/settings/data/${entity.key}`;
+
+  let values = {};
+  if (!isNew) {
+    const loaded = await entity.loadOne(id, context);
+    if (!loaded.ok || !loaded.data) {
+      container.append(
+        subHeader({ title: entity.titleSingular, backHref: listHref }),
+        pageBody([emptyState(loaded.errorMessage ?? 'ไม่พบข้อมูล หรือไม่มีสิทธิ์เห็น')])
+      );
+      return;
+    }
+    values = loaded.data;
+  }
+
+  const definitions = (await entity.fields(context, { isNew })).map((definition) => ({
+    ...definition,
+    readOnly: definition.readOnly || !writable,
+  }));
+  const form = element(
+    'form',
+    { className: 'form', attributes: { novalidate: true } },
+    definitions.map((definition) =>
+      createFormField(
+        definition,
+        values[definition.name] ?? (isNew ? definition.defaultValue : undefined)
+      )
+    )
+  );
+  const message = createMessage();
+  const saveButton = element('button', {
+    className: 'button is-primary',
+    text: isNew ? `บันทึก${entity.titleSingular}ใหม่` : 'บันทึกการแก้ไข',
+    attributes: { type: 'submit', form: `form-${entity.key}` },
+  });
+  form.id = `form-${entity.key}`;
+
+  container.append(
+    subHeader({
+      title: isNew ? `เพิ่ม${entity.titleSingular}` : entity.recordTitle(values),
+      eyebrow: entity.titlePlural,
+      backHref: listHref,
+    }),
+    pageBody([
+      element('section', { className: 'card' }, [
+        !writable
+          ? element('p', { className: 'muted', text: 'ตำแหน่งของคุณดูได้อย่างเดียว' })
+          : null,
+        form,
+        message.element,
+      ]),
+      !isNew && entity.renderExtraSections
+        ? element('div', { className: 'list' }, await entity.renderExtraSections(values, context))
+        : null,
+      // แท็ก (เฟส 4 คำตอบ PR #23 ข้อ 2): ลูกค้า · SKU
+      !isNew && TAG_ENTITY_TYPES[entity.key]
+        ? createTagEditor({
+            dataService: context.dataService,
+            entityType: TAG_ENTITY_TYPES[entity.key],
+            entityId: id,
+            profile: context.sessionStore.getState().profile,
+          })
+        : null,
+    ]),
+    writable ? element('div', { className: 'action-bar' }, [saveButton]) : ''
+  );
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    message.clear();
+    const formValues = readFormValues(
+      form,
+      definitions.filter((definition) => !definition.readOnly)
+    );
+    const validationError = validateFieldValues(definitions, { ...values, ...formValues });
+    if (validationError) {
+      message.showError(validationError);
+      return;
+    }
+    setBusy(saveButton, true);
+    const result = await entity.save(formValues, { id, isNew, context, previous: values });
+    setBusy(saveButton, false);
+    if (!result.ok) {
+      message.showError(result.errorMessage);
+      return;
+    }
+    message.showSuccess('บันทึกแล้ว');
+    window.location.hash = entity.afterSaveHref ? entity.afterSaveHref(result.data) : listHref;
+  });
+}

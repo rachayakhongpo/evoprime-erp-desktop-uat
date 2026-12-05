@@ -11,7 +11,11 @@ import { createField, createMessage, setBusy } from '../../shared/ui/form-helper
 export function renderLoginPage(container, _params, context) {
   const form = document.createElement('form');
   form.className = 'form';
-  const emailField = createField({ label: 'อีเมล', type: 'email', autocomplete: 'username' });
+  const emailField = createField({
+    label: 'Username (อีเมลพนักงาน)',
+    type: 'email',
+    autocomplete: 'username',
+  });
   const passwordField = createField({
     label: 'รหัสผ่าน',
     type: 'password',

@@ -8,8 +8,6 @@
  *  - ต่ออายุ token (TOKEN_REFRESHED) ไม่ต้องโหลด profile ใหม่ — คนเดิม ตำแหน่งเดิม
  */
 
-const EVENTS_WITHOUT_PROFILE_RELOAD = new Set(['TOKEN_REFRESHED', 'INITIAL_SESSION']);
-
 export function createSessionStore({
   authService,
   profileService,
@@ -20,15 +18,19 @@ export function createSessionStore({
 
   const notify = () => listeners.forEach((listener) => listener(state));
 
-  async function applySession(session) {
-    state.session = session;
-    state.profile = null;
-    state.profileErrorMessage = null;
-    if (session) {
-      const result = await profileService.loadProfile(session.user.id);
-      state.profile = result.profile;
-      state.profileErrorMessage = result.errorMessage;
-    }
+  let observedUserId = null;
+  let revision = 0;
+
+  async function applySession(session, expectedRevision) {
+    const result = session
+      ? await profileService.loadProfile(session.user.id)
+      : { profile: null, errorMessage: null };
+    if (revision !== expectedRevision) return false;
+    // Keep the newest token delivered while the profile request was in flight.
+    if (state.session?.user.id !== session?.user.id) state.session = session;
+    state.profile = result.profile;
+    state.profileErrorMessage = result.errorMessage;
+    return true;
   }
 
   return {
@@ -42,28 +44,30 @@ export function createSessionStore({
 
     /** เรียกครั้งเดียวตอนเปิดแอป */
     async initialize() {
-      await applySession(await authService.getSession());
+      const session = await authService.getSession();
+      observedUserId = session?.user.id ?? null;
+      await applySession(session, revision);
       state.isReady = true;
-      authService.onAuthStateChange((event, session) => {
-        if (
-          EVENTS_WITHOUT_PROFILE_RELOAD.has(event) &&
-          session?.user.id === state.session?.user.id
-        ) {
-          state.session = session;
+      authService.onAuthStateChange((_event, nextSession) => {
+        const nextUserId = nextSession?.user.id ?? null;
+        if (nextUserId === observedUserId) {
+          if (state.session?.user.id === nextUserId && nextSession) state.session = nextSession;
           return;
         }
+        observedUserId = nextUserId;
+        const expectedRevision = ++revision;
+        state.session = nextSession;
+        state.profile = null;
         defer(async () => {
-          await applySession(session);
-          notify();
+          if (revision !== expectedRevision) return;
+          if (await applySession(nextSession, expectedRevision)) notify();
         });
       });
       notify();
     },
 
-    /** โหลด profile ใหม่ (เช่น หลังผู้บริหารเพิ่งให้ตำแหน่ง) */
     async reloadProfile() {
-      await applySession(state.session);
-      notify();
+      if (await applySession(state.session, ++revision)) notify();
     },
   };
 }

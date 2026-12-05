@@ -28,6 +28,15 @@ describe('isActiveStaff', () => {
 });
 
 describe('decideRedirect', () => {
+  it('requires a new password before opening any work route', () => {
+    const state = {
+      session: { user: { id: 'employee' } },
+      profile: { isActive: true, positionCode: 'qc', mustChangePassword: true },
+    };
+    expect(decideRedirect({ pattern: '/qc' }, state)).toBe('/reset-password');
+    expect(decideRedirect({ pattern: '/reset-password', access: 'signed_in' }, state)).toBeNull();
+  });
+
   it('ยังไม่ login: หน้างาน → /login · หน้า login เปิดได้', () => {
     const state = { session: null, profile: null };
     expect(decideRedirect(STAFF_ROUTE, state)).toBe('/login');

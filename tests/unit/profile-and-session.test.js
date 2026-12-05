@@ -143,6 +143,20 @@ describe('session-store', () => {
     expect(store.getState().session.access_token).toBe('new');
   });
 
+  it('does not repaint or reload the profile on repeated sign-in for the same account', async () => {
+    const { store, fire, runDeferred, profileService } = setup({
+      initialSession: { user: { id: 'u1' }, access_token: 'old' },
+    });
+    await store.initialize();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    fire('SIGNED_IN', { user: { id: 'u1' }, access_token: 'renewed' });
+    await runDeferred();
+    expect(profileService.loadProfile).toHaveBeenCalledTimes(1);
+    expect(listener).not.toHaveBeenCalled();
+    expect(store.getState().session.access_token).toBe('renewed');
+  });
+
   it('reloadProfile: ผู้บริหารเพิ่งให้ตำแหน่ง → กดตรวจอีกครั้งได้ตำแหน่งใหม่', async () => {
     const { store, profileService } = setup({ initialSession: { user: { id: 'u1' } } });
     await store.initialize();

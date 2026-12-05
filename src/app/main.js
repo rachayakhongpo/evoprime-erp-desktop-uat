@@ -21,7 +21,11 @@ async function startApp() {
   const { contentElement, updateNavigation } = renderLayout(
     appElement,
     ROUTES,
-    visibleMasterDataEntities
+    visibleMasterDataEntities,
+    async () => {
+      const result = await context.authService.signOut();
+      if (!result.ok) window.alert(result.errorMessage);
+    }
   );
 
   if (!isSupabaseConfigured()) {
@@ -34,15 +38,21 @@ async function startApp() {
   // ลิงก์แบบ token_hash จากอีเมล (เชิญพนักงาน/ลืมรหัสผ่าน) → ยืนยันก่อนเพื่อให้ได้ session ของเจ้าของลิงก์
   const authLink = parseAuthLink(window.location.search);
   let linkErrorMessage = null;
-  if (authLink?.tokenHash && authLink.type) {
-    const verified = await context.authService.verifyEmailLink(authLink.tokenHash, authLink.type);
-    if (!verified.ok)
+  if (authLink) {
+    const code = new URLSearchParams(window.location.search).get('code');
+    const verified =
+      authLink.tokenHash && authLink.type
+        ? await context.authService.verifyEmailLink(authLink.tokenHash, authLink.type)
+        : code
+          ? await context.authService.exchangeRecoveryCode(code)
+          : null;
+    if (!verified?.data?.session)
       linkErrorMessage =
-        'ลิงก์ในอีเมลหมดอายุหรือถูกใช้ไปแล้ว — ขอลิงก์ใหม่ที่ "ลืมรหัสผ่าน?" หรือแจ้งผู้บริหาร';
+        'ลิงก์หมดอายุหรือเปิดจากเบราว์เซอร์อื่น กรุณาขอลิงก์ใหม่ที่ “ลืมรหัสผ่าน?”';
   }
   await context.sessionStore.initialize();
 
-  // กลับมาจากลิงก์ "ลืมรหัสผ่าน": supabase-js แลก ?code= เป็น session แล้วตอน initialize
+  // เปิดหน้าตั้งรหัสหลังยืนยันลิงก์สำเร็จ
   // → ลบ query ออกจาก URL (กันกดรีเฟรชซ้ำ) แล้วไปหน้าตั้งรหัสผ่านใหม่
   if (isRecoveryReturn(window.location.search)) {
     window.history.replaceState(

@@ -12,7 +12,12 @@ import { findActiveNavigationItem, NAVIGATION_ITEMS, navigationItemsFor } from '
 /**
  * @returns {{ contentElement: HTMLElement, updateNavigation: (options: { visible: boolean, path: string, accentColor: string, positionCode?: string }) => void }}
  */
-export function renderLayout(appElement, routes = [], visibleEntities = () => []) {
+export function renderLayout(
+  appElement,
+  routes = [],
+  visibleEntities = () => [],
+  onSignOut = () => {}
+) {
   const contentElement = element('main', { className: 'app-content' });
   const navigationLinks = NAVIGATION_ITEMS.map((item) =>
     element('a', { attributes: { href: item.href }, iconHtml: item.icon }, [item.label])
@@ -23,7 +28,7 @@ export function renderLayout(appElement, routes = [], visibleEntities = () => []
     [element('div', { className: 'bottom-nav-inner' }, navigationLinks)]
   );
   const shell = element('div', { className: 'app-shell' }, [contentElement, navigation]);
-  const desktop = createDesktopNavigation(shell, routes, visibleEntities);
+  const desktop = createDesktopNavigation(shell, routes, visibleEntities, onSignOut);
   shell.prepend(desktop.nav, desktop.top);
   appElement.replaceChildren(shell);
 

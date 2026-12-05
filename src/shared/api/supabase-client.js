@@ -36,7 +36,10 @@ export function getSupabaseClient() {
         flowType: 'pkce',
         persistSession: true, // จำ login ในเครื่อง ปิดแอปแล้วเปิดใหม่ไม่ต้อง login ซ้ำ
         autoRefreshToken: true,
-        detectSessionInUrl: true,
+        // Recovery/Invite links are verified explicitly before choosing a reset route.
+        detectSessionInUrl: !/[?&]flow=(recovery|invite)(?:&|$)/.test(
+          globalThis.location?.search ?? ''
+        ),
       },
     });
   }

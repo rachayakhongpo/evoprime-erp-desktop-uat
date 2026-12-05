@@ -92,8 +92,9 @@ const groups = [
     'องค์กรและการตั้งค่า',
     'menu',
     [
-      ['บัญชี / ตั้งค่า / คู่มือ', '/settings'],
-      ['ผู้ใช้และตำแหน่ง', '/settings/users'],
+      ['ตั้งค่าระบบ', '/settings'],
+      ['คู่มือการใช้งาน', '/settings/manuals'],
+      ['บัญชีพนักงานและสิทธิ์', '/settings/users'],
       ['ข้อมูลบริษัท', '/settings/company'],
       ['ตั้งค่าคลัง', '/settings/inventory'],
       ['หมวดค่าใช้จ่าย', '/settings/expense-categories'],
@@ -141,7 +142,7 @@ export function desktopGroupsFor(profile, routes, visibleEntities) {
     }))
     .filter((g) => g.items.length);
 }
-export function createDesktopNavigation(shell, routes, visibleEntities) {
+export function createDesktopNavigation(shell, routes, visibleEntities, onSignOut) {
   const expanded = new Set();
   const nav = element('nav', {
     className: 'desktop-sidebar no-print',
@@ -175,6 +176,37 @@ export function createDesktopNavigation(shell, routes, visibleEntities) {
     { className: 'desktop-search', iconHtml: ICONS.search, attributes: { href: '#/search' } },
     ['ค้นหาเอกสาร ลูกค้า สินค้า หรือ Lot']
   );
+  const accountMenu = element('details', { className: 'desktop-account' }, [
+    element(
+      'summary',
+      { className: 'desktop-top-link', attributes: { 'aria-label': 'เมนูบัญชี' } },
+      [profileText]
+    ),
+    element('div', { className: 'desktop-account-panel' }, [
+      ...[
+        ['บัญชีของฉัน', '#/settings/account'],
+        ['เปลี่ยนรหัสผ่าน', '#/reset-password'],
+        ['ตั้งค่าระบบ', '#/settings'],
+      ].map(([text, href]) => element('a', { text, attributes: { href } })),
+      element('button', {
+        text: 'ออกจากระบบ',
+        attributes: { type: 'button' },
+        on: { click: () => onSignOut() },
+      }),
+    ]),
+  ]);
+  accountMenu.addEventListener('click', (event) => {
+    if (event.target.closest('a, button')) accountMenu.open = false;
+  });
+  accountMenu.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && accountMenu.open) {
+      accountMenu.open = false;
+      accountMenu.querySelector('summary').focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (accountMenu.open && !accountMenu.contains(event.target)) accountMenu.open = false;
+  });
   const top = element('header', { className: 'desktop-top no-print' }, [
     element('span', { className: 'desktop-sandbox', text: 'SANDBOX · ระบบทดสอบ' }),
     search,
@@ -183,13 +215,12 @@ export function createDesktopNavigation(shell, routes, visibleEntities) {
       iconHtml: ICONS.bell,
       attributes: { href: '#/tasks', 'aria-label': 'งานของฉัน' },
     }),
-    element('a', { className: 'desktop-top-link', attributes: { href: '#/settings' } }, [
-      profileText,
-    ]),
+    accountMenu,
   ]);
   nav.hidden = top.hidden = true;
   function update({ visible, path, profile }) {
     nav.hidden = top.hidden = !visible;
+    accountMenu.open = false;
     if (!visible) return;
     profileText.textContent = profile?.fullName?.trim() || 'บัญชีของฉัน';
     profileText.title = profileText.textContent;

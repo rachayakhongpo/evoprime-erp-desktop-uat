@@ -19,6 +19,8 @@
  *   ยังไม่มีตำแหน่ง login สำเร็จ (อยู่หน้า login) → ไป #/no-access
  */
 
+import { RESET_PASSWORD_PATH } from './password-recovery.js';
+
 export const ACCESS = Object.freeze({
   PUBLIC: 'public',
   SIGNED_IN: 'signed_in',
@@ -40,6 +42,9 @@ export function isActiveStaff(profile) {
  * @returns {string|null} path ที่ต้องพาไป หรือ null = เปิดหน้านี้ได้
  */
 export function decideRedirect(route, { session, profile }) {
+  if (session && profile?.mustChangePassword && route.pattern !== RESET_PASSWORD_PATH) {
+    return RESET_PASSWORD_PATH;
+  }
   const access = route.access ?? ACCESS.STAFF;
 
   if (access === ACCESS.PUBLIC) {

@@ -5,7 +5,6 @@
  */
 import { canSeeBilling } from '../../shared/constants/formula-visibility.js';
 import { canWrite } from '../../shared/constants/write-permissions.js';
-import { createSignOutButton } from '../../app/auth/no-access-page.js';
 import { dashboardsFor } from '../dashboard/dashboard-definitions.js';
 import { POSITIONS } from '../../shared/constants/positions.js';
 import { element } from '../../shared/ui/dom.js';
@@ -31,11 +30,9 @@ const menuLinkCard = (href, label) =>
 
 /** การ์ด "ดาวน์โหลดคู่มือของฉัน" (PDF) · ผู้บริหารเห็นคู่มือทุกตำแหน่ง */
 function renderManualCard(profile) {
-  const { mine, all } = manualLinksFor(
-    profile.positionCode,
-    profile.realPositionCode ?? profile.positionCode
-  );
+  const { mine, all } = manualLinksFor(profile.realPositionCode ?? profile.positionCode);
   if (!mine && !all.length) return null;
+  const otherManuals = all.filter((link) => link.code !== mine?.code);
   const download = (link, label) =>
     element(
       'a',
@@ -55,14 +52,14 @@ function renderManualCard(profile) {
     );
   return element('section', { className: 'card' }, [
     element('h2', { className: 'card-section-title', text: 'คู่มือการใช้งาน (PDF)' }),
-    mine ? download(mine, `📘 ดาวน์โหลดคู่มือของฉัน — ${mine.label}`) : null,
-    ...(all.length
+    mine ? download(mine, `${mine.label} (ของฉัน)`) : null,
+    ...(otherManuals.length
       ? [
           element('div', {
             className: 'card-subtitle',
-            text: 'คู่มือทุกตำแหน่ง (ผู้บริหาร — ใช้อบรม/ส่งให้พนักงาน)',
+            text: 'คู่มือตามตำแหน่ง',
           }),
-          ...all.map((link) => download(link, link.label)),
+          ...otherManuals.map((link) => download(link, link.label)),
         ]
       : []),
   ]);
@@ -76,21 +73,16 @@ function menuLink(href, label) {
 }
 
 export function renderSettingsPage(container, _params, context) {
-  const { session, profile } = context.sessionStore.getState();
+  const { profile } = context.sessionStore.getState();
   const isExecutive = profile.positionCode === POSITIONS.EXECUTIVE;
 
   container.append(
     subHeader({ title: 'ตั้งค่า', backHref: '#/' }),
     pageBody([
       element('section', { className: 'card' }, [
-        element('div', { className: 'card-title', text: profile.fullName }),
-        element('div', {
-          className: 'card-subtitle',
-          text: `${profile.positionName ?? '-'} · ${session?.user.email ?? ''}`,
-        }),
-        createSignOutButton(context),
+        menuLink('#/settings/account', 'บัญชีของฉัน'),
+        menuLink('#/settings/manuals', 'คู่มือการใช้งาน'),
       ]),
-      renderManualCard(profile),
       dashboardsFor(profile.positionCode).length
         ? menuLinkCard('#/dashboard', 'Dashboard ฝ่าย (ตัวเลข · กราฟ · งานค้าง)')
         : null,
@@ -178,5 +170,13 @@ export function renderSettingsPage(container, _params, context) {
         : null,
       element('p', { className: 'muted', text: `ERP 2.0 · เวอร์ชัน ${__APP_VERSION__}` }),
     ])
+  );
+}
+
+export function renderManualsPage(container, _params, context) {
+  const { profile } = context.sessionStore.getState();
+  container.append(
+    subHeader({ title: 'คู่มือการใช้งาน', backHref: '#/settings' }),
+    pageBody([renderManualCard(profile)])
   );
 }

@@ -37,7 +37,11 @@ export function createSignOutButton(context) {
   button.textContent = 'ออกจากระบบ';
   button.addEventListener('click', async () => {
     setBusy(button, true, 'กำลังออก...');
-    await context.authService.signOut();
+    const result = await context.authService.signOut();
+    if (!result.ok) {
+      setBusy(button, false);
+      window.alert(result.errorMessage);
+    }
     // sessionStore ได้ยิน SIGNED_OUT → ด่านตรวจพาไปหน้า login เอง
   });
   return button;

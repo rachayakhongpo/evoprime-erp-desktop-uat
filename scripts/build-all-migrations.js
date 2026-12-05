@@ -302,6 +302,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202612241000',
     nextStep: 'ทดสอบผู้บริหาร ผู้พัฒนาระบบ และบัญชีพนักงานใน Sandbox',
   },
+  {
+    outputFile: 'MIGRATIONS-31-employee-credentials.sql',
+    title: 'MIGRATIONS-31 — บัญชีพนักงานและการเปลี่ยนรหัสผ่านครั้งแรก',
+    firstVersion: '202612251000',
+    lastVersion: '202612251000',
+    nextStep: 'Deploy Edge Function create-employee และตั้งค่าอีเมลรีเซ็ตรหัสผ่านใน Sandbox',
+  },
 ];
 
 export function listMigrations() {

@@ -1,4 +1,5 @@
 /** รายชื่อพนักงานและการกำหนดตำแหน่งโดยผู้พัฒนาระบบ */
+import { renderCreateEmployeeSection } from './create-employee-section.js';
 import { element, emptyState, statusChip } from '../../shared/ui/dom.js';
 import {
   createFormField,
@@ -22,17 +23,19 @@ export function profileChip(profile) {
   if (!profile.is_active) return statusChip('ปิดใช้งาน', 'red');
   if (!profile.position_code) return statusChip('รอกำหนดตำแหน่ง', 'gold');
   const name = profile.positions?.name_th ?? profile.position_code;
-  return statusChip(name, 'purple');
+  return statusChip(profile.must_change_password ? `${name} · รอตั้งรหัสผ่าน` : name, 'purple');
 }
 
 export async function renderUsersPage(container, _params, context) {
-  const result = await context.dataService.list('profiles', { select: '*, positions(name_th)' });
-  const profiles = sortProfilesForAdmin(result.data ?? []);
-  container.append(
-    subHeader({ title: 'ผู้ใช้และตำแหน่ง', eyebrow: 'ตั้งค่า', backHref: '#/settings' }),
-    pageBody([
-      element('p', { className: 'muted', text: 'เพิ่มบัญชีทดสอบผ่าน Supabase Authentication' }),
-      result.ok ? null : emptyState(result.errorMessage),
+  const list = element('div');
+  async function refreshList() {
+    const result = await context.dataService.list('profiles', { select: '*, positions(name_th)' });
+    if (!result.ok) {
+      list.replaceChildren(emptyState(result.errorMessage));
+      return;
+    }
+    const profiles = sortProfilesForAdmin(result.data ?? []);
+    list.replaceChildren(
       element(
         'div',
         { className: 'list' },
@@ -54,9 +57,19 @@ export async function renderUsersPage(container, _params, context) {
             ]
           )
         )
-      ),
-    ])
+      )
+    );
+  }
+  const { profile } = context.sessionStore.getState();
+  const createSection =
+    profile.realPositionCode === 'developer'
+      ? await renderCreateEmployeeSection(context, refreshList)
+      : null;
+  container.append(
+    subHeader({ title: 'บัญชีพนักงานและสิทธิ์', backHref: '#/settings' }),
+    pageBody([createSection, list])
   );
+  await refreshList();
 }
 
 export async function renderUserEditPage(container, { id }, context) {

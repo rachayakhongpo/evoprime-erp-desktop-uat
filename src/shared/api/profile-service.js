@@ -16,6 +16,7 @@ export function toProfile(row) {
     realPositionCode,
     realPositionName: positionName,
     isReadOnly,
+    ...(row.must_change_password === true ? { mustChangePassword: true } : {}),
     isActive: row.is_active === true,
   };
 }
@@ -28,11 +29,10 @@ export function createProfileService(client) {
      */
     async loadProfile(userId) {
       try {
-        const { data, error } = await client
-          .from('profiles')
-          .select(PROFILE_COLUMNS)
-          .eq('id', userId)
-          .maybeSingle();
+        const query = (columns) =>
+          client.from('profiles').select(columns).eq('id', userId).maybeSingle();
+        let { data, error } = await query(`${PROFILE_COLUMNS}, must_change_password`);
+        if (error?.code === '42703') ({ data, error } = await query(PROFILE_COLUMNS));
         if (error) throw error;
         return { profile: toProfile(data), errorMessage: null };
       } catch (error) {

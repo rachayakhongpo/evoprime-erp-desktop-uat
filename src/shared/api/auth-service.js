@@ -55,6 +55,10 @@ export function createAuthService(client) {
       return callSafely(() => client.auth.verifyOtp({ token_hash: tokenHash, type }));
     },
 
+    exchangeRecoveryCode(code) {
+      return callSafely(() => client.auth.exchangeCodeForSession(code));
+    },
+
     updatePassword(newPassword) {
       return callSafely(() => client.auth.updateUser({ password: newPassword }));
     },

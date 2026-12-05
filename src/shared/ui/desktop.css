@@ -322,3 +322,58 @@
     overflow-wrap: anywhere;
   }
 }
+
+.desktop-account {
+  position: relative;
+}
+
+.desktop-account summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.desktop-account summary::after {
+  content: '▾';
+}
+
+.desktop-account summary::-webkit-details-marker {
+  display: none;
+}
+
+.desktop-account-panel {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px #17233c24;
+}
+
+.desktop-account-panel a,
+.desktop-account-panel button {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.desktop-account-panel a:hover,
+.desktop-account-panel button:hover {
+  background: var(--desktop-soft);
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

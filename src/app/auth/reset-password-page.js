@@ -3,11 +3,14 @@
  * ทำอะไร: เปิดจากลิงก์ในอีเมล "ลืมรหัสผ่าน" (ตอนนั้นระบบ login ให้ชั่วคราวแล้ว) ให้ตั้งรหัสใหม่
  * เกี่ยวกับใคร: ทุกคน
  */
+import { createSignOutButton } from './no-access-page.js';
+import { element } from '../../shared/ui/dom.js';
 import { authFrame } from './auth-frame.js';
 import { validateNewPassword } from './password-recovery.js';
 import { createField, createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 
 export function renderResetPasswordPage(container, _params, context) {
+  const firstLogin = context.sessionStore.getState().profile?.mustChangePassword;
   const form = document.createElement('form');
   form.className = 'form';
   const newPasswordField = createField({
@@ -27,7 +30,14 @@ export function renderResetPasswordPage(container, _params, context) {
   submitButton.textContent = 'บันทึกรหัสผ่านใหม่';
 
   form.append(newPasswordField.wrapper, confirmField.wrapper, message.element, submitButton);
-  container.append(authFrame('ตั้งรหัสผ่าน', [form]));
+  container.append(
+    authFrame(firstLogin ? 'ตั้งรหัสผ่านสำหรับการเข้าใช้ครั้งแรก' : 'เปลี่ยนรหัสผ่าน', [
+      form,
+      firstLogin
+        ? createSignOutButton(context)
+        : element('a', { text: 'กลับหน้าหลัก', attributes: { href: '#/' } }),
+    ])
+  );
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -47,6 +57,7 @@ export function renderResetPasswordPage(container, _params, context) {
       message.showError(result.errorMessage);
       return;
     }
+    await context.sessionStore.reloadProfile();
     form.reset();
     message.showSuccess('เปลี่ยนรหัสผ่านแล้ว');
     window.location.hash = '#/';

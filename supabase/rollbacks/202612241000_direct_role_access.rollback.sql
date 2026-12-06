@@ -190,8 +190,7 @@ create policy notification_deliveries_hide_finance_from_developer on public.noti
                     where notification.id = notification_deliveries.notification_id
                       and not public.is_finance_notification(notification.event_type)));
 create policy storage_read_only_select on storage.objects as restrictive for select to authenticated
-        using (not public.is_read_only_user() or bucket_id = 'erp-attachments')
-    $policy$;
+  using (not public.is_read_only_user() or bucket_id = 'erp-attachments');
 
 create or replace function public.write_audit_log()
 returns trigger

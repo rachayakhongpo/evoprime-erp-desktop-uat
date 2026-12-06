@@ -16,9 +16,16 @@ export function isEditDialogRoute(route) {
 }
 
 export function openEditDialog(container, link, { route, params }, context, refresh) {
-  const editor = element('div', { className: 'record-edit-content' }, [
-    element('p', { text: 'กำลังโหลด…', attributes: { role: 'status' } }),
-  ]);
+  const editor = element('div', { className: 'record-edit-content' });
+  const loading = element('p', {
+    className: 'record-edit-loading',
+    text: 'กำลังโหลด…',
+    attributes: { role: 'status' },
+  });
+  const title = element('h2', {
+    className: 'record-edit-title',
+    text: dialogRoutes.has(route.pattern) ? 'แก้ไขข้อมูล' : 'เพิ่มข้อมูล',
+  });
   const busy = () => Boolean(editor.querySelector('button[type=submit]:disabled'));
   const dialog = element(
     'dialog',
@@ -27,11 +34,13 @@ export function openEditDialog(container, link, { route, params }, context, refr
       attributes: { 'aria-label': dialogRoutes.has(route.pattern) ? 'แก้ไขข้อมูล' : 'เพิ่มข้อมูล' },
     },
     [
-      element('div', { className: 'record-edit-controls' }, [
+      element('header', { className: 'record-edit-controls' }, [
+        title,
         closeIcon(() => {
           if (!busy()) dialog.close();
         }),
       ]),
+      loading,
       editor,
     ]
   );
@@ -56,7 +65,6 @@ export function openEditDialog(container, link, { route, params }, context, refr
   });
   container.append(dialog);
   dialog.showModal();
-  editor.replaceChildren();
   const onEditSaved = () => {
     if (!dialog.open || !dialog.isConnected) return;
     dialog.close();
@@ -70,10 +78,20 @@ export function openEditDialog(container, link, { route, params }, context, refr
         dialogRoutes.has(route.pattern) ? { ...context, onEditSaved } : context
       )
     )
+    .then(() => {
+      const header = editor.querySelector(':scope > .sub-header');
+      const pageTitle = header?.querySelector('.sub-header-title');
+      if (pageTitle?.textContent) {
+        title.textContent = pageTitle.textContent;
+        dialog.setAttribute('aria-label', title.textContent);
+        header.classList.add('record-edit-original-header');
+      }
+    })
     .catch((error) => {
       console.error(error);
       editor.replaceChildren(
         element('p', { text: 'เปิดข้อมูลสำหรับแก้ไขไม่สำเร็จ กรุณาลองอีกครั้ง' })
       );
-    });
+    })
+    .finally(() => loading.remove());
 }

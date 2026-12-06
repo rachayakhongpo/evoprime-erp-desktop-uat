@@ -1402,3 +1402,73 @@ details[open] > summary {
   margin-block-start: 0.75rem;
   margin-inline-start: auto;
 }
+
+.record-edit-dialog {
+  width: min(57rem, calc(100vw - 2rem));
+  background: #f8f7fc;
+}
+.record-edit-controls {
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem clamp(1rem, 3vw, 1.65rem);
+  background: #f3effd;
+  border-bottom-color: #e3dcf5;
+}
+.record-edit-title {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #302650;
+}
+.record-edit-loading {
+  padding: 0 1.5rem 0.75rem;
+}
+.record-edit-dialog .record-edit-original-header .sub-header-titles,
+.record-edit-dialog .expandable-search,
+.record-edit-dialog [data-page-search-auto] {
+  display: none;
+}
+.record-edit-dialog
+  .record-edit-original-header:not(:has(> :nth-child(2))):not(
+    :has(.page-header-actions > :not([data-page-search-auto], .expandable-search))
+  ) {
+  display: none;
+}
+.record-edit-dialog .record-edit-content .page-body {
+  padding: clamp(0.8rem, 2.5vw, 1.5rem);
+}
+.app-shell .app-content .record-edit-dialog .action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0;
+  border-radius: 0;
+  background: var(--color-card);
+}
+
+.company-profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.company-profile-layout .company-profile-panel {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid #e5def2;
+}
+.company-profile-panel .field-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.company-profile-preview .a4-head {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.company-profile-preview .a4-doctype {
+  margin-inline-start: auto;
+}
+@media (max-width: 860px) {
+  .company-profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

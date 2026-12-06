@@ -36,10 +36,12 @@ export function expandableSearch(input) {
 // Only filter records already rendered by the current page and its active filters.
 export function observePageSearch(container) {
   const update = () => {
-    const slot = container.querySelector('.sub-header [data-page-search-auto]');
+    const slot = container.querySelector(
+      '.sub-header:not(dialog .sub-header) [data-page-search-auto]'
+    );
     if (!slot) return;
     const rows = [...container.querySelectorAll('.page-body :is(' + rowSelector + ')')].filter(
-      (row) => !row.parentElement.closest(rowSelector) && !row.closest('form, [hidden]')
+      (row) => !row.parentElement.closest(rowSelector) && !row.closest('form, dialog, [hidden]')
     );
     let input = slot.querySelector('input');
     if (!rows.length && !input) return;

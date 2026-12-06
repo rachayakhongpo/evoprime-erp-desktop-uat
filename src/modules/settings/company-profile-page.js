@@ -1,12 +1,7 @@
-/**
- * ข้อมูลบริษัท (หัวเอกสาร A4 ใบส่งของ/ใบวางบิล)
- * route: #/settings/company
- * ตารางที่ใช้: company_profile (1 แถว · แก้ได้เฉพาะผู้บริหาร — RLS) · โลโก้เก็บ Storage general/company/...
- */
-import { uploadPhotos } from '../../shared/api/attachments.js';
+import { ATTACHMENT_BUCKET, uploadPhotos } from '../../shared/api/attachments.js';
 import { canWrite } from '../../shared/constants/write-permissions.js';
-import { loadCompanyProfile } from '../../shared/ui/document-header.js';
-import { element } from '../../shared/ui/dom.js';
+import { documentHeader } from '../../shared/ui/document-header.js';
+import { element, emptyState } from '../../shared/ui/dom.js';
 import {
   createFormField,
   createMessage,
@@ -18,11 +13,11 @@ import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { createPhotoInput } from '../../shared/ui/photo-input.js';
 
 const FIELDS = [
-  { name: 'name', label: 'ชื่อบริษัท', required: true },
-  { name: 'address', label: 'ที่อยู่', type: 'textarea' },
-  { name: 'tax_id', label: 'เลขประจำตัวผู้เสียภาษี (13 หลัก)' },
-  { name: 'phone', label: 'โทรศัพท์' },
+  { name: 'name', label: 'ชื่อบริษัท' },
+  { name: 'tax_id', label: 'เลขประจำตัวผู้เสียภาษี', hint: '13 หลัก หากระบุ' },
+  { name: 'phone', label: 'โทรศัพท์', type: 'tel' },
   { name: 'email', label: 'อีเมล', type: 'email' },
+  { name: 'address', label: 'ที่อยู่', type: 'textarea' },
 ];
 
 export async function renderCompanyProfilePage(container, _params, context) {
@@ -31,57 +26,123 @@ export async function renderCompanyProfilePage(container, _params, context) {
     context.sessionStore.getState().profile.positionCode,
     'company_profile'
   );
-  const company = await loadCompanyProfile(dataService);
-  const form = element(
-    'form',
-    { className: 'form' },
-    FIELDS.map((field) => createFormField({ ...field, readOnly: !writable }, company[field.name]))
+  const result = await dataService.list('company_profile');
+  const company = result.data?.[0];
+  const header = subHeader({ title: 'ข้อมูลบริษัท', eyebrow: 'หัวเอกสาร', search: false });
+  if (!result.ok || !company?.id) {
+    container.append(
+      header,
+      pageBody([
+        emptyState(
+          result.errorMessage ?? 'ไม่พบรายการตั้งค่าบริษัท กรุณาให้ผู้ดูแลตรวจสอบฐานข้อมูล'
+        ),
+      ])
+    );
+    return;
+  }
+
+  async function getLogoUrl(path) {
+    if (!path) return null;
+    const signed = await dataService.signedUrls(ATTACHMENT_BUCKET, [path]);
+    return signed.data?.[0]?.signedUrl ?? null;
+  }
+
+  let logoPath = company.logo_path;
+  let logoUrl = await getLogoUrl(logoPath);
+  const fields = FIELDS.map((field) =>
+    createFormField({ ...field, readOnly: !writable }, company[field.name])
   );
-  const logo = createPhotoInput({ label: 'โลโก้ (เปลี่ยนใหม่)', multiple: false });
+  const form = element('form', { className: 'form' }, [
+    element('div', { className: 'field-grid' }, fields.slice(0, -1)),
+    fields.at(-1),
+  ]);
+  const logo = writable ? createPhotoInput({ label: 'อัปโหลดโลโก้', multiple: false }) : null;
+  const showLogo = element('input', {
+    attributes: { type: 'checkbox', disabled: !writable },
+  });
+  showLogo.checked = Boolean(logoPath);
+  const logoSetting = element('label', { className: 'card-row' }, ['แสดงโลโก้บนเอกสาร', showLogo]);
+  logoSetting.hidden = !logoPath;
+  const preview = element('div', { className: 'company-profile-preview' });
   const message = createMessage();
-  const saveButton = element('button', {
+  const save = element('button', {
     className: 'button is-primary',
-    text: 'บันทึก',
-    attributes: { type: 'button' },
+    text: 'บันทึกข้อมูลบริษัท',
+    attributes: { type: 'submit' },
   });
-  saveButton.addEventListener('click', async () => {
-    const values = readFormValues(form, FIELDS);
-    const error = validateFieldValues(FIELDS, values);
-    if (error) return message.showError(error);
-    setBusy(saveButton, true);
-    const files = logo.getFiles();
-    if (files.length) {
-      const uploaded = await uploadPhotos(dataService, files, {
-        entityType: 'company',
-        restricted: false,
-      });
-      if (!uploaded.ok) {
-        setBusy(saveButton, false);
-        return message.showError(uploaded.errorMessage);
+  const renderPreview = () => {
+    preview.replaceChildren(
+      documentHeader(
+        {
+          ...readFormValues(form, FIELDS),
+          logoUrl: showLogo.checked ? logoUrl : null,
+        },
+        'ใบส่งสินค้า',
+        ''
+      )
+    );
+  };
+  form.addEventListener('input', renderPreview);
+  showLogo.addEventListener('change', renderPreview);
+  if (writable) {
+    form.append(logo.element, logoSetting, message.element, save);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.clear();
+      const values = readFormValues(form, FIELDS);
+      const error = validateFieldValues(FIELDS, values);
+      if (error) return message.showError(error);
+      // Existing databases require a non-null name. An empty string displays as blank on documents.
+      values.name ??= '';
+      values.logo_path = showLogo.checked ? logoPath : null;
+      const files = logo.getFiles();
+      setBusy(save, true);
+      try {
+        if (files.length) {
+          const uploaded = await uploadPhotos(dataService, files, {
+            entityType: 'company',
+            restricted: false,
+          });
+          if (!uploaded.ok) return message.showError(uploaded.errorMessage);
+          values.logo_path = uploaded.paths[0];
+        }
+        const saved = await dataService.update('company_profile', company.id, values);
+        if (!saved.ok || !saved.data) {
+          return message.showError(
+            saved.errorMessage ?? 'บันทึกไม่ได้ กรุณาตรวจสอบสิทธิ์แก้ไขข้อมูลบริษัท'
+          );
+        }
+        logoPath = saved.data.logo_path;
+        logoUrl = await getLogoUrl(logoPath);
+        showLogo.checked = Boolean(logoPath);
+        logoSetting.hidden = !logoPath;
+        logo.clear();
+        renderPreview();
+        message.showSuccess('บันทึกข้อมูลบริษัทแล้ว');
+      } finally {
+        setBusy(save, false);
       }
-      values.logo_path = uploaded.paths[0];
-    }
-    const saved = await dataService.update('company_profile', company.id, values);
-    setBusy(saveButton, false);
-    if (!saved.ok) return message.showError(saved.errorMessage);
-    message.showSuccess('บันทึกแล้ว');
-  });
+    });
+  }
+  renderPreview();
   container.append(
-    subHeader({ title: 'ข้อมูลบริษัท', eyebrow: 'ตั้งค่า · หัวเอกสาร A4', backHref: '#/settings' }),
+    header,
     pageBody([
-      element('section', { className: 'card' }, [
-        company.logoUrl
-          ? element('img', {
-              className: 'a4-logo',
-              attributes: { src: company.logoUrl, alt: 'โลโก้ปัจจุบัน' },
-            })
-          : element('div', { className: 'muted', text: 'ยังไม่มีโลโก้' }),
-        form,
-        writable ? logo.element : null,
+      element('div', { className: 'company-profile-layout' }, [
+        element('section', { className: 'card company-profile-panel' }, [
+          element('h2', { className: 'card-section-title', text: 'ข้อมูลที่แสดงบนเอกสาร' }),
+          element('p', { className: 'muted', text: 'เว้นช่องที่ไม่ต้องการแสดงได้' }),
+          form,
+        ]),
+        element('section', { className: 'card company-profile-panel' }, [
+          element('h2', { className: 'card-section-title', text: 'ตัวอย่างหัวเอกสาร' }),
+          preview,
+          element('p', {
+            className: 'muted',
+            text: 'ใช้กับใบเสนอราคา ใบส่งสินค้า ใบแจ้งหนี้ ใบวางบิล ใบเสร็จ และเอกสารย้อนรอย Lot',
+          }),
+        ]),
       ]),
-      writable ? null : element('div', { className: 'muted', text: 'แก้ได้เฉพาะผู้บริหาร' }),
-      message.element,
-    ]),
-    writable ? element('div', { className: 'action-bar' }, [saveButton]) : ''
+    ])
   );
 }

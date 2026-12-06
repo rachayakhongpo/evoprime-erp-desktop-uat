@@ -1,4 +1,3 @@
-import { editIcon } from '../../shared/ui/icon-actions.js';
 import { salesDocumentTitle } from './quotation-helpers.js';
 /**
  * ใบเสนอราคา — รายละเอียด + ปุ่มตามสถานะ + พิมพ์ A4 · ผู้บริหาร/การเงิน (+ วางแผน: ร่างเท่านั้น)
@@ -206,12 +205,6 @@ export async function renderQuotationDetailPage(container, { id }, context) {
   };
   const hasMissingPrices = Number(quotation.missing_price_count) > 0;
   const buttons = [
-    actions.edit
-      ? editIcon(
-          `#/quotations/${id}/edit`,
-          hasMissingPrices && showPrices ? 'ใส่ราคา' : 'แก้ไขใบเสนอราคา'
-        )
-      : null,
     (actions.submit || actions.send) && !hasMissingPrices
       ? actionButton(
           actions.submit ? 'ส่งผู้บริหารอนุมัติ' : 'ส่งใบเสนอราคาให้ลูกค้า',
@@ -379,7 +372,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           ? element('div', {
               className: 'callout tone-gold',
               text: showPrices
-                ? `ยังไม่มีราคา ${quotation.missing_price_count} รายการ — กด "แก้" ใส่ราคาก่อนส่งลูกค้า`
+                ? `ยังไม่มีราคา ${quotation.missing_price_count} รายการ — เปิดรายการใบเสนอราคาแล้วกดดินสอเพื่อใส่ราคา`
                 : 'การเงิน/ผู้บริหารจะใส่ราคาแล้วส่งลูกค้า',
             })
           : null,

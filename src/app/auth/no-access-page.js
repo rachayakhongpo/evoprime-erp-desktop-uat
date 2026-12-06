@@ -34,7 +34,7 @@ export function renderNoAccessPage(container, _params, context) {
     });
     container.append(
       authFrame('บัญชีนี้ถูกปิดการใช้งาน', [
-        element('div', { className: 'form' }, [reason.element, back]),
+        element('div', { className: 'form disabled-account-content' }, [reason.element, back]),
       ])
     );
     return;

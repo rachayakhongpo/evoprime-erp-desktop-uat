@@ -20,13 +20,13 @@ export async function loadCompanyProfile(dataService) {
 /** ตัวอย่าง: documentHeader(company, 'ใบส่งสินค้า Delivery Note', 'DN-2026-0012') */
 export function documentHeader(company, documentTypeText, documentNumber) {
   return element('div', { className: 'a4-head' }, [
-    company.logoUrl
-      ? element('img', {
-          className: 'a4-logo',
-          attributes: { src: company.logoUrl, alt: 'โลโก้บริษัท' },
-        })
-      : null,
     element('div', { className: 'a4-company' }, [
+      company.logoUrl
+        ? element('img', {
+            className: 'a4-logo',
+            attributes: { src: company.logoUrl, alt: 'โลโก้บริษัท' },
+          })
+        : null,
       element('strong', { text: company.name }),
       company.address ? element('div', { text: company.address }) : null,
       element('div', {

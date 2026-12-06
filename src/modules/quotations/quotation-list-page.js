@@ -3,18 +3,19 @@
  * route: #/quotations · #/quotations/tab/:tab
  * แท็บ: ร่าง · ส่งแล้ว · ยืนยันแล้ว · หมดอายุ · ทั้งหมด · ปุ่ม "+ ใบเสนอราคา"
  */
+import { editIcon } from '../../shared/ui/icon-actions.js';
 import { canWrite } from '../../shared/constants/write-permissions.js';
 import { element, emptyState, replaceChildren, statusChip } from '../../shared/ui/dom.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { formatMoney, formatThaiShortDate } from '../../shared/utils/thai-format.js';
 import { PRICE_APPROVAL_LABELS, QUOTATION_STATUSES, QUOTATION_TABS } from './quotation-helpers.js';
 
-export function quotationCard(quotation) {
+export function quotationCard(quotation, editable = false) {
   const status = QUOTATION_STATUSES[quotation.effective_status] ?? QUOTATION_STATUSES.draft;
   const approval = PRICE_APPROVAL_LABELS[quotation.price_approval_status];
-  return element(
+  const detail = element(
     'a',
-    { className: 'card list-item', attributes: { href: `#/quotations/${quotation.id}` } },
+    { className: 'quotation-list-detail', attributes: { href: `#/quotations/${quotation.id}` } },
     [
       element('div', { className: 'card-row' }, [
         element('div', { className: 'list-item-main' }, [
@@ -44,6 +45,12 @@ export function quotationCard(quotation) {
       approval && quotation.status === 'draft' ? statusChip(approval.label, approval.tone) : null,
     ]
   );
+  return element('article', { className: 'card list-item quotation-list-record' }, [
+    detail,
+    editable
+      ? editIcon(`#/quotations/${quotation.id}/edit`, `แก้ไข ${quotation.document_number}`)
+      : null,
+  ]);
 }
 
 export async function renderQuotationListPage(container, { tab: tabParam }, context) {
@@ -83,7 +90,14 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
     replaceChildren(
       list,
       visible.length
-        ? visible.map(quotationCard)
+        ? visible.map((row) =>
+            quotationCard(
+              row,
+              canWrite(position, 'quotations') &&
+                row.status === 'draft' &&
+                row.price_approval_status !== 'pending'
+            )
+          )
         : [emptyState(result.ok ? 'ไม่มีเอกสารในกลุ่มนี้' : result.errorMessage)]
     );
   };

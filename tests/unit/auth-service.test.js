@@ -62,7 +62,12 @@ describe('createAuthService', () => {
       })),
     });
     const result = await createAuthService(client).signIn('a@example.com', 'wrong');
-    expect(result).toEqual({ ok: false, data: null, errorMessage: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' });
+    expect(result).toEqual({
+      ok: false,
+      data: null,
+      errorMessage: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+      errorCode: 'invalid_credentials',
+    });
   });
 
   it('เน็ตหลุดจน throw: จับได้ คืนข้อความไทย', async () => {

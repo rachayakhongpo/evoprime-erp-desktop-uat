@@ -15,25 +15,36 @@ function success(data = null) {
   return { ok: true, data, errorMessage: null };
 }
 
-function failure(error) {
+function failure(error, translate = translateAuthError) {
   console.error(error);
-  return { ok: false, data: null, errorMessage: translateAuthError(error) };
+  return {
+    ok: false,
+    data: null,
+    errorMessage: translate(error),
+    ...(error?.code ? { errorCode: error.code } : {}),
+  };
 }
 
 // supabase-js คืน { data, error } เกือบทุกคำสั่ง แต่ถ้าเน็ตหลุดบางครั้ง throw → จับให้เหมือนกัน
-async function callSafely(action) {
+async function callSafely(action, translate) {
   try {
     const { data, error } = await action();
-    return error ? failure(error) : success(data);
+    return error ? failure(error, translate) : success(data);
   } catch (error) {
-    return failure(error);
+    return failure(error, translate);
   }
 }
 
 export function createAuthService(client) {
   return {
     signIn(email, password) {
-      return callSafely(() => client.auth.signInWithPassword({ email: email.trim(), password }));
+      return callSafely(
+        () => client.auth.signInWithPassword({ email: email.trim(), password }),
+        (error) =>
+          error?.code === 'user_not_found'
+            ? 'ไม่พบข้อมูลการลงทะเบียน กรุณาติดต่อเจ้าหน้าที่ไอที'
+            : translateAuthError(error)
+      );
     },
 
     signOut() {

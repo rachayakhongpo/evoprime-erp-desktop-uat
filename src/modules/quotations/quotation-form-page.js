@@ -20,6 +20,7 @@ import {
   lineTotals,
   quotationTotals,
   readQuotationRows,
+  salesDocumentKind,
 } from './quotation-helpers.js';
 
 const todayKey = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
@@ -80,6 +81,11 @@ export async function renderQuotationFormPage(container, { id }, context) {
     node.value = value ?? '';
     return node;
   };
+  const documentKind = element('select', { attributes: { disabled: Boolean(id) } }, [
+    element('option', { text: 'ใบเสนอราคา (QT)', attributes: { value: 'qt' } }),
+    element('option', { text: 'Pro Forma Invoice (PI)', attributes: { value: 'pi' } }),
+  ]);
+  documentKind.value = salesDocumentKind(existing);
   const validUntil = input('date', existing?.valid_until ?? defaultValidUntil(todayKey()), {
     'aria-label': 'ยืนราคาถึง',
   });
@@ -93,10 +99,14 @@ export async function renderQuotationFormPage(container, { id }, context) {
     inputmode: 'decimal',
     'aria-label': 'VAT %',
   });
-  const termsInput = input('text', existing?.payment_terms, {
-    placeholder: 'เช่น เครดิต 30 วัน · มัดจำ 30%',
-    'aria-label': 'เงื่อนไขชำระ',
+  const termsInput = element('textarea', {
+    attributes: {
+      rows: '4',
+      placeholder:
+        'ตัวอย่าง: มัดจำ 30% เมื่อยืนยันคำสั่งซื้อ\nชำระส่วนที่เหลือภายใน 30 วันหลังส่งมอบ',
+    },
   });
+  termsInput.value = existing?.payment_terms ?? '';
   const notesInput = element('textarea', { attributes: { rows: '2', 'aria-label': 'หมายเหตุ' } });
   notesInput.value = existing?.notes ?? '';
 
@@ -183,6 +193,8 @@ export async function renderQuotationFormPage(container, { id }, context) {
       'aria-label': 'ราคา/ซอง',
       placeholder: 'บาท/ซอง',
     });
+    const lineNotes = element('textarea', { attributes: { rows: '2' } });
+    lineNotes.value = item.notes ?? '';
     const info = element('div', { className: 'card-subtitle' });
     const warning = element('div', {
       style: { color: 'var(--color-gold-dark)', 'font-size': '13px' },
@@ -199,12 +211,12 @@ export async function renderQuotationFormPage(container, { id }, context) {
     };
     refreshLevels();
     if (item.packaging_level) levelSelect.value = String(item.packaging_level);
-    const row = { skuSelect, quantityInput, levelSelect, priceInput, info, warning };
+    const row = { skuSelect, quantityInput, levelSelect, priceInput, lineNotes, info, warning };
     skuSelect.addEventListener('change', () => {
       refreshLevels();
       // เติมราคาตกลงต่อซองให้ (แก้ได้)
       const agreed = agreedBySku[skuSelect.value];
-      if (agreed !== null && agreed !== undefined) priceInput.value = String(Number(agreed));
+      priceInput.value = agreed == null ? '' : String(Number(agreed));
       recompute();
     });
     [quantityInput, levelSelect, priceInput].forEach((control) =>
@@ -224,10 +236,10 @@ export async function renderQuotationFormPage(container, { id }, context) {
       element('div', { className: 'quotation-row-grid' }, [
         field('จำนวน', quantityInput),
         field('หน่วย', levelSelect),
-        showPrices
-          ? field('ราคา/ซอง (บาท)', priceInput)
-          : field('กำหนดส่ง (ถ้าต่างจากหัวใบ)', deliveryInput),
+        showPrices ? field('ราคา/ซอง (บาท)', priceInput) : null,
       ]),
+      field('กำหนดส่งรายการนี้', deliveryInput),
+      field('รายละเอียดที่เสนอ', lineNotes, 'เช่น ขนาดบรรจุ สเปก หรือขอบเขตงานของรายการนี้'),
       info,
       warning,
       removeButton,
@@ -274,12 +286,14 @@ export async function renderQuotationFormPage(container, { id }, context) {
         level: row.levelSelect.value,
         unitPrice: row.priceInput.value,
         deliveryDate: row.deliveryInput.value,
+        notes: row.lineNotes.value,
       })),
       { withPrice: showPrices }
     );
     if (errorMessage) return message.showError(errorMessage);
     setBusy(saveButton, true);
-    const result = await dataService.rpc('save_quotation', {
+    const result = await dataService.rpc('save_sales_document', {
+      document_kind: documentKind.value,
       target_quotation_id: id ?? null,
       customer_id: customerSelect.value,
       valid_until: validUntil.value,
@@ -297,18 +311,23 @@ export async function renderQuotationFormPage(container, { id }, context) {
   container.append(
     subHeader({
       title: id ? `แก้ ${existing.document_number}` : 'ใบเสนอราคาใหม่',
-      eyebrow: 'ใบเสนอราคา (QT)',
+      eyebrow: 'ใบเสนอราคา / PI',
       backHref: id ? `#/quotations/${id}` : '#/quotations',
     }),
     pageBody([
       element('section', { className: 'card form' }, [
-        field('ลูกค้า', customerSelect),
+        element('div', { className: 'quotation-row-grid' }, [
+          field('ประเภทเอกสาร', documentKind),
+          field('ลูกค้า', customerSelect),
+        ]),
         element('div', { className: 'quotation-row-grid' }, [
           field('ยืนราคาถึง', validUntil, 'เลยวันนี้ = หมดอายุ'),
           field('กำหนดส่ง', deliveryDate),
           showPrices ? field('VAT (%)', vatInput) : null,
         ]),
-        showPrices ? field('เงื่อนไขชำระ', termsInput) : null,
+        showPrices
+          ? field('เงื่อนไขการชำระเงิน', termsInput, 'กรอกเงื่อนไขตามที่ตกลงสำหรับเอกสารใบนี้')
+          : null,
         field('หมายเหตุ', notesInput),
       ]),
       element('h2', { className: 'section-heading-title', text: 'รายการ' }),

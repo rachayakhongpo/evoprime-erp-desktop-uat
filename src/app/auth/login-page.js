@@ -5,7 +5,7 @@
  * กติกาสำคัญ: ปุ่มกดซ้ำไม่ได้ระหว่างรอ (DEVELOPER-GUIDE 6) · ไม่บอกว่าอีเมลมีในระบบหรือไม่
  */
 import { authFrame } from './auth-frame.js';
-import { buildRecoveryRedirectUrl } from './password-recovery.js';
+import { element } from '../../shared/ui/dom.js';
 import { createField, createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 
 export function renderLoginPage(container, _params, context) {
@@ -28,18 +28,13 @@ export function renderLoginPage(container, _params, context) {
   submitButton.className = 'button is-primary';
   submitButton.textContent = 'เข้าสู่ระบบ';
 
-  const forgotButton = document.createElement('button');
-  forgotButton.type = 'button';
-  forgotButton.className = 'button is-link';
-  forgotButton.textContent = 'ลืมรหัสผ่าน?';
+  const forgotLink = element('a', {
+    className: 'auth-link',
+    text: 'ลืมรหัสผ่าน?',
+    attributes: { href: '#/forgot-password' },
+  });
 
-  form.append(
-    emailField.wrapper,
-    passwordField.wrapper,
-    message.element,
-    submitButton,
-    forgotButton
-  );
+  form.append(emailField.wrapper, passwordField.wrapper, message.element, submitButton, forgotLink);
   container.append(authFrame('เข้าสู่ระบบ', [form]));
 
   form.addEventListener('submit', async (event) => {
@@ -53,23 +48,5 @@ export function renderLoginPage(container, _params, context) {
     setBusy(submitButton, false);
     // สำเร็จ: sessionStore ได้ยินเหตุการณ์ SIGNED_IN แล้วพาไปหน้าแรกเอง
     if (!result.ok) message.showError(result.errorMessage);
-  });
-
-  forgotButton.addEventListener('click', async () => {
-    message.clear();
-    if (!emailField.input.value.trim()) {
-      message.showError('กรอกอีเมลก่อน แล้วกด "ลืมรหัสผ่าน?" อีกครั้ง');
-      return;
-    }
-    setBusy(forgotButton, true, 'กำลังส่ง...');
-    const result = await context.authService.sendPasswordResetEmail(
-      emailField.input.value,
-      buildRecoveryRedirectUrl(window.location.origin)
-    );
-    setBusy(forgotButton, false);
-    // ตอบเหมือนกันทุกกรณีที่ส่งได้ (ไม่บอกว่าอีเมลนี้มีในระบบหรือไม่)
-    if (result.ok)
-      message.showSuccess('ถ้าอีเมลนี้มีในระบบ จะได้รับลิงก์ตั้งรหัสผ่านใหม่ภายในไม่กี่นาที');
-    else message.showError(result.errorMessage);
   });
 }

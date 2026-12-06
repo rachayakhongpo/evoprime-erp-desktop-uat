@@ -1,3 +1,4 @@
+import { salesDocumentTitle } from './quotation-helpers.js';
 /**
  * ใบเสนอราคา — รายละเอียด + ปุ่มตามสถานะ + พิมพ์ A4 · ผู้บริหาร/การเงิน (+ วางแผน: ร่างเท่านั้น)
  * route: #/quotations/:id · #/quotations/:id/print
@@ -69,6 +70,15 @@ function itemTable(items, { showAgreed, showPrices = true }) {
           element('tr', {}, [
             element('td', {}, [
               element('div', { text: `${item.sku_code} ${item.sku_name}` }),
+              item.notes
+                ? element('div', { className: 'commercial-multiline', text: item.notes })
+                : null,
+              showPrices && item.requested_delivery_date
+                ? element('div', {
+                    className: 'muted',
+                    text: `ส่ง ${formatThaiShortDate(item.requested_delivery_date)}`,
+                  })
+                : null,
               showAgreed && item.needs_price_approval && !item.price_missing
                 ? element('div', {
                     style: { color: 'var(--color-gold-dark)', 'font-size': '12px' },
@@ -291,7 +301,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
   container.append(
     subHeader({
       title: quotation.document_number,
-      eyebrow: 'ใบเสนอราคา',
+      eyebrow: salesDocumentTitle(quotation),
       backHref: '#/quotations',
     }),
     pageBody([
@@ -309,8 +319,10 @@ export async function renderQuotationDetailPage(container, { id }, context) {
             ? formatThaiShortDate(quotation.requested_delivery_date)
             : null
         ),
-        meta('เงื่อนไขชำระ', quotation.payment_terms),
-        meta('หมายเหตุ', quotation.notes),
+        showPrices ? commercialTerms(quotation.payment_terms) : null,
+        quotation.notes
+          ? element('p', { className: 'commercial-multiline', text: quotation.notes })
+          : null,
         meta(
           'อนุมัติราคา',
           quotation.price_decided_at
@@ -384,7 +396,11 @@ export async function renderQuotationPrintPage(container, { id }, context) {
     }),
     pageBody([
       element('article', { className: 'a4-document' }, [
-        documentHeader(company, `ใบเสนอราคา Quotation${draftMark}`, quotation.document_number),
+        documentHeader(
+          company,
+          `${salesDocumentTitle(quotation)}${draftMark}`,
+          quotation.document_number
+        ),
         element('div', { className: 'a4-meta' }, [
           meta('ลูกค้า', quotation.customer_legal_name),
           meta('วันที่', formatThaiShortDate(quotation.quoted_on)),
@@ -408,14 +424,19 @@ export async function renderQuotationPrintPage(container, { id }, context) {
               .filter(Boolean)
               .join(' · ') || null
           ),
-          meta('เงื่อนไขชำระ', quotation.payment_terms),
         ]),
         itemTable(items, { showAgreed: false, showPrices }),
         showPrices ? totalsBlock(quotation) : null,
-        quotation.notes ? element('div', { text: `หมายเหตุ: ${quotation.notes}` }) : null,
+        showPrices ? commercialTerms(quotation.payment_terms) : null,
+        quotation.notes
+          ? element('div', {
+              className: 'commercial-multiline',
+              text: `หมายเหตุ: ${quotation.notes}`,
+            })
+          : null,
         element('div', {
           className: 'muted',
-          text: 'ราคาต่อซองก่อน VAT · ใบเสนอราคานี้ไม่ใช่ใบกำกับภาษี',
+          text: 'ราคาต่อซองก่อน VAT · เอกสารนี้ไม่ใช่ใบกำกับภาษี',
         }),
         signatureRow(['ผู้เสนอราคา / วันที่', 'ลูกค้ายืนยันสั่งซื้อ / วันที่']),
         element('div', {
@@ -426,4 +447,12 @@ export async function renderQuotationPrintPage(container, { id }, context) {
       ]),
     ])
   );
+}
+
+function commercialTerms(terms) {
+  if (!terms) return null;
+  return element('section', { className: 'commercial-terms' }, [
+    element('strong', { text: 'เงื่อนไขการชำระเงิน' }),
+    element('div', { className: 'commercial-multiline', text: terms }),
+  ]);
 }

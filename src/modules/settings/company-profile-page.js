@@ -20,7 +20,7 @@ import { createPhotoInput } from '../../shared/ui/photo-input.js';
 const FIELDS = [
   { name: 'name', label: 'ชื่อบริษัท', required: true },
   { name: 'address', label: 'ที่อยู่', type: 'textarea' },
-  { name: 'tax_id', label: 'เลขประจำตัวผู้เสียภาษี' },
+  { name: 'tax_id', label: 'เลขประจำตัวผู้เสียภาษี (13 หลัก)' },
   { name: 'phone', label: 'โทรศัพท์' },
   { name: 'email', label: 'อีเมล', type: 'email' },
 ];

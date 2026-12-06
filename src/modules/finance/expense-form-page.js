@@ -1,3 +1,4 @@
+import { bindTaxIdField, taxIdError } from '../../shared/utils/tax-id.js';
 /**
  * บันทึกค่าใช้จ่ายโรงงาน — เฟส 3.5 ชุด B
  * route: #/expenses/new (ผู้บริหาร · การเงิน · ผู้จัดการโรงงาน)
@@ -130,10 +131,14 @@ export async function renderExpenseFormPage(container, _params, context) {
   const newPayeeTaxId = input({
     type: 'text',
     inputmode: 'numeric',
-    maxlength: '13',
     'aria-label': 'เลขผู้เสียภาษีผู้รับเงินใหม่',
     placeholder: 'เลขผู้เสียภาษี 13 หลัก (ถ้ามี)',
   });
+  const newPayeeTaxError = element('span', {
+    className: 'field-validation',
+    attributes: { role: 'status' },
+  });
+  bindTaxIdField(newPayeeTaxId, newPayeeTaxError);
   const newPayeeButton = element('button', {
     className: 'button is-compact',
     text: 'เพิ่มผู้รับเงิน',
@@ -141,9 +146,10 @@ export async function renderExpenseFormPage(container, _params, context) {
   });
   newPayeeButton.addEventListener('click', async () => {
     const name = newPayeeName.value.trim();
-    const taxId = newPayeeTaxId.value.replace(/\D/g, '');
+    const taxId = newPayeeTaxId.value;
     if (!name) return message.showError('ใส่ชื่อผู้รับเงิน');
-    if (taxId && taxId.length !== 13) return message.showError('เลขผู้เสียภาษีต้อง 13 หลัก');
+    const taxError = taxIdError(taxId);
+    if (taxError) return message.showError(taxError);
     setBusy(newPayeeButton, true);
     const result = await dataService.insert('suppliers', {
       name,
@@ -169,6 +175,7 @@ export async function renderExpenseFormPage(container, _params, context) {
     element('summary', { text: '+ ผู้รับเงินใหม่ (ค่าไฟ ค่าซ่อม ฯลฯ)' }),
     newPayeeName,
     newPayeeTaxId,
+    newPayeeTaxError,
     newPayeeButton,
     element('div', {
       className: 'muted',

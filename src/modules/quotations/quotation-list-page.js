@@ -75,7 +75,7 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
       list,
       visible.length
         ? visible.map(quotationCard)
-        : [emptyState(result.ok ? 'ไม่มีใบเสนอราคาในกลุ่มนี้' : result.errorMessage)]
+        : [emptyState(result.ok ? 'ไม่มีเอกสารในกลุ่มนี้' : result.errorMessage)]
     );
   };
   buttons.forEach((button, index) =>
@@ -87,7 +87,7 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
   );
   container.append(
     subHeader({
-      title: 'ใบเสนอราคา (QT)',
+      title: 'ใบเสนอราคา / Pro Forma Invoice',
       eyebrow: 'บัญชีโรงงาน',
       backHref: '#/settings',
       // พนักงานบัญชี (ชุด 27) ดูได้อย่างเดียว → ไม่มีปุ่มทำใบใหม่
@@ -95,7 +95,7 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
         ? [
             element('a', {
               className: 'button is-primary is-compact',
-              text: '+ ใบเสนอราคา',
+              text: '+ สร้าง QT / PI',
               attributes: { href: '#/quotations/new' },
             }),
           ]

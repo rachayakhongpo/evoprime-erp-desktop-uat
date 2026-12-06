@@ -377,3 +377,80 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+@media screen and (min-width: 1100px) {
+  .desktop-brand-logo {
+    display: grid;
+    place-items: center;
+    flex: 0 0 50px;
+  }
+
+  .desktop-brand-logo img {
+    display: block;
+    object-fit: contain;
+    border-radius: 50%;
+  }
+
+  .desktop-brand-copy {
+    margin-right: auto;
+  }
+
+  .desktop-brand-copy strong {
+    font-size: 19px;
+  }
+
+  .desktop-collapsed .desktop-brand {
+    flex-direction: column;
+  }
+
+  .app-shell:not(.without-nav) .sub-header {
+    margin: 20px 16px 0;
+    padding: 18px 20px;
+    border: 1px solid #dfdef2;
+    border-radius: 16px;
+    background: linear-gradient(110deg, #fff 42%, #f0efff);
+  }
+
+  .app-shell:not(.without-nav) .sub-header-eyebrow {
+    color: #554ea4;
+    font-weight: 650;
+  }
+
+  .app-shell:not(.without-nav) .sub-header .icon-button {
+    background: var(--desktop-soft);
+    color: #504793;
+  }
+
+  .app-shell:not(.without-nav) .app-content .button.is-primary {
+    background: #5550a3;
+  }
+
+  .app-shell:not(.without-nav) .app-content .button.is-primary:hover:not(:disabled) {
+    background: #46418d;
+  }
+
+  .app-shell:not(.without-nav) .app-content .card {
+    border-radius: 14px;
+  }
+
+  .app-shell:not(.without-nav) .app-content a.card:hover {
+    border-color: #aca6de;
+  }
+
+  .app-shell:not(.without-nav) .app-content .field :is(input, select, textarea):focus-visible {
+    outline: 2px solid #7670bf;
+    outline-offset: 2px;
+  }
+
+  .app-shell:not(.without-nav) .app-content .action-bar {
+    margin-inline: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    box-shadow: 0 5px 20px #32226413;
+  }
+
+  .app-shell:not(.without-nav) .page-body .a4-table:not(.a4-document .a4-table) th {
+    color: #444080;
+    background: #edebfa;
+  }
+}

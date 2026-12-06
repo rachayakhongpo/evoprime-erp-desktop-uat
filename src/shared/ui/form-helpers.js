@@ -1,3 +1,4 @@
+import { bindTaxIdField, taxIdError } from '../utils/tax-id.js';
 /**
  * ตัวช่วยสร้างฟอร์ม (ใช้ซ้ำทุกหน้า) — หน้าตาตาม mockup: ป้าย 12px สีรอง · ช่องกรอกสูง 44px ขอบ #C9CEDF
  * ทำอะไร:
@@ -61,12 +62,18 @@ export function createFormField(definition, value) {
     });
     control.value = value ?? '';
   }
+  const taxError =
+    name === 'tax_id'
+      ? element('span', { className: 'field-validation', attributes: { role: 'status' } })
+      : null;
+  if (taxError) bindTaxIdField(control, taxError);
   return element('label', { className: 'field' }, [
     element('span', { className: 'field-label' }, [
       label,
       required ? element('span', { className: 'required', text: ' *' }) : null,
     ]),
     control,
+    taxError,
     hint ? element('span', { className: 'field-hint', text: hint }) : null,
   ]);
 }
@@ -80,6 +87,7 @@ export function createFormField(definition, value) {
 export function parseFieldValue(definition, rawValue) {
   const type = definition.type ?? 'text';
   if (type === 'checkbox') return Boolean(rawValue);
+  if (definition.name === 'tax_id') return rawValue === '' ? null : rawValue;
   const text = typeof rawValue === 'string' ? rawValue.trim() : rawValue;
   if (text === '' || text === null || text === undefined) return null;
   if (type === 'number') return Number(text);
@@ -97,6 +105,7 @@ export function validateFieldValues(definitions, values) {
     if (definition.required && (value === null || value === undefined)) {
       return `กรุณากรอก "${definition.label}"`;
     }
+    if (definition.name === 'tax_id' && taxIdError(value)) return taxIdError(value);
     if ((definition.type === 'number' || definition.type === 'integer') && value !== null) {
       if (Number.isNaN(value)) return `"${definition.label}" ต้องเป็นตัวเลข`;
       if (definition.min !== undefined && value < definition.min) {

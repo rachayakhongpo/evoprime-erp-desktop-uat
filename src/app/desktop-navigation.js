@@ -12,7 +12,7 @@ const groups = [
     [
       ['ลูกค้า', '/settings/data/customers'],
       ['SKU สินค้า', '/settings/data/skus'],
-      ['ใบเสนอราคา', '/quotations'],
+      ['ใบเสนอราคา / PI', '/quotations'],
       ['PO ลูกค้า', '/customer-pos'],
     ],
   ],
@@ -163,6 +163,23 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
   });
   nav.append(
     element('div', { className: 'desktop-brand' }, [
+      element(
+        'a',
+        {
+          className: 'desktop-brand-logo',
+          attributes: { href: '#/', 'aria-label': 'EVO Prime หน้าหลัก' },
+        },
+        [
+          element('img', {
+            attributes: {
+              src: '/evo-prime-logo.webp',
+              alt: 'EVO Prime',
+              width: '50',
+              height: '50',
+            },
+          }),
+        ]
+      ),
       element('div', { className: 'desktop-brand-copy' }, [
         element('strong', { text: 'EVO PRIME' }),
         element('span', { text: 'ERP 2.0 · OEM Factory' }),

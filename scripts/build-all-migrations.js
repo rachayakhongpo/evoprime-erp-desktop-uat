@@ -309,6 +309,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202612251000',
     nextStep: 'Deploy Edge Function create-employee และตั้งค่าอีเมลรีเซ็ตรหัสผ่านใน Sandbox',
   },
+  {
+    outputFile: 'MIGRATIONS-32-commercial-documents-tax-id.sql',
+    title: 'MIGRATIONS-32 — ใบเสนอราคา / PI และเลขประจำตัวผู้เสียภาษี 13 หลัก',
+    firstVersion: '202612261000',
+    lastVersion: '202612261000',
+    nextStep: 'ทดสอบสร้าง QT และ PI และตรวจเลขผู้เสียภาษีจากหน้าลูกค้า',
+  },
 ];
 
 export function listMigrations() {

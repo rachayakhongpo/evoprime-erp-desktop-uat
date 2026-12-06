@@ -13,6 +13,7 @@ import { ACCESS, LOGIN_PATH, NO_ACCESS_PATH } from './auth/access-control.js';
 import { RESET_PASSWORD_PATH } from './auth/password-recovery.js';
 import { renderLoginPage } from './auth/login-page.js';
 import { renderNoAccessPage } from './auth/no-access-page.js';
+import { renderForgotPasswordPage } from './auth/forgot-password-page.js';
 import { renderResetPasswordPage } from './auth/reset-password-page.js';
 import { renderMyTasksPage } from './my-tasks/my-tasks-page.js';
 import { renderDriveArchivePage } from '../modules/audit/drive-archive-page.js';
@@ -119,6 +120,12 @@ export const ROUTES = [
   {
     pattern: LOGIN_PATH,
     render: renderLoginPage,
+    access: ACCESS.PUBLIC,
+    redirectWhenSignedIn: true,
+  },
+  {
+    pattern: '/forgot-password',
+    render: renderForgotPasswordPage,
     access: ACCESS.PUBLIC,
     redirectWhenSignedIn: true,
   },

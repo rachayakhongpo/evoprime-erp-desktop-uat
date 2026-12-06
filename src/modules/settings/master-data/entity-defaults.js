@@ -62,7 +62,7 @@ export const CONTACT_FIELDS = [
   },
   {
     name: 'tax_id',
-    label: 'เลขประจำตัวผู้เสียภาษี (10 หรือ 13 หลัก)',
+    label: 'เลขประจำตัวผู้เสียภาษี (13 หลัก)',
     placeholder: '0105558096348',
   },
   { name: 'branch_name', label: 'ชื่อสาขา', required: true, defaultValue: 'สำนักงานใหญ่' },

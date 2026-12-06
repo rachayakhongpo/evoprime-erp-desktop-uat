@@ -137,3 +137,9 @@ export function quotationActions(quotation, { isExecutive, canManage = true, can
 
 /** คำถามผู้บริหารหลังลูกค้ายืนยัน (คำตอบ PR #31 ข้อ 4 — ไม่อัตโนมัติ) */
 export const APPLY_PRICE_QUESTION = 'อัปเดตราคาตกลง SKU นี้เป็นราคาในใบไหม?';
+
+export const salesDocumentKind = (quotation) =>
+  quotation?.document_number?.startsWith('PI-') ? 'pi' : 'qt';
+
+export const salesDocumentTitle = (quotation) =>
+  salesDocumentKind(quotation) === 'pi' ? 'Pro Forma Invoice (PI)' : 'ใบเสนอราคา (QT)';

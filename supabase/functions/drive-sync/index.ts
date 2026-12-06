@@ -425,9 +425,7 @@ export async function uploadFile(
 
 type Repository = {
   getUser(token: string): Promise<{ id: string } | null>;
-  getProfile(
-    userId: string
-  ): Promise<{
+  getProfile(userId: string): Promise<{
     position_code: string | null;
     is_active: boolean;
     must_change_password?: boolean;

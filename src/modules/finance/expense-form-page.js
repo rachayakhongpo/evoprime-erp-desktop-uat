@@ -289,11 +289,7 @@ export async function renderExpenseFormPage(container, _params, context) {
       refreshWithholding();
     });
     income.addEventListener('change', refreshWithholding);
-    const removeButton = element('button', {
-      className: 'button is-compact',
-      text: 'ลบรายการ',
-      attributes: { type: 'button' },
-    });
+
     const card = element('div', { className: 'card', style: { gap: '8px' } }, [
       category,
       description,
@@ -301,7 +297,6 @@ export async function renderExpenseFormPage(container, _params, context) {
       vat.element,
       form,
       withholdingBox,
-      removeButton,
     ]);
     const line = {
       card,
@@ -325,11 +320,7 @@ export async function renderExpenseFormPage(container, _params, context) {
     });
     for (const element_ of [quantity, unitPrice, discount])
       element_.addEventListener('input', refreshTotals);
-    removeButton.addEventListener('click', () => {
-      if (lines.length === 1) return;
-      lines.splice(lines.indexOf(line), 1);
-      renderLines();
-    });
+
     lines.push(line);
     refreshWithholding();
     renderLines();

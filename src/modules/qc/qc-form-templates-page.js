@@ -134,11 +134,7 @@ function renderEditor(template, writable, dataService) {
     };
     type.addEventListener('change', syncVisibility);
     syncVisibility();
-    const removeButton = element('button', {
-      className: 'icon-button',
-      text: '✕',
-      attributes: { type: 'button', 'aria-label': 'ลบช่อง' },
-    });
+
     const row = { label, type, unit, minValue, maxValue, options, required };
     const rowElement = element('div', { className: 'card', style: { gap: '8px' } }, [
       element(
@@ -147,7 +143,7 @@ function renderEditor(template, writable, dataService) {
           className: 'formula-row',
           style: { 'grid-template-columns': 'minmax(0, 1fr) 130px 44px' },
         },
-        [label, type, removeButton]
+        [label, type]
       ),
       numberPart,
       options,
@@ -160,10 +156,7 @@ function renderEditor(template, writable, dataService) {
         ]
       ),
     ]);
-    removeButton.addEventListener('click', () => {
-      rows.splice(rows.indexOf(row), 1);
-      rowElement.remove();
-    });
+
     rows.push(row);
     list.append(rowElement);
   };

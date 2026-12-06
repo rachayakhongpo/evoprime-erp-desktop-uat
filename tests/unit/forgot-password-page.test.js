@@ -21,5 +21,9 @@ it('opens the recovery form before sending any email', async () => {
     'employee@example.test',
     expect.stringMatching(/\?flow=recovery$/)
   );
-  await vi.waitFor(() => expect(container.textContent).toContain('คุณจะได้รับลิงก์'));
+  await vi.waitFor(() =>
+    expect(container.querySelector('[role="status"]').textContent).toBe(
+      'กรุณาตรวจสอบกล่องข้อความของ employee@example.test'
+    )
+  );
 });

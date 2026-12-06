@@ -1,3 +1,4 @@
+import { editIcon } from '../../shared/ui/icon-actions.js';
 /**
  * งาน R&D — รายละเอียด · R&D/ผู้บริหาร
  * route: #/rd/:id
@@ -227,15 +228,7 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
       title: project.document_number,
       eyebrow: 'งานพัฒนาสูตร R&D',
       backHref: '#/rd',
-      actions: actions.edit
-        ? [
-            element('a', {
-              className: 'button is-compact',
-              text: 'แก้',
-              attributes: { href: `#/rd/${id}/edit` },
-            }),
-          ]
-        : [],
+      actions: actions.edit ? [editIcon(`#/rd/${id}/edit`, `แก้ไขโครงการ`)] : [],
     }),
     pageBody([
       element('section', { className: 'card' }, [

@@ -46,21 +46,14 @@ export async function renderPurchaseRequestFormPage(container, _params, context)
         'aria-label': 'จำนวน',
       },
     });
-    const removeButton = element('button', {
-      className: 'icon-button',
-      text: '✕',
-      attributes: { type: 'button', 'aria-label': 'ลบแถว' },
-    });
+
     const row = { select, quantityInput };
     const rowElement = element(
       'div',
       { className: 'formula-row', style: { 'grid-template-columns': 'minmax(0, 1fr) 120px 44px' } },
-      [select, quantityInput, removeButton]
+      [select, quantityInput]
     );
-    removeButton.addEventListener('click', () => {
-      rows.splice(rows.indexOf(row), 1);
-      rowElement.remove();
-    });
+
     rows.push(row);
     rowList.append(rowElement);
   };

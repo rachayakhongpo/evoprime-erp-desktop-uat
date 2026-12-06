@@ -1,3 +1,4 @@
+import { editIcon } from '../../shared/ui/icon-actions.js';
 import { salesDocumentTitle } from './quotation-helpers.js';
 /**
  * ใบเสนอราคา — รายละเอียด + ปุ่มตามสถานะ + พิมพ์ A4 · ผู้บริหาร/การเงิน (+ วางแผน: ร่างเท่านั้น)
@@ -146,7 +147,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     );
     return;
   }
-  const { positionCode, realPositionCode } = context.sessionStore.getState().profile;
+  const { positionCode } = context.sessionStore.getState().profile;
   const isExecutive = positionCode === POSITIONS.EXECUTIVE;
   const showPrices = canSeeQuotationPrices(positionCode);
   const canManage = WRITE_PERMISSIONS.quotations_manage.includes(positionCode);
@@ -206,14 +207,10 @@ export async function renderQuotationDetailPage(container, { id }, context) {
   const hasMissingPrices = Number(quotation.missing_price_count) > 0;
   const buttons = [
     actions.edit
-      ? element('a', {
-          className:
-            hasMissingPrices || (!actions.send && !actions.submit && !actions.decidePrice)
-              ? 'button is-primary'
-              : 'button',
-          text: hasMissingPrices && showPrices ? 'ใส่ราคา' : 'แก้ไขใบเสนอราคา',
-          attributes: { href: `#/quotations/${id}/edit` },
-        })
+      ? editIcon(
+          `#/quotations/${id}/edit`,
+          hasMissingPrices && showPrices ? 'ใส่ราคา' : 'แก้ไขใบเสนอราคา'
+        )
       : null,
     (actions.submit || actions.send) && !hasMissingPrices
       ? actionButton(
@@ -252,18 +249,6 @@ export async function renderQuotationDetailPage(container, { id }, context) {
               note,
               device: deviceText(),
             });
-        })
-      : null,
-    realPositionCode === POSITIONS.DEVELOPER && actions.edit && !actions.send
-      ? actionButton('ลบร่าง', false, async (button) => {
-          if (!window.confirm('ยืนยันลบใบเสนอราคาร่างนี้?')) return;
-          setBusy(button, true);
-          const result = await dataService.rpc('delete_quotation_draft', {
-            target_quotation_id: id,
-          });
-          setBusy(button, false);
-          if (!result.ok) return message.showError(result.errorMessage);
-          window.location.hash = '#/quotations';
         })
       : null,
     actions.confirm

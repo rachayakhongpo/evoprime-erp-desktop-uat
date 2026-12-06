@@ -8,6 +8,7 @@ export function searchTerms(value) {
 }
 
 export function expandableSearch(input) {
+  input.classList.add('search-input');
   input.hidden = true;
   const toggle = element('button', {
     className: 'icon-button',

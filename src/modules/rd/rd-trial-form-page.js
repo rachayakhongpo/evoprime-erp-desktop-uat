@@ -272,11 +272,7 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
       recompute();
     });
     [priceInput, groupSelect].forEach((control) => control.addEventListener('input', recompute));
-    const removeButton = element('button', {
-      className: 'icon-button',
-      text: '✕',
-      attributes: { type: 'button', 'aria-label': 'ลบรายการ' },
-    });
+
     const rowElement = element('div', { className: 'card' }, [
       element('div', { className: 'quotation-row-grid' }, [
         field('กลุ่ม', groupSelect),
@@ -287,13 +283,8 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
       freeField,
       field('Supplier', supplierInput),
       info,
-      removeButton,
     ]);
-    removeButton.addEventListener('click', () => {
-      rows.splice(rows.indexOf(row), 1);
-      rowElement.remove();
-      recompute();
-    });
+
     rows.push(row);
     rowList.append(rowElement);
   };

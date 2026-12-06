@@ -96,7 +96,7 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
   );
   container.append(
     subHeader({
-      title: 'ใบเสนอราคา / Pro Forma Invoice',
+      title: 'ใบเสนอราคา',
       eyebrow: 'งานขาย',
       backHref: '#/settings',
       // พนักงานบัญชี (ชุด 27) ดูได้อย่างเดียว → ไม่มีปุ่มทำใบใหม่

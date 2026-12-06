@@ -14,7 +14,7 @@
 
 ```html
 <p>ใช้ลิงก์นี้เพื่อตั้งรหัสผ่านใหม่สำหรับ EVO Prime ERP</p>
-<a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=recovery">ตั้งรหัสผ่านใหม่</a>
+<a href="{{ .SiteURL }}/?flow=recovery&amp;token_hash={{ .TokenHash }}&amp;type=recovery">ตั้งรหัสผ่านใหม่</a>
 ```
 
 ## ตรวจหลัง Deploy

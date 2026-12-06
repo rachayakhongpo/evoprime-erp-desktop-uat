@@ -4,6 +4,7 @@
  * เกี่ยวกับใคร: ทุกคน
  */
 import { createSignOutButton } from './no-access-page.js';
+import { ICONS } from '../../shared/ui/icons.js';
 import { element } from '../../shared/ui/dom.js';
 import { authFrame } from './auth-frame.js';
 import { validateNewPassword } from './password-recovery.js';
@@ -35,7 +36,15 @@ export function renderResetPasswordPage(container, _params, context) {
       form,
       firstLogin
         ? createSignOutButton(context)
-        : element('a', { text: 'กลับหน้าหลัก', attributes: { href: '#/' } }),
+        : element(
+            'a',
+            {
+              className: 'auth-link auth-home-link',
+              iconHtml: ICONS.arrowLeft,
+              attributes: { href: '#/' },
+            },
+            ['กลับหน้าหลัก']
+          ),
     ])
   );
 

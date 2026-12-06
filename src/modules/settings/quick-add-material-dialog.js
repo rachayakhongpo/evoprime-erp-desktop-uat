@@ -1,3 +1,4 @@
+import { closeIcon } from '../../shared/ui/icon-actions.js';
 /**
  * ป๊อปอัพ "+ เพิ่มสารใหม่เข้าระบบ" (ใช้ในหน้าแก้สูตร BOM แบบ v1.11)
  * ทำอะไร: กรอกชื่อจริง · ประเภท · หน่วย → create_material() ได้ Code ใหม่ → ส่งสารใหม่กลับให้ใส่ลงแถวทันที
@@ -68,12 +69,21 @@ export function openQuickAddMaterialDialog({
     message.element,
     element('div', { className: 'button-row' }, [cancelButton, saveButton])
   );
-  const dialog = element('dialog', { className: 'dialog' }, [form]);
+  const dialog = element('dialog', { className: 'dialog employee-create-dialog' }, [form]);
   document.body.append(dialog);
   const close = () => {
     dialog.close();
     dialog.remove();
   };
+  dialog.prepend(
+    closeIcon(() => {
+      if (!saveButton.disabled) close();
+    })
+  );
+  dialog.addEventListener('cancel', (event) => {
+    if (saveButton.disabled) event.preventDefault();
+  });
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
   cancelButton.addEventListener('click', close);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

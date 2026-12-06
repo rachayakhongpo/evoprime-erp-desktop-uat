@@ -1,3 +1,4 @@
+import { editIcon } from '../../shared/ui/icon-actions.js';
 /** รายชื่อพนักงานและการกำหนดตำแหน่งโดยผู้พัฒนาระบบ */
 import { renderCreateEmployeeSection } from './create-employee-section.js';
 import { element, emptyState, statusChip } from '../../shared/ui/dom.js';
@@ -66,14 +67,12 @@ export async function renderUsersPage(container, _params, context) {
                 }),
               ]),
               profileChip(profile),
-              element('a', {
-                className: 'button is-compact',
-                text: canCreate ? 'แก้ไข' : 'ดูรายละเอียด',
-                attributes: {
-                  href: `#/settings/users/${profile.id}`,
-                  'aria-label': `${canCreate ? 'แก้ไข' : 'ดูรายละเอียด'} ${profile.full_name}`,
-                },
-              }),
+              canCreate
+                ? editIcon(`#/settings/users/${profile.id}`, `แก้ไข ${profile.full_name}`)
+                : element('a', {
+                    text: 'ดูรายละเอียด',
+                    attributes: { href: `#/settings/users/${profile.id}` },
+                  }),
             ]),
           ])
         )

@@ -13,5 +13,5 @@
 1. ไปที่ Supabase Sandbox → Authentication → Emails → Reset password
 2. ตั้ง Subject เป็น **ตั้งรหัสผ่านใหม่สำหรับ EVO Prime ERP**
 3. วาง HTML จาก `docs/PASSWORD-RECOVERY-EMAIL-TH.html` ในช่อง Message / Body และบันทึก
-4. ตรวจว่า URL Configuration อนุญาต `https://evoprime-erp-desktop-uat.rachayakhongpo.workers.dev/?flow=recovery` แล้วทดสอบจากหน้า ERP เทมเพลตลิงก์นี้ใช้ค่า RedirectTo จากหน้า ERP ซึ่งมี `?flow=recovery` อยู่แล้ว
+4. ตรวจว่า URL Configuration อนุญาต `https://evoprime-erp-desktop-uat.rachayakhongpo.workers.dev/?flow=recovery` แล้วทดสอบจากหน้า ERP เทมเพลตใช้ Site URL ของ Sandbox และกำหนด `?flow=recovery` ในลิงก์
 5. ตรวจชื่อผู้ส่ง โลโก้ และปุ่มตั้งรหัสผ่านใหม่ในอีเมลจริง ไคลเอนต์อีเมลที่ปิดการโหลดภาพจะแสดงข้อความทางเลือก EVO Prime

@@ -37,9 +37,7 @@ export function renderForgotPasswordPage(container, _params, context) {
     );
     setBusy(submit, false);
     if (!result.ok) return message.showError(result.errorMessage);
-    message.showSuccess(
-      `กรุณาตรวจสอบกล่องข้อความของ ${address} หากอีเมลนี้ลงทะเบียนไว้ คุณจะได้รับลิงก์ตั้งรหัสผ่านใหม่ หากยังไม่เห็นอีเมล ให้ตรวจในจดหมายขยะและตรวจว่าใช้อีเมลที่ลงทะเบียนกับบริษัท`
-    );
+    message.showSuccess(`กรุณาตรวจสอบกล่องข้อความของ ${address}`);
   });
   container.append(authFrame('ลืมรหัสผ่าน', [form]));
 }

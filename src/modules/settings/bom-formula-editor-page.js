@@ -196,22 +196,9 @@ export async function renderBomFormulaEditorPage(container, { skuId }, context) 
     });
     const computed = element('div', { className: 'formula-computed' });
     const row = { select, valueInput, computed, percent: percent === '' ? null : Number(percent) };
-    const removeButton = element('button', {
-      className: 'icon-button',
-      text: '✕',
-      attributes: { type: 'button', 'aria-label': 'ลบแถว' },
-    });
-    const rowElement = element('div', { className: 'formula-row' }, [
-      select,
-      valueInput,
-      removeButton,
-      computed,
-    ]);
-    removeButton.addEventListener('click', () => {
-      ingredientRows.splice(ingredientRows.indexOf(row), 1);
-      rowElement.remove();
-      recompute();
-    });
+
+    const rowElement = element('div', { className: 'formula-row' }, [select, valueInput, computed]);
+
     select.addEventListener('change', recompute);
     valueInput.addEventListener('input', () => {
       row.percent = percentFromInput(mode, Number(valueInput.value), numberOf('unit_weight_grams'));
@@ -343,18 +330,14 @@ export async function renderBomFormulaEditorPage(container, { skuId }, context) 
       computed.textContent = `= ${perUnit} ต่อ 1 ${baseUnitName}`;
     };
     [levelSelect, quantityInput].forEach((control) => control.addEventListener('input', update));
-    const removeButton = element('button', {
-      className: 'icon-button',
-      text: '✕',
-      attributes: { type: 'button', 'aria-label': 'ลบแถว' },
-    });
+
     const rowElement = element(
       'div',
       { className: 'formula-row', style: { 'grid-template-columns': 'minmax(0, 1fr) 72px 44px' } },
       [
         select,
         quantityInput,
-        removeButton,
+
         element(
           'div',
           {
@@ -366,10 +349,7 @@ export async function renderBomFormulaEditorPage(container, { skuId }, context) 
       ]
     );
     const row = { select, levelSelect, quantityInput };
-    removeButton.addEventListener('click', () => {
-      packagingRows.splice(packagingRows.indexOf(row), 1);
-      rowElement.remove();
-    });
+
     packagingRows.push(row);
     packagingList.append(rowElement);
     update();

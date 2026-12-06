@@ -12,7 +12,7 @@ const groups = [
     [
       ['ลูกค้า', '/settings/data/customers'],
       ['SKU สินค้า', '/settings/data/skus'],
-      ['ใบเสนอราคา / PI', '/quotations'],
+      ['ใบเสนอราคา', '/quotations'],
       ['PO ลูกค้า', '/customer-pos'],
     ],
   ],

@@ -227,10 +227,6 @@ export async function renderBatchClosePage(container, { id }, context) {
       wipLots,
       packagingMaterialIds,
       formulaMaterialIds,
-      onRemove: () => {
-        wasteRows.splice(wasteRows.indexOf(row), 1);
-        row.element.remove();
-      },
     });
     wasteRows.push(row);
     wasteList.append(row.element);
@@ -456,7 +452,7 @@ export function usageRow(row, tolerance) {
 }
 
 /** แถวของเสีย 1 รายการ: ชนิด · จำนวน · สาเหตุ · Lot ใน WIP · รูป */
-function createWasteRow(initial, { wipLots, packagingMaterialIds, formulaMaterialIds, onRemove }) {
+function createWasteRow(initial, { wipLots, packagingMaterialIds, formulaMaterialIds }) {
   let wasteType = initial.wasteType ?? 'powder';
   let cause = '';
   const typeButtons = WASTE_TYPES.map((type) =>
@@ -487,11 +483,6 @@ function createWasteRow(initial, { wipLots, packagingMaterialIds, formulaMateria
     attributes: { type: 'text', placeholder: 'หมายเหตุ (ถ้ามี)', 'aria-label': 'หมายเหตุของเสีย' },
   });
   const photos = createPhotoInput({ label: 'รูปของเสีย', multiple: true });
-  const removeButton = element('button', {
-    className: 'icon-button',
-    text: '✕',
-    attributes: { type: 'button', 'aria-label': 'ลบรายการของเสีย' },
-  });
 
   const refresh = () => {
     const type = wasteTypeOf(wasteType);
@@ -558,14 +549,13 @@ function createWasteRow(initial, { wipLots, packagingMaterialIds, formulaMateria
       .forEach((chip) => chip.setAttribute('aria-pressed', 'false'));
   });
   lotSelect.addEventListener('change', refresh);
-  removeButton.addEventListener('click', onRemove);
+
   refresh();
 
   return {
     element: element('div', { className: 'card', style: { gap: '8px' } }, [
       element('div', { className: 'card-row' }, [
         element('div', { className: 'chip-scroll' }, typeButtons),
-        removeButton,
       ]),
       element('label', { className: 'field' }, [lotLabel, lotSelect]),
       element('label', { className: 'field' }, [quantityLabel, quantityInput]),

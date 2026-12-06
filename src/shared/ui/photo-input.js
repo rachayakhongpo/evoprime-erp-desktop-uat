@@ -31,17 +31,6 @@ export function createPhotoInput({ label = 'รูปถ่าย', required = f
         const url = URL.createObjectURL(file);
         return element('div', { className: 'photo-preview' }, [
           element('img', { attributes: { src: url, alt: `รูปที่ ${index + 1}` } }),
-          element('button', {
-            className: 'photo-remove',
-            text: '✕',
-            attributes: { type: 'button', 'aria-label': `ลบรูปที่ ${index + 1}` },
-            on: {
-              click: () => {
-                files = files.filter((_, fileIndex) => fileIndex !== index);
-                render();
-              },
-            },
-          }),
         ]);
       })
     );

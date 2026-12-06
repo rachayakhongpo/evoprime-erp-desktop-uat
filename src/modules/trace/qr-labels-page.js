@@ -142,22 +142,12 @@ export async function renderQrLabelsPage(container, { lotIds }, context) {
               item.copies = Math.min(200, Math.max(1, Number(copies.value) || 1));
               renderSheets();
             });
-            const remove = element('button', {
-              className: 'button is-compact',
-              text: 'ลบ',
-              attributes: { type: 'button' },
-            });
-            remove.addEventListener('click', () => {
-              items = items.filter((row) => row !== item);
-              render();
-            });
             return element('div', { className: 'card-row', style: { gap: '8px' } }, [
               element('div', { className: 'list-item-main' }, [
                 element('strong', { text: item.code }),
                 element('span', { className: 'muted', text: item.line1 }),
               ]),
               copies,
-              remove,
             ]);
           })
         : [

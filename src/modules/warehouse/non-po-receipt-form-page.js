@@ -111,11 +111,7 @@ export async function renderNonPoReceiptFormPage(container, _params, context) {
       },
     });
     const photos = createPhotoInput({ label: 'รูปถุง/ป้าย', required: true });
-    const removeButton = element('button', {
-      className: 'button is-link',
-      text: 'ลบรายการ',
-      attributes: { type: 'button' },
-    });
+
     const row = { material, containers, quantity, supplierLot, expiry, cost, photos };
     const card = element('div', { className: 'card' }, [
       field('สาร', material),
@@ -129,13 +125,8 @@ export async function renderNonPoReceiptFormPage(container, _params, context) {
       ]),
       showCost ? field('ต้นทุนต่อหน่วย (บาท/หน่วยสต็อก · ไม่บังคับ)', cost) : null,
       photos.element,
-      removeButton,
     ]);
-    removeButton.addEventListener('click', () => {
-      if (rows.length === 1) return;
-      rows.splice(rows.indexOf(row), 1);
-      card.remove();
-    });
+
     rows.push(row);
     list.append(card);
   };

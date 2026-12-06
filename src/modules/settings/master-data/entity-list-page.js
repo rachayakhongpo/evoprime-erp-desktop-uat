@@ -26,6 +26,7 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
   const { profile } = context.sessionStore.getState();
   const writable = canWrite(profile.positionCode, entity.permissionResource);
 
+  const space = entity.key === 'suppliers' ? ' ' : '';
   const addButton = writable
     ? element(
         'a',
@@ -34,11 +35,10 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
           iconHtml: ICONS.plus,
           attributes: { href: `#/settings/data/${entity.key}/new` },
         },
-        [`เพิ่ม${entity.titleSingular}`]
+        [`เพิ่ม${space}${entity.titleSingular}`]
       )
     : null;
   const searchInput = element('input', {
-    className: 'search-input',
     attributes: {
       type: 'search',
       placeholder: entity.searchPlaceholder ?? 'ค้นหา',
@@ -78,7 +78,9 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     countText.textContent = `${visibleRows.length} รายการ`;
     if (visibleRows.length === 0) {
       replaceChildren(listElement, [
-        emptyState(rows.length === 0 ? `ยังไม่มี${entity.titlePlural}` : 'ไม่พบรายการที่ค้นหา'),
+        emptyState(
+          rows.length === 0 ? `ยังไม่มี${space}${entity.titlePlural}` : 'ไม่พบรายการที่ค้นหา'
+        ),
       ]);
       return;
     }
@@ -88,7 +90,13 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
         const item = entity.listItem(row);
         return element(
           'a',
-          { className: 'records-row', attributes: { href: entity.itemHref(row) } },
+          {
+            className: 'records-row',
+            attributes: {
+              href: entity.itemHref(row),
+              'aria-label': writable && entity.key !== 'skus' ? `แก้ไข ${item.title}` : undefined,
+            },
+          },
           [
             element('div', { className: 'card-row' }, [
               element('div', { className: 'list-item-main' }, [
@@ -100,8 +108,8 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
               ...(item.chips ?? []).map((chip) => statusChip(chip.text, chip.tone)),
               element('span', {
                 className: 'records-open',
-                text: 'เปิด',
-                iconHtml: ICONS.chevronRight,
+                text: writable && entity.key !== 'skus' ? undefined : 'เปิด',
+                iconHtml: writable && entity.key !== 'skus' ? ICONS.pencil : ICONS.chevronRight,
               }),
             ]),
           ]

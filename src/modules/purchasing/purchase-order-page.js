@@ -1,3 +1,4 @@
+import { editIcon } from '../../shared/ui/icon-actions.js';
 /**
  * หน้าใบสั่งซื้อ / อนุมัติใบสั่งซื้อ — ตาม mockup 04-approval
  * route: #/purchasing/orders/:id
@@ -280,14 +281,7 @@ export async function renderPurchaseOrderPage(container, { id }, context) {
       });
       reload();
     });
-    actionBar.push(
-      element('a', {
-        className: 'button',
-        text: 'แก้ไข',
-        attributes: { href: `#/purchasing/orders/${id}/edit` },
-      }),
-      submitButton
-    );
+    actionBar.push(editIcon(`#/purchasing/orders/${id}/edit`, `แก้ไขใบสั่งซื้อ`), submitButton);
   }
 
   container.append(

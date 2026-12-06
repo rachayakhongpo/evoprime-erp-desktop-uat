@@ -1,3 +1,4 @@
+import { closeIcon } from '../../shared/ui/icon-actions.js';
 import { element } from '../../shared/ui/dom.js';
 import {
   createFormField,
@@ -17,14 +18,10 @@ export async function renderCreateEmployeeSection(context, onCreated) {
     },
     [element('h2', { text: 'สร้างบัญชีพนักงาน', attributes: { id: 'employee-create-title' } })]
   );
-  const close = element('button', {
-    className: 'button',
-    text: 'ปิด',
-    attributes: { type: 'button' },
-    on: { click: () => dialog.close() },
-  });
+  const close = closeIcon(() => dialog.close());
+  dialog.prepend(close);
   if (!result.ok) {
-    dialog.append(element('p', { text: result.errorMessage }), close);
+    dialog.append(element('p', { text: result.errorMessage }));
     return dialog;
   }
   const fields = [
@@ -55,7 +52,7 @@ export async function renderCreateEmployeeSection(context, onCreated) {
   const form = element('form', { className: 'form' }, [
     ...inputs,
     message.element,
-    element('div', { className: 'page-header-actions' }, [close, save]),
+    element('div', { className: 'page-header-actions' }, [save]),
   ]);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

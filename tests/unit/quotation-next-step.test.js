@@ -20,7 +20,9 @@ it('points to price entry before suggesting that a draft be sent', async () => {
   };
 
   await renderQuotationDetailPage(container, { id: 'quote' }, { sessionStore, dataService });
-  expect(container.querySelector('.workflow-next a.is-primary').textContent).toBe('ใส่ราคา');
+  expect(
+    container.querySelector('.workflow-next a.quiet-icon-action').getAttribute('aria-label')
+  ).toBe('ใส่ราคา');
   expect(container.querySelector('.workflow-next').textContent).not.toContain('ส่งใบเสนอราคา');
 });
 

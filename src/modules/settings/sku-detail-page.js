@@ -1,3 +1,4 @@
+import { editIcon } from '../../shared/ui/icon-actions.js';
 /**
  * หน้ารายละเอียด SKU: ข้อมูลสินค้า · หน่วยบรรจุ · BOM (เวอร์ชัน) · ราคาขาย (ผู้บริหาร)
  * route: #/settings/skus/:id
@@ -16,7 +17,6 @@ import {
   setBusy,
   validateFieldValues,
 } from '../../shared/ui/form-helpers.js';
-import { deleteMasterRecordButton } from './master-data/delete-master-record.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { formatNumber, formatThaiShortDate } from '../../shared/utils/thai-format.js';
 import { BOM_STATUS_CHIPS } from './bom-page.js';
@@ -51,14 +51,6 @@ export async function renderSkuDetailPage(container, { id }, context) {
   const boms = bomResult.data ?? [];
   const activeBom = boms.find((bom) => bom.status === 'active');
 
-  const deleteMessage = createMessage();
-  const deleteButton = deleteMasterRecordButton({
-    context,
-    entityKey: 'skus',
-    id,
-    name: sku.name,
-    onError: deleteMessage.showError,
-  });
   const infoSection = element('section', { className: 'card' }, [
     element('div', { className: 'card-row' }, [
       element('div', {
@@ -70,15 +62,7 @@ export async function renderSkuDetailPage(container, { id }, context) {
         : statusChip('ยังไม่มี BOM ใช้งาน', 'red'),
     ]),
     sku.description ? element('div', { className: 'card-subtitle', text: sku.description }) : null,
-    canWrite(position, 'skus')
-      ? element('a', {
-          className: 'button is-compact',
-          text: 'แก้ข้อมูลสินค้า',
-          attributes: { href: `#/settings/data/skus/${id}` },
-        })
-      : null,
-    deleteButton,
-    deleteButton ? deleteMessage.element : null,
+    canWrite(position, 'skus') ? editIcon(`#/settings/data/skus/${id}`, `แก้ข้อมูลสินค้า`) : null,
   ]);
 
   const bomSection = element('section', { className: 'card' }, [

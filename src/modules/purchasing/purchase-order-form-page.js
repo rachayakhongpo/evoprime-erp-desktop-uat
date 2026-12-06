@@ -182,18 +182,14 @@ export async function renderPurchaseOrderFormPage(container, { id, requestId }, 
       recompute();
     });
     [quantityInput, priceInput].forEach((input) => input.addEventListener('input', recompute));
-    const removeButton = element('button', {
-      className: 'icon-button',
-      text: '✕',
-      attributes: { type: 'button', 'aria-label': 'ลบแถว' },
-    });
+
     const row = { select, quantityInput, priceInput, requestItemId: item.requestItemId ?? null };
     const rowElement = element(
       'div',
       { className: 'formula-row', style: { 'grid-template-columns': 'minmax(0, 1fr) 44px' } },
       [
         select,
-        removeButton,
+
         element('div', { className: 'field-grid', style: { 'grid-column': '1 / -1' } }, [
           quantityInput,
           priceInput,
@@ -201,11 +197,7 @@ export async function renderPurchaseOrderFormPage(container, { id, requestId }, 
         hint,
       ]
     );
-    removeButton.addEventListener('click', () => {
-      rows.splice(rows.indexOf(row), 1);
-      rowElement.remove();
-      recompute();
-    });
+
     rows.push(row);
     rowList.append(rowElement);
     updateHint();

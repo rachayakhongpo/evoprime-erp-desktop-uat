@@ -115,26 +115,10 @@ export async function renderRequisitionPage(container, { id }, context) {
             element('span', {
               text: `${pick.lot_number} · ${quantityText(pick.quantity, line.stock_unit)}${pick.lot_change_reason ? ` · เปลี่ยน Lot: ${pick.lot_change_reason}` : ''}`,
             }),
-            canIssue && !pick.delivery_id
-              ? element('button', {
-                  className: 'button is-link',
-                  text: 'ลบ',
-                  attributes: { type: 'button' },
-                  on: {
-                    click: async () => {
-                      if (!window.confirm(`ลบการจ่าย ${pick.lot_number}?`)) return;
-                      const result = await dataService.rpc('remove_requisition_pick', {
-                        target_pick_id: pick.id,
-                      });
-                      if (result.ok) reload();
-                      else window.alert(result.errorMessage);
-                    },
-                  },
-                })
-              : element('span', {
-                  className: 'muted',
-                  text: pick.delivery_id ? `ส่งมอบรอบ ${pick.round_number}` : 'จ่ายแล้ว รอส่งมอบ',
-                }),
+            element('span', {
+              className: 'muted',
+              text: pick.delivery_id ? `ส่งมอบรอบ ${pick.round_number}` : 'จ่ายแล้ว รอส่งมอบ',
+            }),
           ])
         ),
       ]

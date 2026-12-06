@@ -19,7 +19,7 @@ export function normalizeTag(value) {
 /**
  * @param {{ dataService: object, entityType: string, entityId: string, profile: { id: string, positionCode: string } }} options
  */
-export function createTagEditor({ dataService, entityType, entityId, profile }) {
+export function createTagEditor({ dataService, entityType, entityId }) {
   const chips = element('div', { className: 'chip-choices' });
   const status = element('div', { className: 'muted', style: { 'font-size': '13px' } });
   const input = element('input', {
@@ -37,25 +37,7 @@ export function createTagEditor({ dataService, entityType, entityId, profile }) 
   });
   const render = (tags) => {
     chips.replaceChildren(
-      ...tags.map((row) => {
-        const removable = row.created_by === profile.id || profile.positionCode === 'executive';
-        const link = element('span', {
-          className: 'chip-choice',
-          text: `#${row.tag}`,
-        });
-        if (!removable) return link;
-        const remove = element('button', {
-          className: 'chip-choice',
-          text: '✕',
-          attributes: { type: 'button', 'aria-label': `ลบแท็ก ${row.tag}` },
-        });
-        remove.addEventListener('click', async () => {
-          const result = await dataService.remove('document_tags', row.id);
-          if (!result.ok) return (status.textContent = result.errorMessage);
-          load();
-        });
-        return element('span', { style: { display: 'inline-flex', gap: '2px' } }, [link, remove]);
-      })
+      ...tags.map((row) => element('span', { className: 'chip-choice', text: `#${row.tag}` }))
     );
   };
   const load = async () => {

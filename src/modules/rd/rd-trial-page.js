@@ -1,3 +1,4 @@
+import { editIcon } from '../../shared/ui/icon-actions.js';
 /**
  * รอบทดลอง R&D — ดูสูตร/ผลชิม/รูป · เบิกสารทดลอง · พิมพ์ใบสูตร A4 · R&D/ผู้บริหาร
  * route: #/rd/:id/trials/:trialId · #/rd/:id/trials/:trialId/print
@@ -201,13 +202,7 @@ export async function renderRdTrialPage(container, { id, trialId }, context) {
         ])
       : null;
   const links = [
-    open
-      ? element('a', {
-          className: 'button',
-          text: 'แก้รอบนี้',
-          attributes: { href: `#/rd/${id}/trials/${trialId}/edit` },
-        })
-      : null,
+    open ? editIcon(`#/rd/${id}/trials/${trialId}/edit`, `แก้ไขรอบทดลอง`) : null,
     open
       ? element('a', {
           className: 'button',

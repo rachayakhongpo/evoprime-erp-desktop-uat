@@ -249,11 +249,7 @@ export async function renderQuotationFormPage(container, { id }, context) {
       'aria-label': 'กำหนดส่งรายการนี้',
     });
     row.deliveryInput = deliveryInput;
-    const removeButton = element('button', {
-      className: 'icon-button',
-      text: '✕',
-      attributes: { type: 'button', 'aria-label': 'ลบรายการ' },
-    });
+
     const rowElement = element('div', { className: 'card sales-line' }, [
       field('SKU', skuSelect),
       element('div', { className: 'quotation-row-grid' }, [
@@ -265,13 +261,8 @@ export async function renderQuotationFormPage(container, { id }, context) {
       field('รายละเอียดที่เสนอ', lineNotes, 'เช่น ขนาดบรรจุ สเปก หรือขอบเขตงานของรายการนี้'),
       info,
       warning,
-      removeButton,
     ]);
-    removeButton.addEventListener('click', () => {
-      rows.splice(rows.indexOf(row), 1);
-      rowElement.remove();
-      recompute();
-    });
+
     rows.push(row);
     rowList.append(rowElement);
     recompute();
@@ -335,7 +326,7 @@ export async function renderQuotationFormPage(container, { id }, context) {
   container.append(
     subHeader({
       title: id ? `แก้ ${existing.document_number}` : 'ใบเสนอราคาใหม่',
-      eyebrow: 'ใบเสนอราคา / PI',
+      eyebrow: 'ใบเสนอราคา',
       backHref: id ? `#/quotations/${id}` : '#/quotations',
     }),
     pageBody([

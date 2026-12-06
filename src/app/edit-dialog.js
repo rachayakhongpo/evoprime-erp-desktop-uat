@@ -1,3 +1,4 @@
+import { closeIcon } from '../shared/ui/icon-actions.js';
 import { element } from '../shared/ui/dom.js';
 
 const dialogRoutes = new Set([
@@ -11,7 +12,7 @@ const dialogRoutes = new Set([
 ]);
 
 export function isEditDialogRoute(route) {
-  return dialogRoutes.has(route.pattern);
+  return dialogRoutes.has(route.pattern) || /\/new(?:\/:[^/]+)?$/.test(route.pattern);
 }
 
 export function openEditDialog(container, link, { route, params }, context, refresh) {
@@ -23,19 +24,12 @@ export function openEditDialog(container, link, { route, params }, context, refr
     'dialog',
     {
       className: 'record-edit-dialog',
-      attributes: { 'aria-label': 'แก้ไขข้อมูล' },
+      attributes: { 'aria-label': dialogRoutes.has(route.pattern) ? 'แก้ไขข้อมูล' : 'เพิ่มข้อมูล' },
     },
     [
       element('div', { className: 'record-edit-controls' }, [
-        element('button', {
-          className: 'button is-compact',
-          text: 'ปิด',
-          attributes: { type: 'button', autofocus: true },
-          on: {
-            click: () => {
-              if (!busy()) dialog.close();
-            },
-          },
+        closeIcon(() => {
+          if (!busy()) dialog.close();
         }),
       ]),
       editor,
@@ -69,7 +63,13 @@ export function openEditDialog(container, link, { route, params }, context, refr
     return refresh();
   };
   Promise.resolve()
-    .then(() => route.render(editor, params, { ...context, onEditSaved }))
+    .then(() =>
+      route.render(
+        editor,
+        params,
+        dialogRoutes.has(route.pattern) ? { ...context, onEditSaved } : context
+      )
+    )
     .catch((error) => {
       console.error(error);
       editor.replaceChildren(

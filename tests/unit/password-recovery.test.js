@@ -45,3 +45,21 @@ describe('ลืมรหัสผ่าน', () => {
     expect(isRecoveryReturn('?flow=invite&token_hash=abc')).toBe(true);
   });
 });
+
+it('builds a recovery link with query parameters from the Thai email template', async () => {
+  const { readFileSync } = await import('node:fs');
+  const template = readFileSync(
+    new URL('../../docs/PASSWORD-RECOVERY-EMAIL-TH.html', import.meta.url),
+    'utf8'
+  );
+  const href = template
+    .match(/href="([^"]*TokenHash[^"]*)"/)[1]
+    .replace('{{ .SiteURL }}', 'https://erp.example.test')
+    .replace('{{ .TokenHash }}', 'test-token')
+    .replaceAll('&amp;', '&');
+  const link = new URL(href);
+  expect(link.host).toBe('erp.example.test');
+  expect(link.searchParams.get('flow')).toBe('recovery');
+  expect(link.searchParams.get('token_hash')).toBe('test-token');
+  expect(link.searchParams.get('type')).toBe('recovery');
+});

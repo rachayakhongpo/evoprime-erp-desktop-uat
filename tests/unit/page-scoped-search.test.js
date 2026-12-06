@@ -49,7 +49,7 @@ it('searches employees by name and nickname without searching phone numbers or c
   const input = container.querySelector('input[type="search"]');
   expect(input.hidden).toBe(true);
   expect(input.parentElement.previousElementSibling.textContent).toContain('สร้างบัญชีพนักงาน');
-  expect(container.querySelector('.list a').textContent).toBe('แก้ไข');
+  expect(container.querySelector('.list a').getAttribute('aria-label')).toBe('แก้ไข สมใจ ใจดี');
   input.nextElementSibling.click();
   input.value = 'ใจดี น้ำ';
   input.dispatchEvent(new Event('input'));

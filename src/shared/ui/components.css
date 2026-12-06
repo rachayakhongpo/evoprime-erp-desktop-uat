@@ -1354,3 +1354,51 @@ details[open] > summary {
 .page-header-actions {
   margin-inline-start: auto;
 }
+
+.quiet-icon-action {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--color-navy);
+  cursor: pointer;
+}
+.quiet-icon-action:hover,
+.quiet-icon-action:focus-visible {
+  background: #eeebfa;
+  color: #54469e;
+}
+.employee-create-dialog,
+.record-edit-dialog {
+  border: 1px solid #ded9f0;
+  border-radius: 1.15rem;
+  box-shadow: 0 24px 80px #21184144;
+}
+.employee-create-dialog {
+  position: fixed;
+  padding: 1.5rem;
+}
+.employee-create-dialog > .dialog-close-icon {
+  position: absolute;
+  inset: 0.65rem 0.65rem auto auto;
+}
+.employee-create-dialog h2 {
+  padding-inline-end: 2.5rem;
+}
+.record-edit-controls {
+  border-bottom: 1px solid #efedf6;
+}
+
+.auth-home-link {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: fit-content;
+  margin-block-start: 0.75rem;
+  margin-inline-start: auto;
+}

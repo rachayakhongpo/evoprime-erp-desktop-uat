@@ -67,7 +67,9 @@ export function startRouter({
   const isWorkRoute = (hash) => {
     if (!hash?.startsWith('#/')) return false;
     const route = matchRoute(hashToPath(hash), routes)?.route;
-    return Boolean(route && (!route.access || route.access === 'staff') && !beforeRender(route));
+    return Boolean(
+      route && (!route.access || route.access === 'staff') && !beforeRender(route, hashToPath(hash))
+    );
   };
 
   const renderCurrentRoute = async (event) => {
@@ -78,7 +80,7 @@ export function startRouter({
     const match = matchRoute(currentPath, routes);
     const route = match ? match.route : notFoundRoute;
 
-    const redirectPath = beforeRender(route) ?? route.redirectTo;
+    const redirectPath = beforeRender(route, currentPath) ?? route.redirectTo;
     if (redirectPath && redirectPath !== currentPath) {
       // A guard redirect replaces the rejected route instead of adding another back step.
       window.history.replaceState(
@@ -125,12 +127,13 @@ export function startRouter({
     const href = link.getAttribute('href');
     const target = href.startsWith('#/') && matchRoute(hashToPath(href), routes);
     if (
-      !link.closest('dialog') &&
+      (!link.closest('dialog') || target?.route.pattern === '/settings/change-password') &&
       target &&
       isEditDialogRoute(target.route) &&
-      !beforeRender(target.route)
+      !beforeRender(target.route, hashToPath(href))
     ) {
       event.preventDefault();
+      link.closest('dialog')?.close();
       openEditDialog(contentElement, link, target, context, async () => {
         const hash = window.location.hash;
         const input = contentElement.querySelector('.sub-header input[type="search"]');

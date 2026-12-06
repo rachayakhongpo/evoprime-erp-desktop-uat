@@ -3,6 +3,7 @@ import { element } from '../shared/ui/dom.js';
 
 const dialogRoutes = new Set([
   '/settings/account',
+  '/settings/change-password',
   '/settings/users/:id',
   '/settings/data/:entity/:id',
   '/quotations/:id/edit',

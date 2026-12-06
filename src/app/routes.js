@@ -139,6 +139,11 @@ export const ROUTES = [
   { pattern: '/dashboard/:department/:range', render: renderDashboardPage },
   { pattern: '/dashboard/:department/:range/:start/:end', render: renderDashboardPage },
   { pattern: '/settings', redirectTo: '/' },
+  {
+    pattern: '/settings/change-password',
+    render: (container, params, context) =>
+      renderResetPasswordPage(container, params, context, { inAccount: true }),
+  },
   { pattern: '/settings/account', render: renderAccountPage },
   {
     pattern: '/settings/permissions',

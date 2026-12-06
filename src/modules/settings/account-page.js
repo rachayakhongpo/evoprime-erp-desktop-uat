@@ -29,6 +29,45 @@ export function renderAccountPage(container, _params, context) {
     await context.sessionStore.reloadProfile();
   });
 
+  const image = element('input', {
+    attributes: { type: 'file', accept: 'image/png,image/webp', required: true },
+  });
+  const signatureStatus = createMessage();
+  const signatureSave = element('button', {
+    className: 'button is-primary',
+    text: 'บันทึกลายเซ็น',
+    attributes: { type: 'submit' },
+  });
+  const signatureForm = element('form', { className: 'form' }, [
+    element('label', { className: 'field' }, ['ไฟล์ลายเซ็น PNG หรือ WebP (ไม่เกิน 2 MB)', image]),
+    signatureStatus.element,
+    signatureSave,
+  ]);
+  signatureForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const file = image.files?.[0];
+    if (!file || !['image/png', 'image/webp'].includes(file.type) || file.size > 2097152)
+      return signatureStatus.showError('เลือกไฟล์ PNG หรือ WebP ขนาดไม่เกิน 2 MB');
+    const extension = file.type === 'image/png' ? 'png' : 'webp';
+    const path = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
+    setBusy(signatureSave, true);
+    try {
+      const uploaded = await context.dataService.uploadFile(
+        'quote-signatures',
+        path,
+        file,
+        file.type
+      );
+      if (!uploaded.ok) return signatureStatus.showError(uploaded.errorMessage);
+      const saved = await context.dataService.rpc('save_my_quote_signature', { path });
+      if (!saved.ok) return signatureStatus.showError(saved.errorMessage);
+      signatureForm.reset();
+      signatureStatus.showSuccess('บันทึกลายเซ็นแล้ว');
+    } finally {
+      setBusy(signatureSave, false);
+    }
+  });
+
   container.append(
     subHeader({ title: 'บัญชีของฉัน', backHref: '#/', search: false }),
     pageBody([
@@ -38,11 +77,15 @@ export function renderAccountPage(container, _params, context) {
         }),
         form,
       ]),
+      element('section', { className: 'card' }, [
+        element('h2', { text: 'ลายเซ็นผู้เสนอราคา' }),
+        signatureForm,
+      ]),
       element('section', { className: 'card account-actions' }, [
         element('a', {
           className: 'button',
           text: 'เปลี่ยนรหัสผ่าน',
-          attributes: { href: '#/reset-password' },
+          attributes: { href: '#/settings/change-password' },
         }),
         createSignOutButton(context),
       ]),

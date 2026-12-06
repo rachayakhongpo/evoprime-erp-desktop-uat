@@ -1,3 +1,4 @@
+import { createField } from '../../shared/ui/form-helpers.js';
 import { salesDocumentTitle } from './quotation-helpers.js';
 /**
  * ใบเสนอราคา — รายละเอียด + ปุ่มตามสถานะ + พิมพ์ A4 · ผู้บริหาร/การเงิน (+ วางแผน: ร่างเท่านั้น)
@@ -10,11 +11,7 @@ import { salesDocumentTitle } from './quotation-helpers.js';
  *    รายการที่ยังไม่มีราคา แสดง "รอใส่ราคา" · ส่งลูกค้าได้เมื่อมีราคาครบ (ฐานข้อมูลตรวจ)
  */
 import { canSeeQuotationPrices } from './quotation-helpers.js';
-import {
-  documentHeader,
-  loadCompanyProfile,
-  signatureRow,
-} from '../../shared/ui/document-header.js';
+import { documentHeader, loadCompanyProfile } from '../../shared/ui/document-header.js';
 import { element, emptyState, statusChip } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
@@ -234,14 +231,56 @@ export async function renderQuotationDetailPage(container, { id }, context) {
       : null,
     actions.decidePrice
       ? actionButton('ไม่อนุมัติ', false, (button) => {
-          const note = window.prompt('เหตุผลที่ไม่อนุมัติ');
-          if (note)
-            run(button, 'decide_quotation_price', {
+          const field = createField({ label: 'เหตุผลที่ไม่อนุมัติ' });
+          const reason = element('textarea', {
+            attributes: { required: true, 'aria-label': 'เหตุผลที่ไม่อนุมัติ' },
+          });
+          field.input.replaceWith(reason);
+          const cancel = element('button', {
+            className: 'button',
+            text: 'ยกเลิก',
+            attributes: { type: 'button' },
+            on: { click: () => dialog.close() },
+          });
+          const save = element('button', {
+            className: 'button is-primary',
+            text: 'ยืนยันไม่อนุมัติ',
+            attributes: { type: 'submit' },
+          });
+          const form = element('form', { className: 'form' }, [
+            field.wrapper,
+            element('div', { className: 'dashboard-task-alert-actions' }, [cancel, save]),
+          ]);
+          const dialog = element(
+            'dialog',
+            {
+              className: 'card dashboard-task-alert',
+              attributes: { 'aria-label': 'ระบุเหตุผลที่ไม่อนุมัติ' },
+            },
+            [element('h2', { text: 'ระบุเหตุผลที่ไม่อนุมัติ' }), form]
+          );
+          dialog.addEventListener(
+            'close',
+            () => {
+              dialog.remove();
+              button.focus();
+            },
+            { once: true }
+          );
+          form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const note = reason.value.trim();
+            if (!note) return reason.focus();
+            dialog.close();
+            void run(button, 'decide_quotation_price', {
               target_quotation_id: id,
               approve: false,
               note,
               device: deviceText(),
             });
+          });
+          container.append(dialog);
+          dialog.showModal();
         })
       : null,
     actions.confirm
@@ -404,6 +443,18 @@ export async function renderQuotationPrintPage(container, { id }, context, appro
     );
     return;
   }
+  let signatureUrl;
+  if (quotation.created_by) {
+    const signature = await dataService.list('employee_quote_signatures', {
+      filters: [['employee_id', 'eq', quotation.created_by]],
+      limit: 1,
+    });
+    const path = signature.data?.[0]?.object_path;
+    if (path) {
+      const urls = await dataService.signedUrls('quote-signatures', [path], 300);
+      signatureUrl = urls.data?.[0]?.signedUrl;
+    }
+  }
   const meta = (label, value) =>
     element('div', {}, [
       element('span', { className: 'muted', text: `${label}: ` }),
@@ -441,9 +492,12 @@ export async function renderQuotationPrintPage(container, { id }, context, appro
             meta('ที่อยู่', quotation.customer_address),
             meta(
               'เลขผู้เสียภาษี',
-              [quotation.customer_tax_id, quotation.customer_branch_name]
+              [
+                quotation.customer_tax_id,
+                quotation.customer_branch_name ? `(${quotation.customer_branch_name})` : null,
+              ]
                 .filter(Boolean)
-                .join(' · ') || null
+                .join(' ') || null
             ),
             meta(
               'ผู้ติดต่อ',
@@ -476,7 +530,10 @@ export async function renderQuotationPrintPage(container, { id }, context, appro
           className: 'muted',
           text: 'ราคาต่อซองก่อน VAT · เอกสารนี้ไม่ใช่ใบกำกับภาษี',
         }),
-        signatureRow(['ผู้เสนอราคา / วันที่', 'ลูกค้ายืนยันสั่งซื้อ / วันที่']),
+        element('div', { className: 'a4-sign' }, [
+          signatureBlock('ผู้เสนอราคา', signatureUrl),
+          signatureBlock('ลูกค้ายืนยันสั่งซื้อ'),
+        ]),
         element('div', {
           className: 'muted',
           style: { 'font-size': '11px' },
@@ -492,5 +549,18 @@ function commercialTerms(terms) {
   return element('section', { className: 'commercial-terms' }, [
     element('strong', { text: 'เงื่อนไขการชำระเงิน' }),
     element('div', { className: 'commercial-multiline', text: terms }),
+  ]);
+}
+
+function signatureBlock(label, imageUrl) {
+  return element('div', { className: 'a4-sign-box' }, [
+    element('div', { className: 'a4-sign-image' }, [
+      imageUrl
+        ? element('img', { attributes: { src: imageUrl, alt: 'ลายเซ็นผู้เสนอราคา' } })
+        : null,
+    ]),
+    element('div', { className: 'a4-sign-line' }),
+    element('span', { text: label }),
+    element('span', { className: 'signature-date', text: 'วันที่ ____________________' }),
   ]);
 }

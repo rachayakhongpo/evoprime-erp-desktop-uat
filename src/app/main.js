@@ -1,3 +1,4 @@
+import { menuRouteOperation, roleMenuAllows } from './menu-groups.js';
 import { startAppAlerts } from '../modules/dashboard/dashboard-alerts.js';
 /**
  * จุดเริ่มต้นของเว็บแอป
@@ -71,7 +72,15 @@ async function startApp() {
     notFoundRoute: NOT_FOUND_ROUTE,
     contentElement,
     context,
-    beforeRender: (route) => decideRedirect(route, context.sessionStore.getState()),
+    beforeRender: (route, path) => {
+      const state = context.sessionStore.getState();
+      return (
+        decideRedirect(route, state) ??
+        (roleMenuAllows(state.profile, path, menuRouteOperation(path, route.pattern ?? ''))
+          ? null
+          : '/no-access')
+      );
+    },
     // เมนูล่างแสดงเฉพาะหน้างานของพนักงาน (ไม่แสดงในหน้า login / ยังไม่มีสิทธิ์)
     afterRender: (route, path) => {
       const { profile } = context.sessionStore.getState();

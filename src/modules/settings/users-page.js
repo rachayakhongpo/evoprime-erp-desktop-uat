@@ -69,10 +69,7 @@ export async function renderUsersPage(container, _params, context) {
               profileChip(profile),
               canCreate
                 ? editIcon(`#/settings/users/${profile.id}`, `แก้ไข ${profile.full_name}`)
-                : element('a', {
-                    text: 'ดูรายละเอียด',
-                    attributes: { href: `#/settings/users/${profile.id}` },
-                  }),
+                : null,
             ]),
           ])
         )

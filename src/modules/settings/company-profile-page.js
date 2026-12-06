@@ -1,3 +1,4 @@
+import { makeBlackLogoBackgroundTransparent } from '../../shared/ui/logo-transparency.js';
 import { ATTACHMENT_BUCKET, uploadPhotos } from '../../shared/api/attachments.js';
 import { canWrite } from '../../shared/constants/write-permissions.js';
 import { documentHeader } from '../../shared/ui/document-header.js';
@@ -63,6 +64,11 @@ export async function renderCompanyProfilePage(container, _params, context) {
     attributes: { type: 'checkbox', disabled: !writable },
   });
   showLogo.checked = Boolean(logoPath);
+  const removeBlack = element('input', { attributes: { type: 'checkbox' } });
+  const cleanupOption = element('label', { className: 'field-check' }, [
+    removeBlack,
+    'ทำพื้นสีดำที่ติดขอบภาพให้โปร่งใส',
+  ]);
   const logoSetting = element('label', { className: 'card-row' }, ['แสดงโลโก้บนเอกสาร', showLogo]);
   logoSetting.hidden = !logoPath;
   const preview = element('div', { className: 'company-profile-preview' });
@@ -87,7 +93,7 @@ export async function renderCompanyProfilePage(container, _params, context) {
   form.addEventListener('input', renderPreview);
   showLogo.addEventListener('change', renderPreview);
   if (writable) {
-    form.append(logo.element, logoSetting, message.element, save);
+    form.append(logo.element, cleanupOption, logoSetting, message.element, save);
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       message.clear();
@@ -97,9 +103,22 @@ export async function renderCompanyProfilePage(container, _params, context) {
       // Existing databases require a non-null name. An empty string displays as blank on documents.
       values.name ??= '';
       values.logo_path = showLogo.checked ? logoPath : null;
-      const files = logo.getFiles();
+      let files = logo.getFiles();
       setBusy(save, true);
       try {
+        if (removeBlack.checked) {
+          try {
+            let source = files[0];
+            if (!source && logoUrl) {
+              const response = await fetch(logoUrl);
+              if (response.ok) source = await response.blob();
+            }
+            if (!source) return message.showError('เลือกไฟล์โลโก้ก่อนตัดพื้นสีดำ');
+            files = [await makeBlackLogoBackgroundTransparent(source)];
+          } catch {
+            return message.showError('ทำพื้นโลโก้ให้โปร่งใสไม่ได้ กรุณาอัปโหลด PNG พื้นโปร่งใส');
+          }
+        }
         if (files.length) {
           const uploaded = await uploadPhotos(dataService, files, {
             entityType: 'company',
@@ -118,6 +137,7 @@ export async function renderCompanyProfilePage(container, _params, context) {
         logoUrl = await getLogoUrl(logoPath);
         showLogo.checked = Boolean(logoPath);
         logoSetting.hidden = !logoPath;
+        removeBlack.checked = false;
         logo.clear();
         renderPreview();
         message.showSuccess('บันทึกข้อมูลบริษัทแล้ว');

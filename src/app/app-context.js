@@ -13,10 +13,30 @@ import { createSessionStore } from './auth/session-store.js';
 export function createAppContext() {
   const client = getSupabaseClient();
   const authService = createAuthService(client);
-  const profileService = createProfileService(client);
-  const sessionStore = createSessionStore({ authService, profileService });
+  const profiles = createProfileService(client);
   const dataService = createDataService(client);
+  const sessionStore = createSessionStore({
+    authService,
+    profileService: {
+      async loadProfile(id) {
+        const result = await profiles.loadProfile(id);
+        const profile = result.profile;
+        if (
+          !profile?.isActive ||
+          !profile.realPositionCode ||
+          profile.realPositionCode === 'developer'
+        )
+          return result;
+        const settings = await dataService.list('uat_role_menu_settings', {
+          filters: [['position_code', 'eq', profile.realPositionCode]],
+          limit: 1,
+        });
+        if (settings.ok) profile.menuRules = settings.data?.[0]?.rules ?? {};
+        return result;
+      },
+    },
+  });
   // แจ้งเตือน LINE ใช้สิทธิ์ของคนที่ login อยู่ (เฟส 4)
   configureNotifications(dataService);
-  return { client, authService, profileService, sessionStore, dataService };
+  return { client, authService, profileService: profiles, sessionStore, dataService };
 }

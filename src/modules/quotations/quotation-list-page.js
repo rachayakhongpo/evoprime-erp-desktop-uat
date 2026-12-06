@@ -1,3 +1,4 @@
+import { roleMenuAllows } from '../../app/menu-groups.js';
 /**
  * ใบเสนอราคา (QT) — รายการ · ผู้บริหาร/การเงิน (มีราคาขาย — ฐานข้อมูลบังคับ)
  * route: #/quotations · #/quotations/tab/:tab
@@ -42,6 +43,12 @@ export function quotationCard(quotation, editable = false) {
         ]),
         statusChip(status.label, status.tone),
       ]),
+      quotation.price_approval_status === 'rejected' && quotation.price_decision_note
+        ? element('p', {
+            className: 'muted',
+            text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
+          })
+        : null,
       approval && quotation.status === 'draft' ? statusChip(approval.label, approval.tone) : null,
     ]
   );
@@ -70,15 +77,8 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
         ? quotation.status === 'draft' && quotation.price_approval_status === 'pending'
         : quotation.effective_status === key
     );
-  const position = context.sessionStore.getState().profile.positionCode;
-  const masterAction = (resource, label) =>
-    canWrite(position, resource)
-      ? element('a', {
-          className: 'button is-compact',
-          text: label,
-          attributes: { href: `#/settings/data/${resource}/new` },
-        })
-      : null;
+  const profile = context.sessionStore.getState().profile;
+  const position = profile.positionCode;
   const render = () => {
     buttons.forEach((button, index) => {
       const item = QUOTATION_TABS[index];
@@ -94,6 +94,7 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
             quotationCard(
               row,
               canWrite(position, 'quotations') &&
+                roleMenuAllows(profile, '/quotations', 'edit') &&
                 row.status === 'draft' &&
                 row.price_approval_status !== 'pending'
             )
@@ -114,17 +115,16 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
       eyebrow: 'งานขาย',
       backHref: '#/settings',
       // พนักงานบัญชี (ชุด 27) ดูได้อย่างเดียว → ไม่มีปุ่มทำใบใหม่
-      actions: canWrite(position, 'quotations')
-        ? [
-            masterAction('customers', 'เพิ่มลูกค้า'),
-            masterAction('skus', 'เพิ่มสินค้า (SKU)'),
-            element('a', {
-              className: 'button is-primary is-compact',
-              text: '+ สร้าง QT / PI',
-              attributes: { href: '#/quotations/new' },
-            }),
-          ].filter(Boolean)
-        : [],
+      actions:
+        canWrite(position, 'quotations') && roleMenuAllows(profile, '/quotations', 'add')
+          ? [
+              element('a', {
+                className: 'button is-primary is-compact',
+                text: 'สร้างใบเสนอราคา',
+                attributes: { href: '#/quotations/new' },
+              }),
+            ].filter(Boolean)
+          : [],
       below: [element('div', { className: 'chip-scroll segmented' }, buttons)],
     }),
     pageBody([

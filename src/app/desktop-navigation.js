@@ -1,110 +1,10 @@
+import { menuGroups, roleMenuAllows } from './menu-groups.js';
 import { ICONS } from '../shared/ui/icons.js';
 import { element } from '../shared/ui/dom.js';
 import { matchRoute } from './router.js';
 import { decideRedirect } from './auth/access-control.js';
 import { canSeeBilling } from '../shared/constants/formula-visibility.js';
 
-const groups = [
-  [
-    'Sales & Customer',
-    'การขายและลูกค้า',
-    'users',
-    [
-      ['ลูกค้า', '/settings/data/customers'],
-      ['SKU สินค้า', '/settings/data/skus'],
-      ['ใบเสนอราคา', '/quotations'],
-      ['PO ลูกค้า', '/customer-pos'],
-    ],
-  ],
-  [
-    'Finance Management',
-    'การเงินและบัญชี',
-    'wallet',
-    [
-      ['Dashboard การเงิน', '/finance/dashboard'],
-      ['วางบิล / รับเงิน', '/billing'],
-      ['ค่าใช้จ่าย / เจ้าหนี้', '/expenses'],
-      ['รายงานการเงิน', '/finance/reports'],
-      ['FlowAccount', '/accounting'],
-      ['ปิดเดือน', '/accounting/close'],
-    ],
-  ],
-  [
-    'Warehouse Management',
-    'คลังสินค้าและสต็อก',
-    'box',
-    [
-      ['ภาพรวมสต็อก', '/stock'],
-      ['สาร / วัสดุ', '/settings/data/materials'],
-      ['กลุ่มสาร', '/settings/data/material-groups'],
-      ['รับสินค้า', '/warehouse/receiving'],
-      ['ใบเบิกวัตถุดิบ', '/requisitions'],
-      ['ตัดสต็อก BOM', '/stock/deductions'],
-      ['สินค้าสำเร็จรูป', '/stock/fg'],
-      ['ห้องคลัง', '/settings/data/storage-locations'],
-      ['พิมพ์ป้าย QR', '/labels/qr'],
-    ],
-  ],
-  [
-    'Production Management',
-    'การผลิตและจัดส่ง',
-    'factory',
-    [
-      ['ใบสั่งผลิต', '/production-orders'],
-      ['วางแผนการผลิต', '/planning'],
-      ['จองวัตถุดิบ', '/planning/reservations'],
-      ['Batch การผลิต', '/production'],
-      ['ห้องผลิต', '/settings/data/production-rooms'],
-      ['แพ็คสินค้า', '/packing'],
-      ['จัดส่งสินค้า', '/shipping'],
-    ],
-  ],
-  [
-    'Procurement Management',
-    'จัดซื้อและซัพพลายเออร์',
-    'cart',
-    [
-      ['รายการจัดซื้อ / PR / PO', '/purchasing'],
-      ['Supplier', '/settings/data/suppliers'],
-    ],
-  ],
-  ['R&D & Product', 'วิจัยและพัฒนาผลิตภัณฑ์', 'flask', [['โครงการ R&D', '/rd']]],
-  [
-    'Quality Management',
-    'ควบคุมคุณภาพ',
-    'shield',
-    [
-      ['คิวตรวจ QC', '/qc'],
-      ['แม่แบบ QC', '/settings/qc-forms'],
-    ],
-  ],
-  [
-    'Reports & Analytics',
-    'รายงานและวิเคราะห์',
-    'chart',
-    [
-      ['รายงานโรงงาน', '/reports'],
-      ['Dashboard ฝ่าย', '/dashboard'],
-    ],
-  ],
-  [
-    'Organization & Admin',
-    'องค์กรและการตั้งค่า',
-    'menu',
-    [
-      ['บัญชีพนักงาน', '/settings/users'],
-      ['จัดการสิทธิ์', '/settings/permissions'],
-      ['ข้อมูลบริษัท', '/settings/company'],
-      ['ตั้งค่าคลัง', '/settings/inventory'],
-      ['หมวดค่าใช้จ่าย', '/settings/expense-categories'],
-      ['ตั้งค่าบัญชี', '/settings/accounting'],
-      ['นำเข้าข้อมูล', '/settings/import'],
-      ['แจ้งเตือน LINE', '/settings/notifications'],
-      ['Audit Log', '/settings/audit'],
-      ['Google Drive', '/settings/drive-archive'],
-    ],
-  ],
-];
 const svg = (path) =>
   `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
 const icons = {
@@ -126,12 +26,13 @@ const icons = {
 export function desktopGroupsFor(profile, routes, visibleEntities) {
   if (!profile?.isActive || !profile.positionCode) return [];
   const entities = visibleEntities(profile.positionCode).map((e) => e.key);
-  return groups
+  return menuGroups
     .map(([title, subtitle, icon, items]) => ({
       title,
       subtitle,
       icon,
       items: items.filter(([, path]) => {
+        if (!roleMenuAllows(profile, path)) return false;
         const match = matchRoute(path, routes);
         if (!match || decideRedirect(match.route, { session: {}, profile })) return false;
         if (path.startsWith('/settings/data/')) return entities.includes(path.split('/').at(-1));
@@ -207,7 +108,7 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
     element('div', { className: 'desktop-account-panel' }, [
       ...[
         ['บัญชีของฉัน', '#/settings/account'],
-        ['เปลี่ยนรหัสผ่าน', '#/reset-password'],
+        ['เปลี่ยนรหัสผ่าน', '#/settings/change-password'],
       ].map(([text, href]) => element('a', { text, attributes: { href } })),
       element('button', {
         text: 'ออกจากระบบ',

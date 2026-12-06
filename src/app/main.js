@@ -1,3 +1,4 @@
+import { startAppAlerts } from '../modules/dashboard/dashboard-alerts.js';
 /**
  * จุดเริ่มต้นของเว็บแอป
  * ทำอะไร: วางโครงหน้าจอ → โหลดสถานะ login → (ถ้ากลับมาจากลิงก์ลืมรหัสผ่าน พาไปหน้าตั้งรหัสใหม่)
@@ -84,6 +85,7 @@ async function startApp() {
     },
   });
   context.sessionStore.subscribe(() => router.rerender());
+  startAppAlerts(context);
 }
 
 startApp().catch((error) => {

@@ -1533,3 +1533,11 @@ details[open] > summary {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+.dashboard-task-alert-row {
+  padding-block: 0.6rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.dashboard-task-alert-row p {
+  margin: 0.3rem 0 0.6rem;
+}

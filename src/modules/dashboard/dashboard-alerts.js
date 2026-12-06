@@ -16,36 +16,46 @@ export function startDashboardAlerts(anchor, context, initialTasks) {
   } catch {
     // Keep the dialog usable when storage is disabled.
   }
+  let initial = true;
   let current;
   let timer;
 
   const display = (tasks) => {
     if (!anchor.isConnected || current || document.hidden || document.querySelector('dialog[open]'))
       return;
-    const next = tasks.find((task) => task.href?.startsWith('#/') && !shown.has(signature(task)));
-    if (!next) return;
-    const title = element('h2', { text: next.title });
+    const pending = tasks.filter(
+      (task) => task.href?.startsWith('#/') && !shown.has(signature(task))
+    );
+    const batch = initial ? pending : pending.slice(0, 1);
+    initial = false;
+    if (!batch.length) return;
+    const title = batch.length === 1 ? batch[0].title : `แจ้งเตือน ${batch.length} รายการ`;
     const dismiss = () => current?.close();
     current = element(
       'dialog',
       {
         className: 'card dashboard-task-alert',
-        attributes: { 'aria-label': next.title },
+        attributes: { 'aria-label': title },
       },
       [
-        title,
-        next.description ? element('p', { text: next.description }) : null,
+        element('h2', { text: title }),
+        ...batch.map((task) =>
+          element('section', { className: 'dashboard-task-alert-row' }, [
+            batch.length > 1 ? element('strong', { text: task.title }) : null,
+            task.description ? element('p', { text: task.description }) : null,
+            element('a', {
+              className: 'button is-primary',
+              text: 'ดูรายละเอียด',
+              attributes: { href: task.href },
+              on: { click: dismiss },
+            }),
+          ])
+        ),
         element('div', { className: 'dashboard-task-alert-actions' }, [
           element('button', {
             className: 'button',
-            text: 'ยกเลิก',
+            text: 'ปิด',
             attributes: { type: 'button' },
-            on: { click: dismiss },
-          }),
-          element('a', {
-            className: 'button is-primary',
-            text: 'ดูรายละเอียด',
-            attributes: { href: next.href },
             on: { click: dismiss },
           }),
         ]),
@@ -55,7 +65,13 @@ export function startDashboardAlerts(anchor, context, initialTasks) {
     dialog.addEventListener(
       'close',
       () => {
-        shown.add(signature(next));
+        for (const task of batch) {
+          shown.add(signature(task));
+          if (task.decisionId)
+            void context.dataService.rpc('dismiss_quotation_decision_alert', {
+              alert_id: task.decisionId,
+            });
+        }
         try {
           sessionStorage.setItem(key, JSON.stringify([...shown].slice(-250)));
         } catch {
@@ -68,13 +84,14 @@ export function startDashboardAlerts(anchor, context, initialTasks) {
     );
     anchor.append(dialog);
     dialog.showModal();
+    playAlertSound();
   };
 
   async function check(tasks) {
     if (!anchor.isConnected || context.sessionStore.getState().profile?.id !== profile.id) return;
     try {
       if (!document.hidden && !current) {
-        const [queue, approvals] = await Promise.all([
+        const [queue, approvals, decisions] = await Promise.all([
           tasks ? Promise.resolve({ tasks }) : loadMyTasks(context),
           isExecutive && canWrite(profile.positionCode, 'quotations_manage')
             ? context.dataService.list('v_quotations', {
@@ -86,6 +103,13 @@ export function startDashboardAlerts(anchor, context, initialTasks) {
                 order: [['updated_at', false]],
               })
             : Promise.resolve(null),
+          context.dataService.list('quotation_decision_alerts', {
+            filters: [
+              ['recipient_id', 'eq', profile.id],
+              ['dismissed_at', 'is', null],
+            ],
+            order: [['created_at', true]],
+          }),
         ]);
         const individual = approvals?.ok
           ? approvals.data.map((quote) => ({
@@ -100,7 +124,17 @@ export function startDashboardAlerts(anchor, context, initialTasks) {
           return isExecutive && !(approvals?.ok && task.key === 'quotation-price-approval');
         });
         if (context.sessionStore.getState().profile?.id === profile.id)
-          display([...individual, ...queueTasks]);
+          display([
+            ...(decisions?.ok ? (decisions.data ?? []) : []).map((row) => ({
+              key: 'quotation-decision:' + row.id,
+              title: row.approved ? 'ใบเสนอราคาได้รับอนุมัติแล้ว' : 'ใบเสนอราคาต้องแก้ไข',
+              description: [row.document_number, row.decision_note].filter(Boolean).join(' · '),
+              href: '#/quotations/' + row.quotation_id,
+              decisionId: row.id,
+            })),
+            ...individual,
+            ...queueTasks,
+          ]);
       }
     } catch (error) {
       console.warn('Dashboard alerts could not be loaded', error);
@@ -121,4 +155,54 @@ export function startDashboardAlerts(anchor, context, initialTasks) {
 
 function signature(task) {
   return JSON.stringify([task.key, task.title, task.description, task.href]);
+}
+
+let audio;
+export function enableAlertSound() {
+  if (!window.AudioContext) return;
+  try {
+    audio ??= new window.AudioContext();
+    if (audio.state !== 'running') void audio.resume().catch(() => {});
+  } catch {
+    // Keep notifications available in browsers that block sound.
+  }
+}
+function playAlertSound() {
+  if (audio?.state !== 'running') return;
+  const time = audio.currentTime;
+  for (const [index, frequency] of [660, 880].entries()) {
+    const start = time + index * 0.14;
+    const tone = audio.createOscillator();
+    const gain = audio.createGain();
+    tone.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.1, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+    tone.connect(gain);
+    gain.connect(audio.destination);
+    tone.start(start);
+    tone.stop(start + 0.18);
+  }
+}
+
+export function startAppAlerts(context) {
+  let activeUser;
+  let host;
+  const sync = () => {
+    const { profile, session } = context.sessionStore.getState();
+    const id =
+      session && profile?.isActive && profile.positionCode && !profile.mustChangePassword
+        ? profile.id
+        : null;
+    if (id === activeUser) return;
+    host?.remove();
+    activeUser = id;
+    if (!id) return;
+    host = element('div', { className: 'no-print' });
+    document.body.append(host);
+    startDashboardAlerts(host, context);
+  };
+  document.addEventListener('click', enableAlertSound, { capture: true });
+  document.addEventListener('keydown', enableAlertSound, { capture: true });
+  context.sessionStore.subscribe(sync);
+  sync();
 }

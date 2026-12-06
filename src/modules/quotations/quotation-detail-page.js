@@ -146,8 +146,8 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     );
     return;
   }
-  const { positionCode } = context.sessionStore.getState().profile;
-  const isExecutive = positionCode === POSITIONS.EXECUTIVE;
+  const { positionCode, realPositionCode } = context.sessionStore.getState().profile;
+  const isExecutive = (realPositionCode ?? positionCode) === POSITIONS.EXECUTIVE;
   const showPrices = canSeeQuotationPrices(positionCode);
   const canManage = WRITE_PERMISSIONS.quotations_manage.includes(positionCode);
   const canDraft = WRITE_PERMISSIONS.quotations.includes(positionCode);
@@ -224,7 +224,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
         )
       : null,
     actions.decidePrice
-      ? actionButton('อนุมัติใบเสนอราคา', true, (button) =>
+      ? actionButton('อนุมัติ', true, (button) =>
           run(button, 'decide_quotation_price', {
             target_quotation_id: id,
             approve: true,
@@ -283,6 +283,14 @@ export async function renderQuotationDetailPage(container, { id }, context) {
         })
       : null,
   ].filter(Boolean);
+
+  if (actions.decidePrice) {
+    return renderQuotationPrintPage(container, { id }, context, {
+      loaded: { quotation, items, errorMessage },
+      actions: buttons,
+      message: message.element,
+    });
+  }
 
   const nextStep = hasMissingPrices
     ? 'ใส่ราคาให้ครบทุกรายการก่อนส่งผู้บริหารอนุมัติ'
@@ -382,11 +390,11 @@ export async function renderQuotationDetailPage(container, { id }, context) {
 }
 
 /** พิมพ์ A4 (บันทึก PDF ส่งลูกค้า) — ไม่แสดงราคาตกลง/ป้ายอนุมัติภายใน */
-export async function renderQuotationPrintPage(container, { id }, context) {
+export async function renderQuotationPrintPage(container, { id }, context, approvalView) {
   const { dataService } = context;
   const showPrices = canSeeQuotationPrices(context.sessionStore.getState().profile.positionCode);
   const [{ quotation, items, errorMessage }, company] = await Promise.all([
-    loadQuotation(dataService, id),
+    approvalView?.loaded ?? loadQuotation(dataService, id),
     loadCompanyProfile(dataService),
   ]);
   if (!quotation) {
@@ -416,10 +424,11 @@ export async function renderQuotationPrintPage(container, { id }, context) {
   container.append(
     subHeader({
       title: `พรีวิว ${quotation.document_number}`,
-      backHref: `#/quotations/${id}`,
-      actions: [printButton],
+      backHref: approvalView ? '#/quotations/tab/pending' : `#/quotations/${id}`,
+      actions: approvalView?.actions ?? [printButton],
     }),
     pageBody([
+      approvalView?.message ?? null,
       element('article', { className: 'a4-document quotation-paper' }, [
         documentHeader(
           { ...company, logoUrl: company.logoUrl ?? '/evo-prime-logo.webp' },

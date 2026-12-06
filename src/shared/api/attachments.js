@@ -14,10 +14,11 @@ export function buildAttachmentPath(
   entityType,
   restricted,
   date = new Date(),
-  id = crypto.randomUUID()
+  id = crypto.randomUUID(),
+  extension = 'jpg'
 ) {
   const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  return `${restricted ? 'restricted' : 'general'}/${entityType}/${month}/${id}.jpg`;
+  return `${restricted ? 'restricted' : 'general'}/${entityType}/${month}/${id}.${extension}`;
 }
 
 /** ย่อรูป → Blob JPEG (ถ้าย่อไม่ได้ เช่นเบราว์เซอร์เก่า ส่งไฟล์เดิม) */
@@ -46,8 +47,12 @@ export async function compressImage(file) {
 export async function uploadPhotos(dataService, files, { entityType, restricted }) {
   const paths = [];
   for (const file of files) {
-    const path = buildAttachmentPath(entityType, restricted);
-    const result = await dataService.uploadFile(ATTACHMENT_BUCKET, path, await compressImage(file));
+    const keepAlpha = entityType === 'company' && ['image/png', 'image/webp'].includes(file.type);
+    const extension = keepAlpha ? (file.type === 'image/webp' ? 'webp' : 'png') : 'jpg';
+    const path = buildAttachmentPath(entityType, restricted, undefined, undefined, extension);
+    const result = keepAlpha
+      ? await dataService.uploadFile(ATTACHMENT_BUCKET, path, file, file.type)
+      : await dataService.uploadFile(ATTACHMENT_BUCKET, path, await compressImage(file));
     if (!result.ok)
       return { ok: false, paths, errorMessage: `อัปโหลดรูปไม่สำเร็จ: ${result.errorMessage}` };
     paths.push(path);

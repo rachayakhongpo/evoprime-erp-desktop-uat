@@ -92,7 +92,8 @@ const groups = [
     'องค์กรและการตั้งค่า',
     'menu',
     [
-      ['บัญชีพนักงานและสิทธิ์', '/settings/users'],
+      ['บัญชีพนักงาน', '/settings/users'],
+      ['จัดการสิทธิ์', '/settings/permissions'],
       ['ข้อมูลบริษัท', '/settings/company'],
       ['ตั้งค่าคลัง', '/settings/inventory'],
       ['หมวดค่าใช้จ่าย', '/settings/expense-categories'],

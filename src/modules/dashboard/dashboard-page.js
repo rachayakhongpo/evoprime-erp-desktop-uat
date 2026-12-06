@@ -1,4 +1,3 @@
-import { startDashboardAlerts } from './dashboard-alerts.js';
 /**
  * Dashboard ต่อฝ่าย
  * route: #/ (หน้าแรก — คำตอบ PR #26 ข้อ 2: Dashboard + งานของฉันอยู่ข้าง ๆ)
@@ -288,11 +287,6 @@ export async function renderDashboardPage(container, params, context, { isHome =
   const tiles = kpiTiles(department, dashboardResult.data);
   const charts = chartBlocks(department, dashboardResult.data);
   const tasks = taskResult.tasks ?? [];
-  const alertHost = element('div');
-  if (taskList.isConnected) {
-    taskList.after(alertHost);
-    startDashboardAlerts(alertHost, context, isHome ? tasks : null);
-  }
   replaceChildren(statGrid, tiles.map(kpiTile));
   replaceChildren(chartArea, charts.map(chartCard));
   taskCount.textContent = `${tasks.length} รายการ`;

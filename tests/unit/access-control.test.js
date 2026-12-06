@@ -77,7 +77,9 @@ describe('decideRedirect', () => {
 describe('describeNoAccessReason', () => {
   it('บอกสาเหตุตรงกับสถานะ', () => {
     expect(describeNoAccessReason(null)).toContain('ไม่พบข้อมูลพนักงาน');
-    expect(describeNoAccessReason(DEACTIVATED)).toContain('ปิดใช้งาน');
+    expect(describeNoAccessReason(DEACTIVATED)).toBe(
+      'บัญชีนี้ถูกปิดการใช้งาน กรุณาติดต่อเจ้าหน้าที่'
+    );
     expect(describeNoAccessReason(NO_POSITION)).toContain('ยังไม่ได้รับตำแหน่ง');
     expect(describeNoAccessReason(PRODUCTION)).toContain('ไม่มีสิทธิ์');
   });

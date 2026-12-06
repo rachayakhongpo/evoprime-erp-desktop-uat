@@ -27,6 +27,7 @@ export async function renderEntityFormPage(container, { entity: entityKey, id },
     container.append(emptyState('ไม่พบข้อมูลหลักนี้ หรือตำแหน่งของคุณไม่มีสิทธิ์เห็น'));
     return;
   }
+  const space = entity.key === 'suppliers' ? ' ' : '';
   const isNew = id === undefined;
   const { profile } = context.sessionStore.getState();
   const writable = canWrite(profile.positionCode, entity.permissionResource);
@@ -69,13 +70,16 @@ export async function renderEntityFormPage(container, { entity: entityKey, id },
 
   container.append(
     subHeader({
-      title: isNew ? `เพิ่ม${entity.titleSingular}` : entity.recordTitle(values),
+      title: isNew ? `เพิ่ม${space}${entity.titleSingular}` : entity.recordTitle(values),
       eyebrow: entity.titlePlural,
       backHref: listHref,
     }),
     pageBody([
       element('section', { className: 'card record-editor' }, [
-        element('h2', { className: 'card-section-title', text: `ข้อมูล${entity.titleSingular}` }),
+        element('h2', {
+          className: 'card-section-title',
+          text: `ข้อมูล${space}${entity.titleSingular}`,
+        }),
         !writable
           ? element('p', { className: 'muted', text: 'ตำแหน่งของคุณดูได้อย่างเดียว' })
           : null,

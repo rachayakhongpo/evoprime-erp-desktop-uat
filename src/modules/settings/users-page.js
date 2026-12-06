@@ -120,7 +120,7 @@ export async function renderUsersPage(container, _params, context) {
     : null;
   container.append(
     subHeader({
-      title: 'บัญชีพนักงานและสิทธิ์',
+      title: 'บัญชีพนักงาน',
       backHref: '#/settings',
       search,
       actions: [createButton],

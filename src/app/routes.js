@@ -1,3 +1,4 @@
+import { renderPermissionsPage } from '../modules/settings/permissions-page.js';
 /**
  * รายการหน้าทั้งหมดของแอป
  * ทำอะไร: จับคู่ลิงก์ (pattern) กับฟังก์ชันวาดหน้า และระดับการเข้าถึง (access)
@@ -139,6 +140,11 @@ export const ROUTES = [
   { pattern: '/dashboard/:department/:range/:start/:end', render: renderDashboardPage },
   { pattern: '/settings', redirectTo: '/' },
   { pattern: '/settings/account', render: renderAccountPage },
+  {
+    pattern: '/settings/permissions',
+    render: renderPermissionsPage,
+    allowedPositions: ['developer'],
+  },
   { pattern: '/settings/users', render: renderUsersPage, allowedPositions: EXECUTIVE_ONLY },
   { pattern: '/settings/users/:id', render: renderUserEditPage, allowedPositions: EXECUTIVE_ONLY },
   { pattern: '/settings/data/:entity', render: renderEntityListPage },

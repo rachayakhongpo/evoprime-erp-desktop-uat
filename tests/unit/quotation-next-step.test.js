@@ -48,3 +48,38 @@ it('shows permitted document operations without an expandable menu', async () =>
   expect(toolbar.textContent).toContain('พรีวิว / พิมพ์ A4');
   expect(toolbar.textContent).toContain('ยกเลิกเอกสาร');
 });
+
+it('shows the A4 decision preview and only the two approval actions to an executive', async () => {
+  const container = document.createElement('main');
+  await renderQuotationDetailPage(
+    container,
+    { id: 'quote' },
+    {
+      sessionStore: {
+        getState: () => ({ profile: { positionCode: 'executive', realPositionCode: 'executive' } }),
+      },
+      dataService: {
+        getById: async () => ({
+          ok: true,
+          data: {
+            document_number: 'QT-TEST',
+            customer_name: 'ลูกค้าทดสอบ',
+            status: 'draft',
+            effective_status: 'draft',
+            price_approval_status: 'pending',
+            missing_price_count: 0,
+            quoted_on: '2026-12-06',
+            valid_until: '2026-12-31',
+          },
+        }),
+        list: async () => ({ ok: true, data: [] }),
+        rpc: async () => ({ ok: true, data: [] }),
+      },
+    }
+  );
+  expect(container.querySelector('article.quotation-paper')).not.toBeNull();
+  expect([...container.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
+    'อนุมัติ',
+    'ไม่อนุมัติ',
+  ]);
+});

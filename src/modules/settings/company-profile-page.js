@@ -56,7 +56,9 @@ export async function renderCompanyProfilePage(container, _params, context) {
     element('div', { className: 'field-grid' }, fields.slice(0, -1)),
     fields.at(-1),
   ]);
-  const logo = writable ? createPhotoInput({ label: 'อัปโหลดโลโก้', multiple: false }) : null;
+  const logo = writable
+    ? createPhotoInput({ label: 'อัปโหลดโลโก้ (PNG หรือ WebP พื้นโปร่งใส)', multiple: false })
+    : null;
   const showLogo = element('input', {
     attributes: { type: 'checkbox', disabled: !writable },
   });

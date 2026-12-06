@@ -12,7 +12,7 @@
  */
 import { element, emptyState, replaceChildren, statusChip } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
-import { pageBody, subHeader } from '../../shared/ui/page-header.js';
+import { createAction, pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { formatNumber, formatThaiDateTime } from '../../shared/utils/thai-format.js';
 
 const TABS = [
@@ -65,27 +65,32 @@ export async function renderNotificationSettingsPage(container, { tab: initialTa
       },
     })
   );
-  container.append(
-    subHeader({
-      title: 'การแจ้งเตือน LINE',
-      eyebrow: isExecutive ? 'การตั้งค่าองค์กร' : 'ประวัติการส่ง',
-      backHref: '#/settings',
-      below: [
-        element(
-          'nav',
-          { className: 'workspace-tabs', attributes: { 'aria-label': 'การแจ้งเตือน LINE' } },
-          tabLinks
-        ),
-      ],
-    }),
-    pageBody([message.element, body])
-  );
+  const header = subHeader({
+    title: 'การแจ้งเตือน LINE',
+    eyebrow: isExecutive ? 'การตั้งค่าองค์กร' : 'ประวัติการส่ง',
+    backHref: '#/settings',
+    below: [
+      element(
+        'nav',
+        { className: 'workspace-tabs', attributes: { 'aria-label': 'การแจ้งเตือน LINE' } },
+        tabLinks
+      ),
+    ],
+  });
+  container.append(header, pageBody([message.element, body]));
   const renderers = { groups: renderGroups, rules: renderRules, history: renderHistory };
-  await renderers[tab]({ dataService, body, message, reload, isExecutive });
+  await renderers[tab]({
+    dataService,
+    body,
+    message,
+    reload,
+    isExecutive,
+    actions: header.querySelector('.page-header-actions'),
+  });
 }
 
 // ---------------- กลุ่ม ----------------
-async function renderGroups({ dataService, body, message, reload }) {
+async function renderGroups({ dataService, body, message, reload, actions }) {
   const [groupResult, candidateResult] = await Promise.all([
     dataService.list('line_groups', { order: [['sort_order', true]] }),
     dataService.list('line_group_candidates', { order: [['last_seen_at', false]] }),
@@ -155,28 +160,34 @@ async function renderGroups({ dataService, body, message, reload }) {
       if (!result.ok) return message.showError(result.errorMessage);
       message.showSuccess(`ส่งข้อความทดสอบเข้า ${group.name} แล้ว — ดูในกลุ่ม LINE`);
     });
-    return element('details', { className: 'card line-group' }, [
-      element('summary', { className: 'line-group-heading' }, [
-        element('div', { className: 'card-title', text: group.name }),
-        group.line_group_ref ? statusChip('ตั้งแล้ว', 'teal') : statusChip('ยังไม่ตั้ง', 'gold'),
-      ]),
-      candidates.length ? select : null,
-      input,
-      element(
-        'label',
-        { className: 'card-row', style: { 'justify-content': 'flex-start', gap: '8px' } },
-        [
-          element('span', { className: 'checkbox-target' }, [active]),
-          element('span', { text: 'ใช้งาน (ปิด = ไม่ส่งเข้ากลุ่มนี้)' }),
-        ]
-      ),
-      element(
-        'div',
-        { className: 'card-row', style: { 'justify-content': 'flex-start', gap: '8px' } },
-        [saveButton, group.line_group_ref ? testButton : null]
-      ),
-    ]);
+    return element(
+      'details',
+      { className: 'card line-group', dataset: { pageSearchText: group.name } },
+      [
+        element('summary', { className: 'line-group-heading' }, [
+          element('div', { className: 'card-title', text: group.name }),
+          group.line_group_ref ? statusChip('ตั้งแล้ว', 'teal') : statusChip('ยังไม่ตั้ง', 'gold'),
+        ]),
+        candidates.length ? select : null,
+        input,
+        element(
+          'label',
+          { className: 'card-row', style: { 'justify-content': 'flex-start', gap: '8px' } },
+          [
+            element('span', { className: 'checkbox-target' }, [active]),
+            element('span', { text: 'ใช้งาน (ปิด = ไม่ส่งเข้ากลุ่มนี้)' }),
+          ]
+        ),
+        element(
+          'div',
+          { className: 'card-row', style: { 'justify-content': 'flex-start', gap: '8px' } },
+          [saveButton, group.line_group_ref ? testButton : null]
+        ),
+      ]
+    );
   });
+  const createSection = newGroupCard({ dataService, message, reload, sortOrder: cards.length + 1 });
+  actions.append(createAction('+ เพิ่มกลุ่ม LINE', createSection));
   replaceChildren(body, [
     element('div', {
       className: 'muted',
@@ -185,7 +196,7 @@ async function renderGroups({ dataService, body, message, reload }) {
         : 'ยังไม่พบกลุ่มที่บอทเข้าร่วม ให้เชิญบอทเข้า LINE แล้วส่งข้อความในกลุ่มหนึ่งครั้ง',
     }),
     element('div', { className: 'line-group-grid' }, cards),
-    newGroupCard({ dataService, message, reload, sortOrder: cards.length + 1 }),
+    createSection,
   ]);
 }
 
@@ -217,15 +228,18 @@ function newGroupCard({ dataService, message, reload, sortOrder }) {
     if (!result.ok) return message.showError(result.errorMessage);
     reload();
   });
-  return element('details', { className: 'card line-group' }, [
-    element('summary', { className: 'line-group-heading', text: 'เพิ่มกลุ่ม LINE' }),
-    element('div', {
-      className: 'muted',
-      text: 'สร้างกลุ่มใน LINE ก่อน เชิญบอทเข้า แล้วสร้างที่นี่ → เลือก Group ID → ไปแท็บเหตุการณ์ เลือกเหตุการณ์ที่จะส่งเข้ากลุ่มนี้',
-    }),
-    name,
-    button,
-  ]);
+  return element(
+    'section',
+    { className: 'card line-group page-create-section', attributes: { hidden: true } },
+    [
+      element('div', {
+        className: 'muted',
+        text: 'สร้างกลุ่มใน LINE ก่อน เชิญบอทเข้า แล้วสร้างที่นี่ → เลือก Group ID → ไปแท็บเหตุการณ์ เลือกเหตุการณ์ที่จะส่งเข้ากลุ่มนี้',
+      }),
+      name,
+      button,
+    ]
+  );
 }
 
 // ---------------- เหตุการณ์ ----------------
@@ -403,44 +417,61 @@ async function renderHistory({ dataService, body, message, reload, isExecutive }
             reload();
           })
         : null;
-    return element('article', { className: 'line-history-row' }, [
-      element('div', { className: 'card-row' }, [
-        element('span', {
-          className: 'card-title',
-          text:
-            row.event_type === 'daily_summary'
-              ? `สรุปรายวัน → ${row.target_group_name ?? '-'}`
-              : row.event_description,
+    return element(
+      'article',
+      {
+        className: 'line-history-row',
+        dataset: {
+          pageSearchText: [
+            row.document_number,
+            row.message,
+            row.event_type,
+            row.event_description,
+            row.target_group_name,
+          ]
+            .filter(Boolean)
+            .join(' '),
+        },
+      },
+      [
+        element('div', { className: 'card-row' }, [
+          element('span', {
+            className: 'card-title',
+            text:
+              row.event_type === 'daily_summary'
+                ? `สรุปรายวัน → ${row.target_group_name ?? '-'}`
+                : row.event_description,
+          }),
+          statusChip(label, tone),
+        ]),
+        element('div', {
+          className: 'card-subtitle',
+          text: [
+            row.document_number,
+            row.message?.split('\n')[0],
+            `${row.created_by_name ?? 'ระบบ'} ${formatThaiDateTime(row.created_at)}`,
+          ]
+            .filter(Boolean)
+            .join(' · '),
         }),
-        statusChip(label, tone),
-      ]),
-      element('div', {
-        className: 'card-subtitle',
-        text: [
-          row.document_number,
-          row.message?.split('\n')[0],
-          `${row.created_by_name ?? 'ระบบ'} ${formatThaiDateTime(row.created_at)}`,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      }),
-      row.sent_group_names
-        ? element('div', { className: 'muted', text: `ส่งเข้า: ${row.sent_group_names}` })
-        : null,
-      row.last_error || row.failed_group_names
-        ? element('div', {
-            className: 'callout tone-red',
-            text: [
-              row.failed_group_names ? `ล้ม: ${row.failed_group_names}` : null,
-              row.last_error,
-              `ลอง ${row.attempts} ครั้ง`,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          })
-        : null,
-      retry,
-    ]);
+        row.sent_group_names
+          ? element('div', { className: 'muted', text: `ส่งเข้า: ${row.sent_group_names}` })
+          : null,
+        row.last_error || row.failed_group_names
+          ? element('div', {
+              className: 'callout tone-red',
+              text: [
+                row.failed_group_names ? `ล้ม: ${row.failed_group_names}` : null,
+                row.last_error,
+                `ลอง ${row.attempts} ครั้ง`,
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            })
+          : null,
+        retry,
+      ]
+    );
   };
   replaceChildren(body, [
     toolbar.childElementCount ? toolbar : null,

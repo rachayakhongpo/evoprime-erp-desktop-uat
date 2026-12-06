@@ -19,7 +19,7 @@ import {
   setBusy,
   validateFieldValues,
 } from '../../shared/ui/form-helpers.js';
-import { pageBody, subHeader } from '../../shared/ui/page-header.js';
+import { createAction, pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { formatNumber, formatThaiShortDate } from '../../shared/utils/thai-format.js';
 import { renderShortageRequestSection } from './shortage-request-section.js';
 
@@ -120,12 +120,20 @@ export async function renderReservationsPage(container, _params, context) {
     ])
   );
 
+  const createSection = writable
+    ? await renderNewReservationForm(reservations, context, reload)
+    : null;
   container.append(
-    subHeader({ title: 'แผนจองสาร', eyebrow: 'วางแผน', backHref: '#/planning' }),
+    subHeader({
+      title: 'แผนจองสาร',
+      eyebrow: 'วางแผน',
+      backHref: '#/planning',
+      actions: [createSection && createAction('+ จองสารรอบใหม่', createSection)],
+    }),
     pageBody([
       totalsCard,
       await renderShortageRequestSection(context),
-      writable ? await renderNewReservationForm(reservations, context, reload) : null,
+      createSection,
       ...roundSections,
       reservations.length === 0 ? emptyState('ยังไม่มีการจอง') : null,
     ])
@@ -134,38 +142,51 @@ export async function renderReservationsPage(container, _params, context) {
 
 function renderReservationCard(reservation, requirements, writable, context, reload) {
   const status = RESERVATION_STATUSES[reservation.status];
-  const card = element('div', { className: 'card' }, [
-    element('div', { className: 'card-row' }, [
+  const card = element(
+    'div',
+    {
+      className: 'card',
+      dataset: {
+        pageSearchText: [reservation.skus?.code, reservation.skus?.name, status.label]
+          .filter(Boolean)
+          .join(' '),
+      },
+    },
+    [
+      element('div', { className: 'card-row' }, [
+        element('div', {
+          className: 'card-title',
+          text: `${reservation.skus?.code} · ${reservation.planned_batch_count} Batch`,
+        }),
+        statusChip(status.label, status.tone),
+      ]),
       element('div', {
-        className: 'card-title',
-        text: `${reservation.skus?.code} · ${reservation.planned_batch_count} Batch`,
+        className: 'card-subtitle',
+        text: [
+          reservation.skus?.name,
+          reservation.needed_by ? `ต้องใช้ ${formatThaiShortDate(reservation.needed_by)}` : null,
+          reservation.cancel_reason,
+        ]
+          .filter(Boolean)
+          .join(' · '),
       }),
-      statusChip(status.label, status.tone),
-    ]),
-    element('div', {
-      className: 'card-subtitle',
-      text: [
-        reservation.skus?.name,
-        reservation.needed_by ? `ต้องใช้ ${formatThaiShortDate(reservation.needed_by)}` : null,
-        reservation.cancel_reason,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    }),
-    ...requirements.map((row) =>
-      element('div', {
-        className: 'muted',
-        text: `${row.material_code} ${formatNumber(row.required_quantity)} ${row.stock_unit}`,
-      })
-    ),
-    reservation.converted_production_order_id
-      ? element('a', {
-          className: 'card-action-hint',
-          text: 'ดูใบสั่งผลิต →',
-          attributes: { href: `#/production-orders/${reservation.converted_production_order_id}` },
+      ...requirements.map((row) =>
+        element('div', {
+          className: 'muted',
+          text: `${row.material_code} ${formatNumber(row.required_quantity)} ${row.stock_unit}`,
         })
-      : null,
-  ]);
+      ),
+      reservation.converted_production_order_id
+        ? element('a', {
+            className: 'card-action-hint',
+            text: 'ดูใบสั่งผลิต →',
+            attributes: {
+              href: `#/production-orders/${reservation.converted_production_order_id}`,
+            },
+          })
+        : null,
+    ]
+  );
   if (writable && reservation.status === 'reserved') {
     const message = createMessage();
     const convertButton = element('button', {
@@ -272,8 +293,9 @@ async function renderNewReservationForm(reservations, context, reload) {
     if (!result.ok) return message.showError(result.errorMessage);
     reload();
   });
-  return element('details', { className: 'card' }, [
-    element('summary', { className: 'button is-compact', text: '+ จองสารรอบใหม่' }),
-    form,
-  ]);
+  return element(
+    'section',
+    { className: 'card page-create-section', attributes: { hidden: true } },
+    [form]
+  );
 }

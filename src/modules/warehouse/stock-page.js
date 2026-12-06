@@ -550,6 +550,7 @@ export async function renderStockPage(container, params, context) {
 
   container.append(
     subHeader({
+      search: searchInput,
       title: 'สต็อกคลัง / WIP',
       eyebrow: 'คลังสินค้า',
       backHref: '#/',
@@ -577,7 +578,7 @@ export async function renderStockPage(container, params, context) {
       element(
         'div',
         { className: 'formula-row', style: { 'grid-template-columns': 'minmax(0, 1fr) auto' } },
-        [searchInput, scanButton]
+        [scanButton]
       ),
       materialFilterBlock,
       activeFilters,

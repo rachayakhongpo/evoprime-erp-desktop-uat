@@ -93,7 +93,6 @@ const groups = [
     'menu',
     [
       ['ตั้งค่าระบบ', '/settings'],
-      ['คู่มือการใช้งาน', '/settings/manuals'],
       ['บัญชีพนักงานและสิทธิ์', '/settings/users'],
       ['ข้อมูลบริษัท', '/settings/company'],
       ['ตั้งค่าคลัง', '/settings/inventory'],
@@ -199,11 +198,6 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
     ]),
     menu
   );
-  const search = element(
-    'a',
-    { className: 'desktop-search', iconHtml: ICONS.search, attributes: { href: '#/search' } },
-    ['ค้นหาเอกสาร ลูกค้า สินค้า หรือ Lot']
-  );
   const accountMenu = element('details', { className: 'desktop-account' }, [
     element(
       'summary',
@@ -236,9 +230,8 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
   });
   const top = element('header', { className: 'desktop-top no-print' }, [
     element('span', { className: 'desktop-sandbox', text: 'SANDBOX · ระบบทดสอบ' }),
-    search,
     element('a', {
-      className: 'desktop-top-link',
+      className: 'desktop-top-link desktop-top-tasks',
       iconHtml: ICONS.bell,
       attributes: { href: '#/tasks', 'aria-label': 'งานของฉัน' },
     }),

@@ -48,15 +48,23 @@ export async function renderQcFormTemplatesPage(container, _params, context) {
       element('section', { className: 'card' }, [
         element('h2', { className: 'card-section-title', text: 'ประวัติเวอร์ชัน' }),
         ...versions.map((template) =>
-          element('div', { className: 'card-row', style: { 'font-size': '13px' } }, [
-            element('span', {
-              text: `${template.name} v${template.version}${template.is_active ? ' (ใช้อยู่)' : ''}`,
-            }),
-            element('span', {
-              className: 'muted',
-              text: `${template.qc_form_fields?.length ?? 0} ช่อง · ${formatThaiDateTime(template.created_at)}`,
-            }),
-          ])
+          element(
+            'div',
+            {
+              className: 'card-row',
+              dataset: { pageSearchText: template.name + ' ' + template.version },
+              style: { 'font-size': '13px' },
+            },
+            [
+              element('span', {
+                text: `${template.name} v${template.version}${template.is_active ? ' (ใช้อยู่)' : ''}`,
+              }),
+              element('span', {
+                className: 'muted',
+                text: `${template.qc_form_fields?.length ?? 0} ช่อง · ${formatThaiDateTime(template.created_at)}`,
+              }),
+            ]
+          )
         ),
       ])
     );

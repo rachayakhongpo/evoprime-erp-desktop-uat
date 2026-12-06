@@ -8,6 +8,7 @@ import {
   setBusy,
   validateFieldValues,
 } from '../../shared/ui/form-helpers.js';
+import { searchTerms } from '../../shared/ui/page-search.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 
 /** เรียง: รอกำหนดตำแหน่งก่อน → ใช้งาน → ปิดใช้งาน แล้วตามชื่อ */
@@ -28,18 +29,31 @@ export function profileChip(profile) {
 
 export async function renderUsersPage(container, _params, context) {
   const list = element('div');
-  async function refreshList() {
-    const result = await context.dataService.list('profiles', { select: '*, positions(name_th)' });
-    if (!result.ok) {
-      list.replaceChildren(emptyState(result.errorMessage));
+  const search = element('input', {
+    attributes: {
+      type: 'search',
+      'aria-label': 'ค้นหาชื่อ นามสกุล หรือชื่อเล่น',
+      placeholder: 'ค้นหาชื่อ นามสกุล หรือชื่อเล่น',
+    },
+  });
+  let profiles = [];
+  function renderList() {
+    const terms = searchTerms(search.value);
+    const visible = profiles.filter(({ full_name, nickname }) => {
+      const words = searchTerms([full_name, nickname].filter(Boolean).join(' '));
+      return terms.every((term) => words.some((word) => word.includes(term)));
+    });
+    if (!visible.length) {
+      list.replaceChildren(
+        emptyState(terms.length ? 'ไม่พบพนักงานตามชื่อที่ค้นหา' : 'ยังไม่มีพนักงาน')
+      );
       return;
     }
-    const profiles = sortProfilesForAdmin(result.data ?? []);
     list.replaceChildren(
       element(
         'div',
         { className: 'list' },
-        profiles.map((profile) =>
+        visible.map((profile) =>
           element(
             'a',
             { className: 'card list-item', attributes: { href: `#/settings/users/${profile.id}` } },
@@ -60,14 +74,55 @@ export async function renderUsersPage(container, _params, context) {
       )
     );
   }
+  async function refreshList() {
+    const result = await context.dataService.list('profiles', { select: '*, positions(name_th)' });
+    if (!result.ok) {
+      profiles = [];
+      list.replaceChildren(emptyState(result.errorMessage));
+      return;
+    }
+    profiles = sortProfilesForAdmin(result.data ?? []);
+    renderList();
+  }
+  search.addEventListener('input', renderList);
   const { profile } = context.sessionStore.getState();
-  const createSection =
-    profile.realPositionCode === 'developer'
-      ? await renderCreateEmployeeSection(context, refreshList)
-      : null;
+  const canCreate = profile.realPositionCode === 'developer';
+  const createButton = canCreate
+    ? element('button', {
+        className: 'button is-primary',
+        text: '+ สร้างบัญชีพนักงาน',
+        attributes: { type: 'button' },
+        on: {
+          click: async () => {
+            setBusy(createButton, true);
+            const dialog = await renderCreateEmployeeSection(context, async () => {
+              search.value = '';
+              await refreshList();
+            });
+            setBusy(createButton, false);
+            if (!container.contains(createButton)) return;
+            container.append(dialog);
+            dialog.addEventListener(
+              'close',
+              () => {
+                dialog.remove();
+                createButton.focus();
+              },
+              { once: true }
+            );
+            dialog.showModal();
+          },
+        },
+      })
+    : null;
   container.append(
-    subHeader({ title: 'บัญชีพนักงานและสิทธิ์', backHref: '#/settings' }),
-    pageBody([createSection, list])
+    subHeader({
+      title: 'บัญชีพนักงานและสิทธิ์',
+      backHref: '#/settings',
+      search,
+      actions: [createButton],
+    }),
+    pageBody([list])
   );
   await refreshList();
 }

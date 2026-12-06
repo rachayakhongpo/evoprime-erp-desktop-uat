@@ -2,7 +2,6 @@
  * หัวหน้าจอ 2 แบบตาม mockup
  *  1) heroHeader  — พื้นกรมท่า วันที่ + "สวัสดี ..." + ตำแหน่ง + ปุ่มกระดิ่ง (01 งานของฉัน)
  *  2) subHeader   — พื้นขาว ปุ่มย้อนกลับ 44px + หัวเล็ก + ชื่อหน้า + ปุ่มขวา (02, 03, หน้าย่อยทั้งหมด)
- * ทุกหัวมีปุ่มค้นหากลาง (เฟส 4) → #/search (ค้นเลขเอกสาร/ลูกค้า/SKU/Lot/แท็ก + สแกน QR)
  */
 import { element } from './dom.js';
 import { ICONS } from './icons.js';
@@ -39,21 +38,12 @@ export function heroHeader({
       element('h1', { className: 'hero-greeting', text: greeting }),
       element('div', { className: 'hero-role', text: roleText }),
     ]),
-    element('div', { className: 'hero-actions' }, [searchButton(), bell]),
+    element('div', { className: 'hero-actions' }, [bell]),
   ]);
 }
 
-/** ปุ่มค้นหากลาง (ทุกหน้า) */
-export function searchButton() {
-  return element('a', {
-    className: 'icon-button no-print',
-    iconHtml: ICONS.search,
-    attributes: { href: '#/search', 'aria-label': 'ค้นหา' },
-  });
-}
-
 /**
- * @param {{ title: string, eyebrow?: string, backHref?: string, actions?: Node[], below?: Node[], search?: boolean }} options
+ * @param {{ title: string, eyebrow?: string, backHref?: string, actions?: Node[], below?: Node[], search?: boolean|HTMLInputElement }} options
  */
 export function subHeader({
   title,
@@ -79,8 +69,10 @@ export function subHeader({
         eyebrow ? element('div', { className: 'sub-header-eyebrow', text: eyebrow }) : null,
         element('h1', { className: 'sub-header-title', text: title }),
       ]),
-      ...actions,
-      search ? searchButton() : null,
+      element('div', { className: 'page-header-actions no-print' }, [
+        search === true ? element('div', { dataset: { pageSearchAuto: '' } }) : search || null,
+        ...actions,
+      ]),
     ]),
     ...below,
   ]);
@@ -89,4 +81,20 @@ export function subHeader({
 /** เนื้อหาใต้หัว (ระยะขอบตาม mockup) */
 export function pageBody(children = []) {
   return element('div', { className: 'page-body' }, children);
+}
+
+/** Opens an embedded creation form from the same toolbar as page search. */
+export function createAction(label, section) {
+  return element('button', {
+    className: 'button is-primary is-compact',
+    text: label,
+    attributes: { type: 'button', 'aria-expanded': 'false' },
+    on: {
+      click: (event) => {
+        section.hidden = !section.hidden;
+        event.currentTarget.setAttribute('aria-expanded', String(!section.hidden));
+        if (!section.hidden) section.querySelector('input, select, textarea')?.focus();
+      },
+    },
+  });
 }

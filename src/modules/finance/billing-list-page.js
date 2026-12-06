@@ -279,48 +279,59 @@ export async function renderBillingListPage(container, { tab: initialTab }, cont
         if (!result.ok) return message.showError(result.errorMessage);
         window.location.hash = `#/invoices/${result.data.id}`;
       });
-      return element('section', { className: 'card' }, [
-        element('div', { className: 'card-title', text: rows[0].customer_name }),
-        ...checks.map(({ row, checkbox }) =>
-          element(
-            'label',
-            { className: 'card-row', style: { 'justify-content': 'flex-start', gap: '8px' } },
-            [
-              writable ? element('span', { className: 'checkbox-target' }, [checkbox]) : null,
-              element('div', { className: 'list-item-main' }, [
-                element('a', {
-                  className: 'list-item-title',
-                  text: row.document_number,
-                  attributes: { href: `#/shipping/${row.delivery_note_id}` },
-                }),
-                element('span', {
-                  className: 'list-item-meta',
-                  text: [
-                    `${formatNumber(row.total_base_units, 0)} หน่วย`,
-                    row.customer_reference ?? row.customer_po_number,
-                    row.shipped_at ? `ส่ง ${formatThaiShortDate(row.shipped_at)}` : null,
-                    Number(row.missing_price_count) > 0
-                      ? 'ยังไม่มีราคาใน PO'
-                      : `ค่าสินค้าประมาณ ${formatMoney(row.estimated_subtotal)} บาท (ก่อนหักมัดจำ/VAT)`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · '),
-                }),
-              ]),
-            ]
-          )
-        ),
-        writable ? vat.element : null,
-        writable ? invoicedOn.field : null,
-        writable ? createButton : null,
-        writable
-          ? element('div', {
-              className: 'muted',
-              text: 'มัดจำ/งวดก่อนส่งของ PO จะถูกหักในใบแจ้งหนี้อัตโนมัติตามสัดส่วน',
-            })
-          : null,
-        message.element,
-      ]);
+      return element(
+        'section',
+        {
+          className: 'card',
+          dataset: {
+            pageSearchText: rows
+              .map((row) => [row.customer_name, row.document_number].filter(Boolean).join(' '))
+              .join(' '),
+          },
+        },
+        [
+          element('div', { className: 'card-title', text: rows[0].customer_name }),
+          ...checks.map(({ row, checkbox }) =>
+            element(
+              'label',
+              { className: 'card-row', style: { 'justify-content': 'flex-start', gap: '8px' } },
+              [
+                writable ? element('span', { className: 'checkbox-target' }, [checkbox]) : null,
+                element('div', { className: 'list-item-main' }, [
+                  element('a', {
+                    className: 'list-item-title',
+                    text: row.document_number,
+                    attributes: { href: `#/shipping/${row.delivery_note_id}` },
+                  }),
+                  element('span', {
+                    className: 'list-item-meta',
+                    text: [
+                      `${formatNumber(row.total_base_units, 0)} หน่วย`,
+                      row.customer_reference ?? row.customer_po_number,
+                      row.shipped_at ? `ส่ง ${formatThaiShortDate(row.shipped_at)}` : null,
+                      Number(row.missing_price_count) > 0
+                        ? 'ยังไม่มีราคาใน PO'
+                        : `ค่าสินค้าประมาณ ${formatMoney(row.estimated_subtotal)} บาท (ก่อนหักมัดจำ/VAT)`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
+                  }),
+                ]),
+              ]
+            )
+          ),
+          writable ? vat.element : null,
+          writable ? invoicedOn.field : null,
+          writable ? createButton : null,
+          writable
+            ? element('div', {
+                className: 'muted',
+                text: 'มัดจำ/งวดก่อนส่งของ PO จะถูกหักในใบแจ้งหนี้อัตโนมัติตามสัดส่วน',
+              })
+            : null,
+          message.element,
+        ]
+      );
     });
 
   // แท็บ 2: ใบแจ้งหนี้ค้างรับ → เลือกหลายใบ (ลูกค้าเดียวกัน) → ใบวางบิล
@@ -368,16 +379,27 @@ export async function renderBillingListPage(container, { tab: initialTab }, cont
         if (!result.ok) return message.showError(result.errorMessage);
         window.location.hash = `#/billing/${result.data.id}`;
       });
-      return element('section', { className: 'card' }, [
-        element('div', { className: 'card-row' }, [
-          element('div', { className: 'card-title', text: rows[0].customer_name }),
-          element('strong', { text: `ค้าง ${formatMoney(sum(rows, 'outstanding_amount'))}` }),
-        ]),
-        ...cards,
-        checks.size ? billedOn.field : null,
-        checks.size ? createButton : null,
-        message.element,
-      ]);
+      return element(
+        'section',
+        {
+          className: 'card',
+          dataset: {
+            pageSearchText: rows
+              .map((row) => [row.customer_name, row.document_number].filter(Boolean).join(' '))
+              .join(' '),
+          },
+        },
+        [
+          element('div', { className: 'card-row' }, [
+            element('div', { className: 'card-title', text: rows[0].customer_name }),
+            element('strong', { text: `ค้าง ${formatMoney(sum(rows, 'outstanding_amount'))}` }),
+          ]),
+          ...cards,
+          checks.size ? billedOn.field : null,
+          checks.size ? createButton : null,
+          message.element,
+        ]
+      );
     });
 
   const isCancelled = (row) => row.status === 'cancelled';

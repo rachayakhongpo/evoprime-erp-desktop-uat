@@ -31,7 +31,7 @@ import { renderRdTrialFormPage } from '../modules/rd/rd-trial-form-page.js';
 import { renderRdTrialPage, renderRdTrialPrintPage } from '../modules/rd/rd-trial-page.js';
 import { renderDashboardPage, renderHomePage } from '../modules/dashboard/dashboard-page.js';
 import { renderAccountPage } from '../modules/settings/account-page.js';
-import { renderManualsPage, renderSettingsPage } from '../modules/settings/settings-page.js';
+import { renderSettingsPage } from '../modules/settings/settings-page.js';
 import { renderUserEditPage, renderUsersPage } from '../modules/settings/users-page.js';
 import { renderEntityListPage } from '../modules/settings/master-data/entity-list-page.js';
 import { renderEntityFormPage } from '../modules/settings/master-data/entity-form-page.js';
@@ -100,7 +100,6 @@ import { renderExpenseDetailPage } from '../modules/finance/expense-detail-page.
 import { renderAccountingSettingsPage } from '../modules/settings/accounting-settings-page.js';
 import { renderMonthClosePage } from '../modules/accounting/month-close-page.js';
 import { renderNotificationSettingsPage } from '../modules/settings/notification-settings-page.js';
-import { renderSearchPage } from '../modules/search/search-page.js';
 import { renderReportsPage } from '../modules/reports/reports-page.js';
 import { renderAuditLogPage } from '../modules/audit/audit-log-page.js';
 import { renderLotTracePage } from '../modules/trace/lot-trace-page.js';
@@ -141,7 +140,6 @@ export const ROUTES = [
   { pattern: '/dashboard/:department/:range/:start/:end', render: renderDashboardPage },
   { pattern: '/settings', render: renderSettingsPage },
   { pattern: '/settings/account', render: renderAccountPage },
-  { pattern: '/settings/manuals', render: renderManualsPage },
   { pattern: '/settings/users', render: renderUsersPage, allowedPositions: EXECUTIVE_ONLY },
   { pattern: '/settings/users/:id', render: renderUserEditPage, allowedPositions: EXECUTIVE_ONLY },
   { pattern: '/settings/data/:entity', render: renderEntityListPage },
@@ -252,9 +250,7 @@ export const ROUTES = [
   { pattern: '/settings/company', render: renderCompanyProfilePage },
   { pattern: '/settings/expense-categories', render: renderExpenseCategoriesPage },
   { pattern: '/settings/accounting', render: renderAccountingSettingsPage },
-  // เฟส 4: ค้นหากลาง · ย้อนรอย Lot · ป้าย QR (ทุกตำแหน่ง — เห็นตามสิทธิ์)
-  { pattern: '/search', render: renderSearchPage },
-  { pattern: '/search/:query', render: renderSearchPage },
+  // เฟส 4: ย้อนรอย Lot · ป้าย QR (ทุกตำแหน่ง — เห็นตามสิทธิ์)
   { pattern: '/trace/lots/:lotId', render: renderLotTracePage },
   { pattern: '/labels/qr', render: renderQrLabelsPage },
   { pattern: '/labels/qr/:lotIds', render: renderQrLabelsPage },

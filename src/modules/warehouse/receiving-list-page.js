@@ -102,10 +102,6 @@ export async function renderReceivingListPage(container, _params, context) {
           text: 'สต็อก',
           attributes: { href: '#/stock' },
         }),
-      ],
-    }),
-    pageBody([
-      element('div', { className: 'button-row' }, [
         canWrite(position, 'non_po_receipts')
           ? element('a', {
               className: 'button',
@@ -120,7 +116,9 @@ export async function renderReceivingListPage(container, _params, context) {
               attributes: { href: '#/warehouse/fg/receive' },
             })
           : null,
-      ]),
+      ],
+    }),
+    pageBody([
       renderNonPoSection(nonPoResult.data ?? []),
       section('วันนี้', groups.today),
       section('เลยกำหนด', groups.overdue),

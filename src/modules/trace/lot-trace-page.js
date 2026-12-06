@@ -66,7 +66,7 @@ export async function renderLotTracePage(container, { lotId }, context) {
   ]);
   if (!result.ok || !result.data) {
     container.append(
-      subHeader({ title: 'ย้อนรอย Lot', backHref: '#/search' }),
+      subHeader({ title: 'ย้อนรอย Lot', backHref: '#/stock' }),
       pageBody([emptyState(result.errorMessage ?? 'ไม่พบ Lot')])
     );
     return;

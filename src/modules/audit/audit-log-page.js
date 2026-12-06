@@ -178,13 +178,13 @@ export async function renderAuditLogPage(container, _params, context) {
     ]);
   container.append(
     subHeader({
+      search: searchInput,
       title: 'ประวัติการแก้ไข',
       eyebrow: 'Audit Log',
       backHref: '#/settings',
     }),
     pageBody([
       element('section', { className: 'card workspace-filters' }, [
-        field('ค้นหาประวัติ', searchInput),
         element('div', { className: 'workspace-filter-grid' }, [
           field('ตาราง', tableSelect),
           field('การกระทำ', actionSelect),

@@ -1,7 +1,7 @@
 /**
  * แท็กเอกสาร (เฟส 4) — ชิปแท็ก + เพิ่ม/ลบ บนหน้ารายละเอียดเอกสาร/Lot
  * ตารางที่ใช้: document_tags (ฐานข้อมูลตรวจว่าเห็นเอกสารนี้ได้ก่อนติด/อ่านแท็ก)
- * กติกาสำคัญ: แท็กตั้งเองได้ ≤ 30 ตัวอักษร ไม่มี # หรือ , · กดแท็ก → หน้าค้นหา #แท็ก (เอกสารทั้งหมดที่ติดแท็กนี้)
+ * กติกาสำคัญ: แท็กตั้งเองได้ ≤ 30 ตัวอักษร ไม่มี # หรือ , · แสดงบนเอกสารที่ติดแท็ก
  *             ลบได้: คนติดแท็กเอง หรือผู้บริหาร
  */
 import { element } from './dom.js';
@@ -39,10 +39,9 @@ export function createTagEditor({ dataService, entityType, entityId, profile }) 
     chips.replaceChildren(
       ...tags.map((row) => {
         const removable = row.created_by === profile.id || profile.positionCode === 'executive';
-        const link = element('a', {
+        const link = element('span', {
           className: 'chip-choice',
           text: `#${row.tag}`,
-          attributes: { href: `#/search/${encodeURIComponent(`#${row.tag}`)}` },
         });
         if (!removable) return link;
         const remove = element('button', {

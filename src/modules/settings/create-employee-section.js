@@ -9,7 +9,24 @@ import {
 
 export async function renderCreateEmployeeSection(context, onCreated) {
   const result = await context.dataService.list('positions', { order: [['sort_order', true]] });
-  if (!result.ok) return element('p', { text: result.errorMessage });
+  const dialog = element(
+    'dialog',
+    {
+      className: 'card employee-create-dialog',
+      attributes: { 'aria-labelledby': 'employee-create-title' },
+    },
+    [element('h2', { text: 'สร้างบัญชีพนักงาน', attributes: { id: 'employee-create-title' } })]
+  );
+  const close = element('button', {
+    className: 'button',
+    text: 'ปิด',
+    attributes: { type: 'button' },
+    on: { click: () => dialog.close() },
+  });
+  if (!result.ok) {
+    dialog.append(element('p', { text: result.errorMessage }), close);
+    return dialog;
+  }
   const fields = [
     { name: 'full_name', label: 'ชื่อ–นามสกุล', required: true },
     { name: 'email', label: 'Username (อีเมลพนักงาน)', type: 'email', required: true },
@@ -35,7 +52,11 @@ export async function renderCreateEmployeeSection(context, onCreated) {
     text: 'สร้างบัญชี',
     attributes: { type: 'submit' },
   });
-  const form = element('form', { className: 'form' }, [...inputs, message.element, save]);
+  const form = element('form', { className: 'form' }, [
+    ...inputs,
+    message.element,
+    element('div', { className: 'page-header-actions' }, [close, save]),
+  ]);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const values = readFormValues(form, fields);
@@ -43,9 +64,11 @@ export async function renderCreateEmployeeSection(context, onCreated) {
     values.password = form.elements.namedItem('password').value;
     const error = validateFieldValues(fields, values);
     if (error) return message.showError(error);
+    close.disabled = true;
     setBusy(save, true, 'กำลังสร้างบัญชี…');
     const result = await context.dataService.invokeFunction('create-employee', values);
     setBusy(save, false);
+    close.disabled = false;
     if (!result.ok) return message.showError(result.errorMessage);
     form.reset();
     message.showSuccess(
@@ -53,8 +76,9 @@ export async function renderCreateEmployeeSection(context, onCreated) {
     );
     await onCreated();
   });
-  return element('details', { className: 'card' }, [
-    element('summary', { className: 'card-section-title', text: 'สร้างบัญชีพนักงาน' }),
-    form,
-  ]);
+  dialog.addEventListener('cancel', (event) => {
+    if (save.disabled) event.preventDefault();
+  });
+  dialog.append(form);
+  return dialog;
 }

@@ -1,17 +1,11 @@
-/**
- * หน้าตั้งค่า (ช่องที่ 4 ของเมนูล่าง)
- * ทำอะไร: บัญชีของฉัน + ออกจากระบบ · ทางเข้าข้อมูลหลัก (สาร Supplier ลูกค้า SKU ห้องผลิต) · จัดการผู้ใช้ (ผู้บริหาร)
- * เกี่ยวกับใคร: ทุกคน (แต่ละตำแหน่งเห็นเมนูตามสิทธิ์อ่าน · แก้ได้หรือไม่ ดูในหน้านั้น ๆ)
- */
+/** การตั้งค่าองค์กร คลัง บัญชี และบริการเชื่อมต่อ */
 import { canSeeBilling } from '../../shared/constants/formula-visibility.js';
 import { canWrite } from '../../shared/constants/write-permissions.js';
-import { dashboardsFor } from '../dashboard/dashboard-definitions.js';
 import { POSITIONS } from '../../shared/constants/positions.js';
 import { element } from '../../shared/ui/dom.js';
 import { ICONS } from '../../shared/ui/icons.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { isEntityVisibleTo, MASTER_DATA_ENTITIES } from './master-data/entity-registry.js';
-import { manualLinksFor } from './manual-links.js';
 
 // ตำแหน่งที่ฐานข้อมูลไม่ให้เห็น Supplier (ชื่อ Supplier บอกใบ้ชนิดสาร — DECISIONS ค่าเริ่มต้น #1)
 const POSITIONS_WITHOUT_SUPPLIERS = [POSITIONS.PRODUCTION, POSITIONS.PACKING, POSITIONS.ASSISTANT];
@@ -23,43 +17,6 @@ export function visibleMasterDataEntities(positionCode) {
       isEntityVisibleTo(entity, positionCode) &&
       !(entity.key === 'suppliers' && POSITIONS_WITHOUT_SUPPLIERS.includes(positionCode))
   );
-}
-
-/** การ์ด "ดาวน์โหลดคู่มือของฉัน" (PDF) · ผู้บริหารเห็นคู่มือทุกตำแหน่ง */
-function renderManualCard(profile) {
-  const { mine, all } = manualLinksFor(profile.realPositionCode ?? profile.positionCode);
-  if (!mine && !all.length) return null;
-  const otherManuals = all.filter((link) => link.code !== mine?.code);
-  const download = (link, label) =>
-    element(
-      'a',
-      {
-        className: 'card-row menu-link',
-        attributes: {
-          href: link.href,
-          download: `${link.code}.pdf`,
-          target: '_blank',
-          rel: 'noopener',
-        },
-      },
-      [
-        element('span', { className: 'list-item-title', text: label }),
-        element('span', { iconHtml: ICONS.chevronRight, className: 'muted' }),
-      ]
-    );
-  return element('section', { className: 'card' }, [
-    element('h2', { className: 'card-section-title', text: 'คู่มือการใช้งาน (PDF)' }),
-    mine ? download(mine, `${mine.label} (ของฉัน)`) : null,
-    ...(otherManuals.length
-      ? [
-          element('div', {
-            className: 'card-subtitle',
-            text: 'คู่มือตามตำแหน่ง',
-          }),
-          ...otherManuals.map((link) => download(link, link.label)),
-        ]
-      : []),
-  ]);
 }
 
 function menuLink(href, label) {
@@ -76,74 +33,43 @@ export function renderSettingsPage(container, _params, context) {
   const billing = canSeeBilling(position);
   const groups = [
     [
-      'บัญชีและคู่มือ',
+      'องค์กรและสิทธิ์',
       [
-        ['บัญชีของฉัน', '#/settings/account'],
-        ['คู่มือการใช้งาน', '#/settings/manuals'],
+        ['ข้อมูลบริษัท', '#/settings/company'],
+        isExecutive && ['บัญชีพนักงานและสิทธิ์', '#/settings/users'],
       ],
-    ],
-    [
-      'ข้อมูลหลัก',
-      visibleMasterDataEntities(position).map((entity) => [
-        entity.titlePlural,
-        `#/settings/data/${entity.key}`,
-      ]),
     ],
     [
       'คลังและคุณภาพ',
       [
         ['ตั้งค่าคลัง', '#/settings/inventory'],
         ['แม่แบบ QC', '#/settings/qc-forms'],
-        ['พิมพ์ป้าย QR', '#/labels/qr'],
       ],
     ],
     [
-      'เอกสารและบัญชี',
-      [
-        canWrite(position, 'quotations_view') ? ['ใบเสนอราคา / PI', '#/quotations'] : null,
-        canWrite(position, 'expenses_record') ? ['ค่าใช้จ่ายและเจ้าหนี้', '#/expenses'] : null,
-        ['หมวดค่าใช้จ่าย', '#/settings/expense-categories'],
-        ...(billing
-          ? [
-              ['ใบวางบิลและรับเงิน', '#/billing'],
-              ['รายงานรับ–จ่าย', '#/finance/reports'],
-              ['แดชบอร์ดการเงิน', '#/finance/dashboard'],
-              ['ส่งออก FlowAccount', '#/accounting'],
-              ['ปิดเดือน', '#/accounting/close'],
-              ['ตั้งค่าบัญชี', '#/settings/accounting'],
-            ]
-          : []),
-      ],
+      'การตั้งค่าบัญชี',
+      billing
+        ? [
+            ['หมวดค่าใช้จ่าย', '#/settings/expense-categories'],
+            canWrite(position, 'accounting_settings') && ['ตั้งค่าบัญชี', '#/settings/accounting'],
+          ]
+        : [],
     ],
     [
-      'รายงานและเครื่องมือ',
-      [
-        dashboardsFor(position).length ? ['แดชบอร์ดฝ่าย', '#/dashboard'] : null,
-        canWrite(position, 'rd_projects') ? ['โครงการ R&D', '#/rd'] : null,
-        canWrite(position, 'reports_view') ? ['รายงานโรงงาน', '#/reports'] : null,
-        ['ค้นหาและสแกน QR', '#/search'],
-      ],
+      'บริการเชื่อมต่อและข้อมูล',
+      isExecutive
+        ? [
+            ['แจ้งเตือน LINE', '#/settings/notifications'],
+            ['เก็บถาวร Google Drive', '#/settings/drive-archive'],
+            ['นำเข้าข้อมูลจาก Excel', '#/settings/import'],
+          ]
+        : [],
     ],
-    [
-      'ดูแลระบบ',
-      [
-        ['ข้อมูลบริษัท', '#/settings/company'],
-        ...(isExecutive
-          ? [
-              ['บัญชีพนักงานและสิทธิ์', '#/settings/users'],
-              ['นำเข้าข้อมูลจาก Excel', '#/settings/import'],
-              ['แจ้งเตือน LINE', '#/settings/notifications'],
-              ['ประวัติการแก้ไข', '#/settings/audit'],
-              ['เก็บถาวร Google Drive', '#/settings/drive-archive'],
-            ]
-          : position === POSITIONS.FACTORY_MANAGER
-            ? [['ประวัติแจ้งเตือน LINE', '#/settings/notifications/history']]
-            : []),
-      ],
-    ],
-  ];
+  ]
+    .map(([title, links]) => [title, links.filter(Boolean)])
+    .filter(([, links]) => links.length);
   container.append(
-    subHeader({ title: 'ตั้งค่าระบบ', backHref: '#/' }),
+    subHeader({ title: 'ตั้งค่าระบบ', backHref: '#/', search: false }),
     pageBody([
       element(
         'div',
@@ -151,18 +77,10 @@ export function renderSettingsPage(container, _params, context) {
         groups.map(([title, links]) =>
           element('section', { className: 'card settings-section' }, [
             element('h2', { className: 'card-section-title', text: title }),
-            ...links.filter(Boolean).map(([label, href]) => menuLink(href, label)),
+            ...links.map(([label, href]) => menuLink(href, label)),
           ])
         )
       ),
     ])
-  );
-}
-
-export function renderManualsPage(container, _params, context) {
-  const { profile } = context.sessionStore.getState();
-  container.append(
-    subHeader({ title: 'คู่มือการใช้งาน', backHref: '#/settings' }),
-    pageBody([renderManualCard(profile)])
   );
 }

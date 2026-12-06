@@ -501,3 +501,7 @@
     padding: 36px 22px;
   }
 }
+
+.desktop-top-tasks {
+  margin-inline-start: auto;
+}

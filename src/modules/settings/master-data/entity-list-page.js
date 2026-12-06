@@ -54,10 +54,11 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
       eyebrow: 'ข้อมูลหลัก',
       backHref: '#/settings',
       actions: [addButton],
+      search: searchInput,
     }),
     pageBody([
       element('section', { className: 'card records-panel' }, [
-        element('div', { className: 'records-toolbar' }, [searchInput, countText]),
+        element('div', { className: 'records-toolbar' }, [countText]),
         listElement,
       ]),
     ])

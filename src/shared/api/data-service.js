@@ -173,7 +173,18 @@ export function createDataService(client, { isReadOnly = () => false } = {}) {
         return { ok: false, data: null, errorMessage: 'ยังไม่ได้เปิดบริการนี้สำหรับ Sandbox' };
       }
       try {
-        const { data, error } = await client.functions.invoke(functionName, { body });
+        const request = { body };
+        if (functionName === 'create-employee') {
+          const { data: auth, error: sessionError } = await client.auth.getSession();
+          if (sessionError || !auth?.session?.access_token)
+            return {
+              ok: false,
+              data: null,
+              errorMessage: 'กรุณาเข้าสู่ระบบใหม่ก่อนสร้างบัญชีพนักงาน',
+            };
+          request.headers = { Authorization: `Bearer ${auth.session.access_token}` };
+        }
+        const { data, error } = await client.functions.invoke(functionName, request);
         if (!error) return success(data);
         let message = null;
         try {
@@ -181,7 +192,20 @@ export function createDataService(client, { isReadOnly = () => false } = {}) {
         } catch {
           message = null;
         }
-        console.error(error);
+        if (functionName === 'create-employee' && !message) {
+          const status = error.context?.status;
+          message =
+            {
+              401: 'Supabase ไม่รับเซสชันสำหรับสร้างบัญชี กรุณาเข้าสู่ระบบใหม่และลองอีกครั้ง',
+              403: 'Supabase ปฏิเสธสิทธิ์เรียกบริการสร้างบัญชีพนักงาน',
+              404: 'ไม่พบ Edge Function create-employee ใน Supabase Sandbox',
+              429: 'ส่งคำขอถี่เกินไป กรุณารอสักครู่แล้วลองใหม่',
+            }[status] ??
+            (status >= 500 || error.name === 'FunctionsRelayError'
+              ? 'บริการสร้างบัญชีมีปัญหา กรุณาตรวจ Logs ของ create-employee ใน Supabase Sandbox'
+              : 'ติดต่อบริการสร้างบัญชีไม่ได้ กรุณาตรวจว่า deploy create-employee ใน Supabase Sandbox แล้ว');
+        }
+        if (functionName !== 'create-employee') console.error(error);
         return { ok: false, data: null, errorMessage: message ?? translateDatabaseError(error) };
       } catch (error) {
         return failure(error);

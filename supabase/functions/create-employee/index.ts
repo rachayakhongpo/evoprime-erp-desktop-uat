@@ -42,7 +42,12 @@ export async function handleCreateEmployee(request: Request, admin: any) {
     .select('position_code, is_active, must_change_password')
     .eq('id', identity.user.id)
     .maybeSingle();
-  if (profileError) return json(503, { error: 'ตรวจสอบการตั้งค่าฐานข้อมูล Sandbox' });
+  if (profileError) {
+    console.error('create-employee profile lookup failed', { code: profileError.code });
+    return json(503, {
+      error: 'อ่านสิทธิ์พนักงานไม่ได้ กรุณาตรวจ Migration ชุด 31 ใน Supabase Sandbox',
+    });
+  }
   if (!actor?.is_active || actor.must_change_password || actor.position_code !== 'developer')
     return json(403, { error: 'เฉพาะผู้พัฒนาระบบจึงจะสร้างบัญชีได้' });
 
@@ -71,12 +76,17 @@ export async function handleCreateEmployee(request: Request, admin: any) {
     app_metadata: { erp_initial_position: position, erp_created_by: identity.user.id },
   });
   if (error || !data?.user) {
-    if (['email_exists', 'user_already_exists'].includes(error?.code))
+    if (['email_exists', 'user_already_exists', 'identity_already_exists'].includes(error?.code))
       return json(409, { error: 'อีเมลนี้มีบัญชีอยู่แล้ว' });
     if (error?.code === 'weak_password')
       return json(400, { error: 'รหัสชั่วคราวไม่ตรงตามเงื่อนไขของ Supabase' });
+    console.error('create-employee Auth creation failed', {
+      code: error?.code,
+      status: error?.status,
+    });
     return json(500, {
-      error: 'สร้างบัญชีไม่สำเร็จ ตรวจ Migration และการตั้งค่า Supabase Sandbox',
+      error:
+        'Supabase Auth สร้างบัญชีไม่สำเร็จ กรุณาตรวจ Auth Logs และ Migration ชุด 31 / 34 ใน Sandbox',
     });
   }
   return json(201, { user_id: data.user.id, email: data.user.email });
@@ -85,12 +95,25 @@ export async function handleCreateEmployee(request: Request, admin: any) {
 declare const Deno: any;
 if (typeof Deno !== 'undefined') {
   const { createClient } = await import('npm:@supabase/supabase-js@2');
-  const admin = createClient(
-    Deno.env.get('SUPABASE_URL'),
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
-    {
-      auth: { autoRefreshToken: false, persistSession: false },
+  const url = Deno.env.get('SUPABASE_URL');
+  const secretKeys = Deno.env.get('SUPABASE_SECRET_KEYS');
+  const secretKey = secretKeys ? JSON.parse(secretKeys).default : null;
+  const key = secretKey || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const admin =
+    url && key
+      ? createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
+      : null;
+
+  Deno.serve(async (request: Request) => {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (!admin) return json(503, { error: 'Edge Function ไม่มีค่าการเชื่อมต่อ Supabase Sandbox' });
+    try {
+      return await handleCreateEmployee(request, admin);
+    } catch {
+      console.error('create-employee request failed unexpectedly');
+      return json(500, {
+        error: 'บริการสร้างบัญชีทำงานผิดพลาด กรุณาตรวจ Logs ของ create-employee',
+      });
     }
-  );
-  Deno.serve((request: Request) => handleCreateEmployee(request, admin));
+  });
 }

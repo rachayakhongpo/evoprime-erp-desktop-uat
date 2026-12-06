@@ -8,7 +8,7 @@
 import { canWrite } from '../../shared/constants/write-permissions.js';
 import { element } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
-import { pageBody, subHeader } from '../../shared/ui/page-header.js';
+import { createAction, pageBody, subHeader } from '../../shared/ui/page-header.js';
 
 export async function renderExpenseCategoriesPage(container, _params, context) {
   const { dataService } = context;
@@ -80,7 +80,13 @@ export async function renderExpenseCategoriesPage(container, _params, context) {
     });
     return element(
       'div',
-      { className: 'card', style: { gap: '8px', opacity: category.is_active ? '1' : '0.6' } },
+      {
+        className: 'card',
+        dataset: {
+          pageSearchText: [category.name, category.account_code].filter(Boolean).join(' '),
+        },
+        style: { gap: '8px', opacity: category.is_active ? '1' : '0.6' },
+      },
       [
         name,
         account,
@@ -123,11 +129,19 @@ export async function renderExpenseCategoriesPage(container, _params, context) {
     reload();
   });
 
+  const createSection = writable
+    ? element('section', { className: 'card page-create-section', attributes: { hidden: true } }, [
+        newName,
+        newAccount,
+        addButton,
+      ])
+    : null;
   container.append(
     subHeader({
       title: 'หมวดค่าใช้จ่าย',
       eyebrow: 'ตั้งค่า · ผังบัญชี FlowAccount',
       backHref: '#/settings',
+      actions: [createSection && createAction('+ เพิ่มหมวด', createSection)],
     }),
     pageBody([
       element('div', {
@@ -135,7 +149,7 @@ export async function renderExpenseCategoriesPage(container, _params, context) {
         text: 'แต่ละหมวดผูกรหัสผังบัญชีของบริษัทใน FlowAccount — ไฟล์ค่าใช้จ่ายจะส่ง "รหัส / ชื่อบัญชี" ตามหมวดที่เลือก',
       }),
       ...(categoryResult.data ?? []).map(categoryRow),
-      writable ? element('section', { className: 'card' }, [newName, newAccount, addButton]) : null,
+      createSection,
       writable
         ? null
         : element('div', { className: 'muted', text: 'แก้ได้เฉพาะผู้บริหาร/การเงิน' }),

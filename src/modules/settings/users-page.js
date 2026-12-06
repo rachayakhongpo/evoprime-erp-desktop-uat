@@ -172,7 +172,7 @@ export async function renderUserEditPage(container, { id }, context) {
     },
     {
       name: 'is_active',
-      label: 'ใช้งานได้ (ไม่ติ๊ก = ปิดบัญชี เข้าระบบแล้วไม่เห็นข้อมูล)',
+      label: 'อนุญาตให้เข้าใช้งาน',
       type: 'checkbox',
       readOnly: protectedAccess,
     },

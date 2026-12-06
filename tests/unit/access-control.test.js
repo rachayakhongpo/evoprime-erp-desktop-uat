@@ -82,3 +82,15 @@ describe('describeNoAccessReason', () => {
     expect(describeNoAccessReason(PRODUCTION)).toContain('ไม่มีสิทธิ์');
   });
 });
+
+it('blocks disabled employees before the password-change requirement', () => {
+  const auth = {
+    session: {},
+    profile: { isActive: false, positionCode: 'sales', mustChangePassword: true },
+  };
+  expect(decideRedirect({ pattern: '/login', access: ACCESS.PUBLIC }, auth)).toBe('/no-access');
+  expect(decideRedirect({ pattern: '/reset-password', access: ACCESS.SIGNED_IN }, auth)).toBe(
+    '/no-access'
+  );
+  expect(decideRedirect({ pattern: '/no-access', access: ACCESS.SIGNED_IN }, auth)).toBeNull();
+});

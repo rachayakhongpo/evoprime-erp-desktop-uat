@@ -42,7 +42,15 @@ export function isActiveStaff(profile) {
  * @returns {string|null} path ที่ต้องพาไป หรือ null = เปิดหน้านี้ได้
  */
 export function decideRedirect(route, { session, profile }) {
-  if (session && profile?.mustChangePassword && route.pattern !== RESET_PASSWORD_PATH) {
+  if (session && profile?.isActive === false && route.pattern !== NO_ACCESS_PATH) {
+    return NO_ACCESS_PATH;
+  }
+  if (
+    session &&
+    profile?.isActive !== false &&
+    profile?.mustChangePassword &&
+    route.pattern !== RESET_PASSWORD_PATH
+  ) {
     return RESET_PASSWORD_PATH;
   }
   const access = route.access ?? ACCESS.STAFF;

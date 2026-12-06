@@ -1472,3 +1472,10 @@ details[open] > summary {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.app-shell .app-content dialog.record-edit-dialog .action-bar {
+  position: static;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}

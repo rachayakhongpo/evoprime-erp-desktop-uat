@@ -282,7 +282,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     actions.print
       ? element('a', {
           className: 'button',
-          text: 'พิมพ์ A4',
+          text: 'พรีวิว / พิมพ์ A4',
           attributes: { href: `#/quotations/${id}/print` },
         })
       : null,
@@ -294,8 +294,6 @@ export async function renderQuotationDetailPage(container, { id }, context) {
       : null,
   ].filter(Boolean);
 
-  const primaryActions = buttons.filter((button) => button.classList.contains('is-primary'));
-  const otherActions = buttons.filter((button) => !button.classList.contains('is-primary'));
   const nextStep = hasMissingPrices
     ? 'ใส่ราคาให้ครบก่อนส่งเอกสาร'
     : {
@@ -309,22 +307,16 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     element('h2', { className: 'card-section-title', text: 'ขั้นตอนถัดไป' }),
     nextStep ? element('p', { text: nextStep }) : null,
     message.element,
-    quotation.customer_po_id
-      ? element('a', {
-          className: 'button is-primary',
-          text: `เปิด PO ${quotation.customer_po_number ?? 'ลูกค้า'}`,
-          attributes: { href: `#/customer-pos/${quotation.customer_po_id}` },
-        })
-      : null,
-    primaryActions.length
-      ? element('div', { className: 'workflow-actions' }, primaryActions)
-      : null,
-    otherActions.length
-      ? element('details', {}, [
-          element('summary', { text: 'คำสั่งอื่น' }),
-          element('div', { className: 'workflow-actions' }, otherActions),
-        ])
-      : null,
+    element('div', { className: 'workflow-actions quotation-action-bar' }, [
+      ...buttons,
+      quotation.customer_po_id
+        ? element('a', {
+            className: 'button is-primary',
+            text: `เปิด PO ${quotation.customer_po_number ?? 'ลูกค้า'}`,
+            attributes: { href: `#/customer-pos/${quotation.customer_po_id}` },
+          })
+        : null,
+    ]),
   ]);
 
   const meta = (label, value) =>
@@ -410,11 +402,11 @@ export async function renderQuotationPrintPage(container, { id }, context) {
   const meta = (label, value) =>
     element('div', {}, [
       element('span', { className: 'muted', text: `${label}: ` }),
-      element('strong', { text: value ?? '-' }),
+      element('strong', { className: 'commercial-multiline', text: value ?? '-' }),
     ]);
   const printButton = element('button', {
     className: 'button is-compact',
-    text: 'พิมพ์',
+    text: 'พิมพ์ / บันทึก PDF',
     attributes: { type: 'button' },
     on: { click: () => window.print() },
   });
@@ -426,44 +418,48 @@ export async function renderQuotationPrintPage(container, { id }, context) {
         : '';
   container.append(
     subHeader({
-      title: `พิมพ์ ${quotation.document_number}`,
+      title: `พรีวิว ${quotation.document_number}`,
       backHref: `#/quotations/${id}`,
       actions: [printButton],
     }),
     pageBody([
-      element('article', { className: 'a4-document' }, [
+      element('article', { className: 'a4-document quotation-paper' }, [
         documentHeader(
-          company,
+          { ...company, logoUrl: company.logoUrl ?? '/evo-prime-logo.webp' },
           `${salesDocumentTitle(quotation)}${draftMark}`,
           quotation.document_number
         ),
-        element('div', { className: 'a4-meta' }, [
-          meta('ลูกค้า', quotation.customer_legal_name),
-          meta('วันที่', formatThaiShortDate(quotation.quoted_on)),
-          meta('ที่อยู่', quotation.customer_address),
-          meta('ยืนราคาถึง', formatThaiShortDate(quotation.valid_until)),
-          meta(
-            'เลขผู้เสียภาษี',
-            [quotation.customer_tax_id, quotation.customer_branch_name]
-              .filter(Boolean)
-              .join(' · ') || null
-          ),
-          meta(
-            'กำหนดส่ง',
-            quotation.requested_delivery_date
-              ? formatThaiShortDate(quotation.requested_delivery_date)
-              : null
-          ),
-          meta(
-            'ผู้ติดต่อ',
-            [quotation.customer_contact_name, quotation.customer_phone]
-              .filter(Boolean)
-              .join(' · ') || null
-          ),
+        element('div', { className: 'a4-meta quotation-paper-meta' }, [
+          element('div', { className: 'quotation-paper-column' }, [
+            meta('ลูกค้า', quotation.customer_legal_name ?? quotation.customer_name),
+            meta('ที่อยู่', quotation.customer_address),
+            meta(
+              'เลขผู้เสียภาษี',
+              [quotation.customer_tax_id, quotation.customer_branch_name]
+                .filter(Boolean)
+                .join(' · ') || null
+            ),
+            meta(
+              'ผู้ติดต่อ',
+              [quotation.customer_contact_name, quotation.customer_phone]
+                .filter(Boolean)
+                .join(' · ') || null
+            ),
+          ]),
+          element('div', { className: 'quotation-paper-column' }, [
+            meta('วันที่', formatThaiShortDate(quotation.quoted_on)),
+            meta('ยืนราคาถึง', formatThaiShortDate(quotation.valid_until)),
+            meta(
+              'กำหนดส่ง',
+              quotation.requested_delivery_date
+                ? formatThaiShortDate(quotation.requested_delivery_date)
+                : null
+            ),
+            showPrices ? meta('เงื่อนไขชำระ', quotation.payment_terms) : null,
+          ]),
         ]),
         itemTable(items, { showAgreed: false, showPrices }),
         showPrices ? totalsBlock(quotation) : null,
-        showPrices ? commercialTerms(quotation.payment_terms) : null,
         quotation.notes
           ? element('div', {
               className: 'commercial-multiline',

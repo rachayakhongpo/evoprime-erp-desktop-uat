@@ -7,7 +7,7 @@
  * กติกาสำคัญ: ยอดขาย/ค่าใช้จ่ายเป็นยอดก่อน VAT · ลูกหนี้/เจ้าหนี้เป็นยอดคงค้าง ณ วันนี้
  */
 import { chartPng, barList } from '../../shared/ui/bar-chart.js';
-import { element, emptyState } from '../../shared/ui/dom.js';
+import { element } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { formatMoney, formatNumber } from '../../shared/utils/thai-format.js';
@@ -36,18 +36,23 @@ const PAYABLE_KEYS = [
 ];
 const money = (value) => formatMoney(value);
 const section = (title, children) =>
-  element('section', { className: 'card' }, [
+  element('section', { className: 'card finance-report-card' }, [
     element('h2', { className: 'card-section-title', text: title }),
     ...children,
   ]);
-const stat = (label, value, color) =>
-  element('div', { className: 'stat-tile' }, [
+const stat = (label, value) =>
+  element('div', { className: 'finance-amount' }, [
     element('span', { className: 'stat-label', text: label }),
-    element('span', {
-      className: 'stat-value',
-      text: value,
-      style: { 'font-size': '17px', ...(color ? { color } : {}) },
-    }),
+    element('strong', { text: value }),
+  ]);
+
+const reportGroup = (title, hint, children) =>
+  element('section', { className: 'finance-report-group' }, [
+    element('div', { className: 'finance-group-title' }, [
+      element('h2', { className: 'workspace-section-title', text: title }),
+      hint ? element('span', { className: 'muted', text: hint }) : null,
+    ]),
+    element('div', { className: 'finance-report-grid' }, children),
   ]);
 /** ตารางข้อมูลคู่กราฟ (อ่านค่าละเอียด/ผู้ใช้ที่ไม่ดูสี) */
 const table = (headers, rows) =>
@@ -108,24 +113,23 @@ export async function renderFinanceDashboardPage(container, { month, range }, co
 
   const receivableTotal = sumBy(data.receivables, 'outstanding_amount');
   const payableTotal = sumBy(data.payables, 'outstanding_amount');
-  const stats = element('div', { className: 'stat-grid' }, [
-    stat('ยอดขาย (ก่อน VAT)', money(sumBy(data.months, 'amount'))),
+  const periodStats = [
+    stat('ยอดขายก่อน VAT', money(sumBy(data.months, 'amount'))),
+    stat('ค่าใช้จ่ายก่อน VAT', money(sumBy(data.expenses, 'amount'))),
+    data.margins ? stat('กำไรขั้นต้น', money(sumBy(data.margins, 'gross_profit'))) : null,
+  ];
+  const outstandingStats = [
     stat('ลูกหนี้คงค้าง', money(receivableTotal)),
     stat('เจ้าหนี้คงค้าง', money(payableTotal)),
-    stat('ค่าใช้จ่าย (ก่อน VAT)', money(sumBy(data.expenses, 'amount'))),
-    data.margins
-      ? stat('กำไรขั้นต้น', money(sumBy(data.margins, 'gross_profit')), 'var(--color-teal)')
-      : null,
-  ]);
-
+  ];
   const agingTotals = (rows, keys) =>
     AGING_BUCKETS.map((bucket, index) => ({
       label: bucket.label,
       value: sumBy(rows, keys[index]),
     }));
 
-  const sections = [
-    section(`ยอดขายต่อเดือน (ก่อน VAT) · ${data.periodLabel}`, [
+  const sections = {
+    monthlySales: section('ยอดขายรายเดือน', [
       barList({
         rows: data.months.map((row) => ({ label: thaiMonthLabel(row.month), value: row.amount })),
         format: money,
@@ -133,7 +137,7 @@ export async function renderFinanceDashboardPage(container, { month, range }, co
         emptyText: 'ยังไม่มียอดขายในช่วงนี้',
       }),
     ]),
-    section('ยอดขายตามลูกค้า (ก่อน VAT)', [
+    customerSales: section('ยอดขายตามลูกค้า', [
       barList({
         rows: data.customers.map((row) => ({ label: row.name, value: row.amount })),
         format: money,
@@ -141,7 +145,7 @@ export async function renderFinanceDashboardPage(container, { month, range }, co
         emptyText: 'ยังไม่มียอดขายในช่วงนี้',
       }),
     ]),
-    section(`ลูกหนี้คงค้าง ${money(receivableTotal)} บาท · อายุหนี้`, [
+    receivables: section('อายุลูกหนี้', [
       barList({
         rows: agingTotals(
           data.receivables,
@@ -164,7 +168,7 @@ export async function renderFinanceDashboardPage(container, { month, range }, co
           )
         : null,
     ]),
-    section(`เจ้าหนี้คงค้าง ${money(payableTotal)} บาท · อายุหนี้`, [
+    payables: section('อายุเจ้าหนี้', [
       barList({
         rows: agingTotals(data.payables, PAYABLE_KEYS),
         format: money,
@@ -173,7 +177,7 @@ export async function renderFinanceDashboardPage(container, { month, range }, co
       }),
       data.payables.length
         ? table(
-            ['Supplier', 'ใบ', 'ยังไม่ถึง', 'เกินกำหนด', 'รวม'],
+            ['ผู้ขาย', 'ใบ', 'ยังไม่ถึง', 'เกินกำหนด', 'รวม'],
             data.payables.map((row) => [
               row.supplier_name,
               String(row.document_count),
@@ -184,7 +188,7 @@ export async function renderFinanceDashboardPage(container, { month, range }, co
           )
         : null,
     ]),
-    section('ค่าใช้จ่ายตามหมวด (ก่อน VAT)', [
+    expenses: section('ค่าใช้จ่ายตามหมวด', [
       barList({
         rows: data.expenses.map((row) => ({
           label: `${row.name} (${row.account_code})`,
@@ -195,7 +199,7 @@ export async function renderFinanceDashboardPage(container, { month, range }, co
         emptyText: 'ยังไม่มีค่าใช้จ่ายในช่วงนี้',
       }),
     ]),
-    data.margins
+    margins: data.margins
       ? section('ต้นทุนจริง vs ราคาขาย · กำไรขั้นต้น (ผู้บริหาร)', [
           data.margins.length
             ? table(
@@ -216,7 +220,7 @@ export async function renderFinanceDashboardPage(container, { month, range }, co
           }),
         ])
       : null,
-  ];
+  };
 
   const excelButton = element('button', {
     className: 'button is-compact',
@@ -251,23 +255,43 @@ export async function renderFinanceDashboardPage(container, { month, range }, co
       actions: [excelButton, printButton],
     }),
     pageBody([
-      element('div', { className: 'card no-print' }, [
+      element('div', { className: 'card finance-filter no-print' }, [
         element('label', { className: 'field' }, [
-          element('span', { className: 'field-label', text: 'ถึงเดือน' }),
+          element('span', { className: 'field-label', text: 'เดือนสิ้นสุด' }),
           monthInput,
         ]),
-        element('div', { className: 'chip-choices' }, rangeButtons),
+        element(
+          'div',
+          { className: 'chip-choices', attributes: { role: 'group', 'aria-label': 'ช่วงเวลา' } },
+          rangeButtons
+        ),
       ]),
-      element('div', { className: 'print-only', text: `Dashboard การเงิน ${data.periodLabel}` }),
-      element('div', { className: 'dashboard-print list' }, [stats, ...sections]),
-      data.customers.length || data.receivables.length || data.payables.length
-        ? null
-        : emptyState('ยังไม่มีข้อมูลการเงิน'),
-      element('div', {
-        className: 'muted',
-        text: 'PDF: กด "PDF/พิมพ์" แล้วเลือกปลายทาง "บันทึกเป็น PDF" (A4 1-2 หน้า)',
-      }),
+      element('div', { className: 'print-only', text: `แดชบอร์ดการเงิน · ${data.periodLabel}` }),
       message.element,
+      element('div', { className: 'finance-dashboard dashboard-print' }, [
+        element('div', { className: 'finance-overview' }, [
+          section('ผลประกอบการ', [
+            element('p', { className: 'muted', text: `${data.periodLabel} · บาท` }),
+            element('div', { className: 'finance-amounts' }, periodStats),
+          ]),
+          section('ยอดคงค้าง', [
+            element('p', { className: 'muted', text: 'ณ วันที่เปิดรายงาน · บาท' }),
+            element('div', { className: 'finance-amounts' }, outstandingStats),
+          ]),
+        ]),
+        reportGroup('ลูกหนี้และเจ้าหนี้', 'ยอดคงค้างแยกตามอายุหนี้', [
+          sections.receivables,
+          sections.payables,
+        ]),
+        reportGroup('ยอดขายและค่าใช้จ่าย', 'ตามช่วงที่เลือก · ก่อน VAT', [
+          sections.monthlySales,
+          sections.customerSales,
+          sections.expenses,
+        ]),
+        sections.margins
+          ? reportGroup('กำไรตามสินค้า', 'ตามช่วงที่เลือก', [sections.margins])
+          : null,
+      ]),
     ])
   );
 }

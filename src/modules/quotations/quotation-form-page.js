@@ -113,7 +113,22 @@ export async function renderQuotationFormPage(container, { id }, context) {
   // ---------- รายการ ----------
   const rows = [];
   const rowList = element('div', { className: 'list' });
-  const totalsLine = element('div', { className: 'callout tone-teal' });
+  const totalValues = ['ก่อน VAT', 'VAT', 'ยอดรวม (บาท)'].map((label) => ({
+    label,
+    value: element('dd', { text: '0.00' }),
+  }));
+  const approvalNotice = element('p', { className: 'callout tone-gold' });
+  approvalNotice.hidden = true;
+  const totalsLine = element('div', {}, [
+    element(
+      'dl',
+      { className: 'sales-totals', attributes: { 'aria-live': 'polite' } },
+      totalValues.map(({ label, value }) =>
+        element('div', {}, [element('dt', { text: label }), value])
+      )
+    ),
+    approvalNotice,
+  ]);
 
   const skuOptionsFor = (customerId) => {
     // SKU ของลูกค้ารายนี้ขึ้นก่อน
@@ -168,8 +183,13 @@ export async function renderQuotationFormPage(container, { id }, context) {
         row.priceInput.value !== '' &&
         checkPrice(row.priceInput.value, agreedBySku[row.skuSelect.value]).needsApproval
     );
-    totalsLine.className = `callout ${needsApproval ? 'tone-gold' : 'tone-teal'}`;
-    totalsLine.textContent = `ก่อน VAT ${formatMoney(totals.subtotal)} · VAT ${formatMoney(totals.vat)} · รวม ${formatMoney(totals.total)} บาท${needsApproval ? ' · มีราคาต่ำกว่าราคาตกลง → ผู้บริหารอนุมัติก่อนส่ง' : ''}`;
+    [totals.subtotal, totals.vat, totals.total].forEach((amount, index) => {
+      totalValues[index].value.textContent = formatMoney(amount);
+    });
+    approvalNotice.hidden = !needsApproval;
+    approvalNotice.textContent = needsApproval
+      ? 'มีรายการที่ต้องให้ผู้บริหารอนุมัติราคาก่อนส่ง'
+      : '';
   };
 
   const addRow = (item = {}) => {
@@ -216,7 +236,7 @@ export async function renderQuotationFormPage(container, { id }, context) {
       refreshLevels();
       // เติมราคาตกลงต่อซองให้ (แก้ได้)
       const agreed = agreedBySku[skuSelect.value];
-      priceInput.value = agreed == null ? '' : String(Number(agreed));
+      priceInput.value = agreed === null || agreed === undefined ? '' : String(Number(agreed));
       recompute();
     });
     [quantityInput, levelSelect, priceInput].forEach((control) =>
@@ -231,7 +251,7 @@ export async function renderQuotationFormPage(container, { id }, context) {
       text: '✕',
       attributes: { type: 'button', 'aria-label': 'ลบรายการ' },
     });
-    const rowElement = element('div', { className: 'card' }, [
+    const rowElement = element('div', { className: 'card sales-line' }, [
       field('SKU', skuSelect),
       element('div', { className: 'quotation-row-grid' }, [
         field('จำนวน', quantityInput),
@@ -315,32 +335,47 @@ export async function renderQuotationFormPage(container, { id }, context) {
       backHref: id ? `#/quotations/${id}` : '#/quotations',
     }),
     pageBody([
-      element('section', { className: 'card form' }, [
-        element('div', { className: 'quotation-row-grid' }, [
-          field('ประเภทเอกสาร', documentKind),
-          field('ลูกค้า', customerSelect),
+      element('div', { className: 'sales-editor' }, [
+        element('div', { className: 'sales-editor-main' }, [
+          element('section', { className: 'card form record-editor' }, [
+            element('h2', { className: 'card-section-title', text: 'ข้อมูลเอกสาร' }),
+            element('div', { className: 'field-grid' }, [
+              field('ประเภทเอกสาร', documentKind),
+              field('ลูกค้า', customerSelect),
+              field('ยืนราคาถึง', validUntil),
+              field('กำหนดส่ง', deliveryDate),
+              showPrices ? field('VAT (%)', vatInput) : null,
+            ]),
+            showPrices ? field('เงื่อนไขการชำระเงิน', termsInput) : null,
+            field('หมายเหตุ', notesInput),
+          ]),
+          element('section', { className: 'card record-editor' }, [
+            element('div', { className: 'sales-line-heading' }, [
+              element('h2', { className: 'card-section-title', text: 'รายการสินค้า' }),
+              addButton,
+            ]),
+            rowList,
+          ]),
         ]),
-        element('div', { className: 'quotation-row-grid' }, [
-          field('ยืนราคาถึง', validUntil, 'เลยวันนี้ = หมดอายุ'),
-          field('กำหนดส่ง', deliveryDate),
-          showPrices ? field('VAT (%)', vatInput) : null,
+        element('aside', { className: 'card record-editor sales-summary' }, [
+          element('h2', { className: 'card-section-title', text: 'สรุปเอกสาร' }),
+          showPrices
+            ? totalsLine
+            : element('p', {
+                className: 'muted',
+                text: 'การเงินหรือผู้บริหารจะระบุราคาและเงื่อนไขก่อนส่งเอกสาร',
+              }),
+          message.element,
+          element('div', { className: 'sales-summary-actions' }, [
+            element('a', {
+              className: 'button',
+              text: 'ยกเลิก',
+              attributes: { href: id ? `#/quotations/${id}` : '#/quotations' },
+            }),
+            saveButton,
+          ]),
         ]),
-        showPrices
-          ? field('เงื่อนไขการชำระเงิน', termsInput, 'กรอกเงื่อนไขตามที่ตกลงสำหรับเอกสารใบนี้')
-          : null,
-        field('หมายเหตุ', notesInput),
       ]),
-      element('h2', { className: 'section-heading-title', text: 'รายการ' }),
-      rowList,
-      addButton,
-      showPrices
-        ? totalsLine
-        : element('div', {
-            className: 'callout tone-gold',
-            text: 'วางแผนกรอกจำนวน/กำหนดส่งเท่านั้น — การเงิน/ผู้บริหารใส่ราคาแล้วส่งลูกค้า (ขึ้นการ์ด "รอใส่ราคา")',
-          }),
-      message.element,
-    ]),
-    element('div', { className: 'action-bar' }, [saveButton])
+    ])
   );
 }

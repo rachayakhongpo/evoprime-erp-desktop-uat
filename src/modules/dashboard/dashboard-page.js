@@ -199,7 +199,7 @@ export async function renderDashboardPage(container, params, context, { isHome =
     greeting: `สวัสดี คุณ${profile.nickname || profile.fullName}`,
     roleText: `${profile.positionName ?? profile.positionCode} · Dashboard ${definition.title}`,
   };
-  let header = isHome
+  const header = isHome
     ? heroHeader(heroOptions)
     : subHeader({
         title: definition.title,
@@ -207,15 +207,23 @@ export async function renderDashboardPage(container, params, context, { isHome =
         backHref: '#/',
         actions: [excelButton, printButton],
       });
+  header.classList.add('dashboard-header');
   container.append(
     header,
     pageBody(
       [
-        tabs,
-        element('div', { className: 'card no-print' }, [
-          rangeChips,
+        element('section', { className: 'card dashboard-controls no-print' }, [
+          tabs,
+          element('div', { className: 'dashboard-toolbar' }, [
+            element('div', { className: 'dashboard-dates' }, [
+              element('strong', { text: periodLabel }),
+              rangeChips,
+            ]),
+            isHome
+              ? element('div', { className: 'dashboard-export' }, [excelButton, printButton])
+              : null,
+          ]),
           customRow,
-          isHome ? element('div', { className: 'button-row' }, [excelButton, printButton]) : null,
         ]),
         element('div', {
           className: 'print-only',
@@ -224,7 +232,12 @@ export async function renderDashboardPage(container, params, context, { isHome =
         message.element,
         // แท็บเล็ต/จอใหญ่: Dashboard ซ้าย · งานของฉัน/งานค้างขวา · มือถือ: เรียงลงมา
         element('div', { className: 'dashboard-layout dashboard-print' }, [
-          element('div', { className: 'list' }, [statGrid, chartArea]),
+          element(
+            'section',
+            { className: 'dashboard-metrics', attributes: { 'aria-label': 'ตัวเลขสำคัญ' } },
+            [statGrid]
+          ),
+          chartArea,
           element('aside', { className: 'list dashboard-tasks' }, [
             element('div', { className: 'section-heading' }, [
               element('h2', {
@@ -236,10 +249,6 @@ export async function renderDashboardPage(container, params, context, { isHome =
             taskList,
           ]),
         ]),
-        element('div', {
-          className: 'muted no-print',
-          text: 'ตัวเลขคำนวณจากข้อมูลจริงในระบบ · แตะตัวเลขเพื่อไปหน้าทำงาน · PDF: กด "พิมพ์ A4" แล้วเลือก "บันทึกเป็น PDF"',
-        }),
       ].filter(Boolean)
     )
   );
@@ -275,8 +284,8 @@ export async function renderDashboardPage(container, params, context, { isHome =
   ]);
   if (isHome) {
     const updatedHeader = heroHeader({ ...heroOptions, notificationCount: tasks.length });
+    updatedHeader.classList.add('dashboard-header');
     header.replaceWith(updatedHeader);
-    header = updatedHeader;
   }
 
   excelButton.addEventListener('click', async () => {

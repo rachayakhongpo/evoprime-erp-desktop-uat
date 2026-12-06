@@ -5,6 +5,7 @@
 @import './tokens.css';
 @import './components.css';
 @import './desktop.css';
+@import './evo-theme.css';
 
 * {
   box-sizing: border-box;

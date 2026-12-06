@@ -51,7 +51,7 @@ export async function renderEntityFormPage(container, { entity: entityKey, id },
   }));
   const form = element(
     'form',
-    { className: 'form', attributes: { novalidate: true } },
+    { className: 'form record-form', attributes: { novalidate: true } },
     definitions.map((definition) =>
       createFormField(
         definition,
@@ -74,7 +74,8 @@ export async function renderEntityFormPage(container, { entity: entityKey, id },
       backHref: listHref,
     }),
     pageBody([
-      element('section', { className: 'card' }, [
+      element('section', { className: 'card record-editor' }, [
+        element('h2', { className: 'card-section-title', text: `ข้อมูล${entity.titleSingular}` }),
         !writable
           ? element('p', { className: 'muted', text: 'ตำแหน่งของคุณดูได้อย่างเดียว' })
           : null,
@@ -94,7 +95,12 @@ export async function renderEntityFormPage(container, { entity: entityKey, id },
           })
         : null,
     ]),
-    writable ? element('div', { className: 'action-bar' }, [saveButton]) : ''
+    writable
+      ? element('div', { className: 'action-bar' }, [
+          element('a', { className: 'button', text: 'ยกเลิก', attributes: { href: listHref } }),
+          saveButton,
+        ])
+      : null
   );
 
   form.addEventListener('submit', async (event) => {

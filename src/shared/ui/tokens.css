@@ -3,6 +3,22 @@
  * กติกา: ห้ามใส่รหัสสีตรง ๆ ในไฟล์อื่น ให้ใช้ var(--...) จากไฟล์นี้ เปลี่ยนสีทั้งระบบได้ที่เดียว
  */
 :root {
+  --brand-ink: #222451;
+  --brand-action: #5541ac;
+  --brand-action-hover: #44308f;
+  --brand-blue: #2c68d2;
+  --brand-violet: #743cc2;
+  --brand-cyan: #26bbd4;
+  --brand-gradient: linear-gradient(
+    112deg,
+    var(--brand-cyan),
+    var(--brand-blue) 52%,
+    var(--brand-violet)
+  );
+  --brand-surface: #f5f7ff;
+  --brand-soft: #eeebff;
+  --brand-focus: #4d63c9;
+
   /* สีตามฝ่าย */
   --color-navy: #2e3456; /* หัวหน้าสำนักงาน/ผู้บริหาร · ปุ่มหลัก */
   --color-navy-soft: #3e4670;

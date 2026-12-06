@@ -9,6 +9,7 @@
 
 const MESSAGES_BY_CODE = {
   invalid_credentials: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+  user_not_found: 'ไม่พบอีเมลนี้ในระบบ กรุณาตรวจอีเมลที่ใช้เข้าสู่ระบบหรือแจ้งผู้ดูแลบัญชี',
   email_not_confirmed: 'บัญชีนี้ยังไม่ได้ยืนยันอีเมล กรุณาแจ้งผู้บริหาร',
   user_banned: 'บัญชีนี้ถูกระงับ กรุณาแจ้งผู้บริหาร',
   over_request_rate_limit: 'ลองหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่',
@@ -28,7 +29,9 @@ const HTTP_TOO_MANY_REQUESTS = 429;
 export function translateAuthError(error) {
   if (!error) return null;
   if (error.code && MESSAGES_BY_CODE[error.code]) return MESSAGES_BY_CODE[error.code];
-  // supabase-js ตั้งชื่อ error นี้เมื่อเรียกเซิร์ฟเวอร์ไม่ถึง (เน็ตหลุด)
+  if (error.name === 'AuthRetryableFetchError' && error.status >= 500) {
+    return 'ระบบยืนยันตัวตนขัดข้องชั่วคราว กรุณาลองใหม่ หรือติดต่อผู้ดูแลระบบ';
+  }
   if (error.name === 'AuthRetryableFetchError' || error.name === 'TypeError') {
     return NETWORK_ERROR_MESSAGE;
   }

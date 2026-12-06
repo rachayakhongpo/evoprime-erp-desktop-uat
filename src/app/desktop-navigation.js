@@ -150,36 +150,47 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
   });
   const menu = element('div', { className: 'desktop-menu' });
   const profileText = element('span', { className: 'desktop-profile' });
+  const logo = element(
+    'a',
+    {
+      className: 'desktop-brand-logo',
+      attributes: { href: '#/', 'aria-label': 'EVO Prime หน้าหลัก' },
+      on: {
+        click: (event) => {
+          if (!shell.classList.contains('desktop-collapsed')) return;
+          event.preventDefault();
+          setSidebarCollapsed(false);
+          collapse.focus();
+        },
+      },
+    },
+    [
+      element('img', {
+        attributes: { src: '/evo-prime-logo.webp', alt: 'EVO Prime', width: '50', height: '50' },
+      }),
+    ]
+  );
   const collapse = element('button', {
     className: 'desktop-collapse',
     iconHtml: ICONS.menu,
-    attributes: { type: 'button', 'aria-label': 'ย่อหรือขยายเมนู', 'aria-expanded': 'true' },
+    attributes: { type: 'button', 'aria-label': 'ย่อแถบด้านข้าง' },
     on: {
       click: () => {
-        const collapsed = shell.classList.toggle('desktop-collapsed');
-        collapse.setAttribute('aria-expanded', String(!collapsed));
+        setSidebarCollapsed(true);
+        logo.focus();
       },
     },
   });
+
+  function setSidebarCollapsed(collapsed) {
+    shell.classList.toggle('desktop-collapsed', collapsed);
+    collapse.hidden = collapsed;
+    logo.setAttribute('aria-label', collapsed ? 'ขยายแถบด้านข้าง' : 'EVO Prime หน้าหลัก');
+  }
+
   nav.append(
     element('div', { className: 'desktop-brand' }, [
-      element(
-        'a',
-        {
-          className: 'desktop-brand-logo',
-          attributes: { href: '#/', 'aria-label': 'EVO Prime หน้าหลัก' },
-        },
-        [
-          element('img', {
-            attributes: {
-              src: '/evo-prime-logo.webp',
-              alt: 'EVO Prime',
-              width: '50',
-              height: '50',
-            },
-          }),
-        ]
-      ),
+      logo,
       element('div', { className: 'desktop-brand-copy' }, [
         element('strong', { text: 'EVO PRIME' }),
         element('span', { text: 'ERP 2.0 · OEM Factory' }),
@@ -203,7 +214,6 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
       ...[
         ['บัญชีของฉัน', '#/settings/account'],
         ['เปลี่ยนรหัสผ่าน', '#/reset-password'],
-        ['ตั้งค่าระบบ', '#/settings'],
       ].map(([text, href]) => element('a', { text, attributes: { href } })),
       element('button', {
         text: 'ออกจากระบบ',

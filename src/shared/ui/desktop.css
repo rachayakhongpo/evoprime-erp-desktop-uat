@@ -454,3 +454,50 @@
     background: #edebfa;
   }
 }
+
+@media screen and (min-width: 1100px) {
+  .app-shell:not(.without-nav) .app-content .list:has(> a.list-item) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 355px), 1fr));
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .app-shell:not(.without-nav) .app-content .list:has(> a.list-item) > :not(a.list-item) {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell:not(.without-nav) .app-content .list > a.list-item {
+    min-width: 0;
+    transition:
+      border-color 120ms ease,
+      box-shadow 120ms ease;
+  }
+
+  .app-shell:not(.without-nav) .app-content .list > a.list-item:hover {
+    box-shadow: 0 6px 18px #35307516;
+  }
+
+  .app-shell:not(.without-nav) .app-content .field-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  }
+
+  .app-shell:not(.without-nav) .app-content .sub-header-row {
+    flex-wrap: wrap;
+  }
+
+  .app-shell:not(.without-nav) .app-content .action-bar {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    padding-inline: 18px;
+  }
+
+  .app-shell:not(.without-nav) .app-content .action-bar > .button {
+    min-width: 128px;
+  }
+
+  .app-shell:not(.without-nav) .app-content .empty-state {
+    padding: 36px 22px;
+  }
+}

@@ -127,13 +127,11 @@ describe('เก็บถาวร audit', () => {
         })
       ).status
     ).toBe(403);
-    // ผู้พัฒนาระบบ (ชุด 28) = อ่านอย่างเดียว
     const developerResponse = await handleAuditArchiveRequest(
       call({ Authorization: 'Bearer dev-token' }),
       { repository: createRepository(), environment: {} }
     );
-    expect(developerResponse.status).toBe(403);
-    expect((await developerResponse.json()).error).toBe('บัญชีผู้พัฒนาระบบดูได้อย่างเดียว');
+    expect(developerResponse.status).toBe(200);
     const empty = createRepository({ months: [] });
     const response = await handleAuditArchiveRequest(call({ Authorization: 'Bearer exec-token' }), {
       repository: empty,

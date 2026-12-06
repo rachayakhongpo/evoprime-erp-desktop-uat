@@ -7,7 +7,6 @@ import { createAuthService } from '../shared/api/auth-service.js';
 import { createDataService } from '../shared/api/data-service.js';
 import { configureNotifications } from '../shared/api/notification-hooks.js';
 import { createProfileService } from '../shared/api/profile-service.js';
-import { isReadOnlyProfile } from '../shared/api/read-only.js';
 import { getSupabaseClient } from '../shared/api/supabase-client.js';
 import { createSessionStore } from './auth/session-store.js';
 
@@ -16,10 +15,7 @@ export function createAppContext() {
   const authService = createAuthService(client);
   const profileService = createProfileService(client);
   const sessionStore = createSessionStore({ authService, profileService });
-  // บัญชีผู้พัฒนาระบบ (ชุด 28) = อ่านอย่างเดียว — ดูจากตำแหน่งจริงของคนที่ login อยู่ทุกครั้งที่เรียก
-  const dataService = createDataService(client, {
-    isReadOnly: () => isReadOnlyProfile(sessionStore.getState().profile),
-  });
+  const dataService = createDataService(client);
   // แจ้งเตือน LINE ใช้สิทธิ์ของคนที่ login อยู่ (เฟส 4)
   configureNotifications(dataService);
   return { client, authService, profileService, sessionStore, dataService };

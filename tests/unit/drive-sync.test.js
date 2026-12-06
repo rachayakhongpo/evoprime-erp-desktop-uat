@@ -196,13 +196,11 @@ describe('อัปโหลดไฟล์ปิดเดือน', () => {
       (await run(call({ period_month: '2026-11-01' }), createRepository({ position: 'packing' })))
         .status
     ).toBe(403);
-    // ผู้พัฒนาระบบ (ชุด 28) = อ่านอย่างเดียว
     const developerResponse = await run(
       call({ period_month: '2026-11-01' }),
       createRepository({ position: 'developer' })
     );
-    expect(developerResponse.status).toBe(403);
-    expect((await developerResponse.json()).error).toBe('บัญชีผู้พัฒนาระบบดูได้อย่างเดียว');
+    expect(developerResponse.status).toBe(200);
     expect((await run(call({ period_month: '2026-11' }))).status).toBe(400);
     expect(
       (await run(call({ period_month: '2026-11-01' }), createRepository({ status: 'reopened' })))

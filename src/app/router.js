@@ -61,16 +61,39 @@ export function startRouter({
   beforeRender = () => null,
   afterRender = () => {},
 }) {
-  const renderCurrentRoute = async () => {
+  const stateKey = 'evoRouteHistory';
+  const isWorkRoute = (hash) => {
+    if (!hash?.startsWith('#/')) return false;
+    const route = matchRoute(hashToPath(hash), routes)?.route;
+    return Boolean(route && (!route.access || route.access === 'staff') && !beforeRender(route));
+  };
+
+  const renderCurrentRoute = async (event) => {
+    const hash = window.location.hash || '#/';
+    const priorHash = event?.oldURL ? new URL(event.oldURL).hash || '#/' : null;
+
     const currentPath = hashToPath(window.location.hash);
     const match = matchRoute(currentPath, routes);
     const route = match ? match.route : notFoundRoute;
 
     const redirectPath = beforeRender(route);
     if (redirectPath && redirectPath !== currentPath) {
-      // เปลี่ยน hash → hashchange จะเรียก renderCurrentRoute อีกรอบด้วยหน้าใหม่
-      window.location.hash = `#${redirectPath}`;
-      return;
+      // A guard redirect replaces the rejected route instead of adding another back step.
+      window.history.replaceState(
+        { ...window.history.state, [stateKey]: { previous: null } },
+        '',
+        `#${redirectPath}`
+      );
+      return renderCurrentRoute();
+    }
+
+    if (!window.history.state?.[stateKey]) {
+      const previous = hash !== priorHash && isWorkRoute(priorHash) ? priorHash : null;
+      window.history.replaceState(
+        { ...window.history.state, [stateKey]: { previous } },
+        '',
+        window.location.href
+      );
     }
 
     contentElement.innerHTML = '';
@@ -84,6 +107,34 @@ export function startRouter({
         'เกิดข้อผิดพลาดในการเปิดหน้านี้ กรุณาลองใหม่ หรือแจ้งผู้ดูแลระบบ';
     }
   };
+  contentElement.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[data-route-back]');
+    if (
+      !link ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    const previous = window.history.state?.[stateKey]?.previous;
+    const fallback = link.getAttribute('href');
+    if (previous !== window.location.hash && isWorkRoute(previous)) {
+      event.preventDefault();
+      window.history.back();
+    } else if (fallback?.startsWith('#/') && fallback !== window.location.hash) {
+      event.preventDefault();
+      window.history.replaceState(
+        { ...window.history.state, [stateKey]: { previous: null } },
+        '',
+        fallback
+      );
+      renderCurrentRoute();
+    }
+  });
+
   window.addEventListener('hashchange', renderCurrentRoute);
   renderCurrentRoute();
   return { rerender: renderCurrentRoute };

@@ -51,7 +51,7 @@ describe('profile-service', () => {
       positionCode: 'executive',
       realPositionCode: 'developer',
       positionName: 'ผู้พัฒนาระบบ',
-      isReadOnly: true,
+      isReadOnly: false,
     });
     expect(toProfile(staleProfile).positionCode).toBe('warehouse');
   });

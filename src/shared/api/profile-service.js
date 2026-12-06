@@ -5,17 +5,16 @@ const PROFILE_COLUMNS = 'id, full_name, nickname, position_code, is_active, posi
 export function toProfile(row) {
   if (!row) return null;
   const realPositionCode = row.position_code ?? null;
-  const isReadOnly = realPositionCode === 'developer';
   const positionName = row.positions?.name_th ?? POSITION_NAMES_TH[realPositionCode] ?? null;
   return {
     id: row.id,
     fullName: row.full_name,
     nickname: row.nickname ?? null,
-    positionCode: isReadOnly ? 'executive' : realPositionCode,
+    positionCode: realPositionCode === 'developer' ? 'executive' : realPositionCode,
     positionName,
     realPositionCode,
     realPositionName: positionName,
-    isReadOnly,
+    isReadOnly: false,
     ...(row.must_change_password === true ? { mustChangePassword: true } : {}),
     isActive: row.is_active === true,
   };

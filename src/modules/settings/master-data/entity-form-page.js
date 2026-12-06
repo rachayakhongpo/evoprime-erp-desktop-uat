@@ -15,6 +15,7 @@ import {
   validateFieldValues,
 } from '../../../shared/ui/form-helpers.js';
 import { pageBody, subHeader } from '../../../shared/ui/page-header.js';
+import { deleteMasterRecordButton } from './delete-master-record.js';
 import { findEntity, isEntityVisibleTo } from './entity-registry.js';
 
 /** ข้อมูลหลักที่ติดแท็กได้ → ชนิดเอกสารใน document_tags */
@@ -65,6 +66,15 @@ export async function renderEntityFormPage(container, { entity: entityKey, id },
     text: isNew ? `บันทึก${entity.titleSingular}ใหม่` : 'บันทึกการแก้ไข',
     attributes: { type: 'submit', form: `form-${entity.key}` },
   });
+  const deleteButton = isNew
+    ? null
+    : deleteMasterRecordButton({
+        context,
+        entityKey,
+        id,
+        name: entity.recordTitle(values),
+        onError: message.showError,
+      });
   form.id = `form-${entity.key}`;
 
   container.append(
@@ -97,6 +107,7 @@ export async function renderEntityFormPage(container, { entity: entityKey, id },
     ]),
     writable
       ? element('div', { className: 'action-bar' }, [
+          deleteButton,
           element('a', { className: 'button', text: 'ยกเลิก', attributes: { href: listHref } }),
           saveButton,
         ])

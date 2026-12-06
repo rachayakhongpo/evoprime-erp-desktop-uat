@@ -225,12 +225,9 @@ describe('สิทธิ์การเรียก Edge Function', () => {
       environment: ENVIRONMENT,
     });
 
-  it('ผู้พัฒนาระบบ (ชุด 28) สั่งส่งคิว/สรุป/ทดสอบไม่ได้ → 403', async () => {
-    for (const action of ['dispatch', 'daily_summary', 'test']) {
-      const response = await run(call({ action }, { Authorization: 'Bearer dev-token' }));
-      expect(response.status).toBe(403);
-      expect((await response.json()).error).toBe('บัญชีผู้พัฒนาระบบดูได้อย่างเดียว');
-    }
+  it('allows a developer to dispatch the LINE queue', async () => {
+    const response = await run(call({ action: 'dispatch' }, { Authorization: 'Bearer dev-token' }));
+    expect(response.status).toBe(200);
   });
   it('ไม่มี token / cron secret ผิด → 401', async () => {
     expect((await run(call({ action: 'dispatch' }))).status).toBe(401);

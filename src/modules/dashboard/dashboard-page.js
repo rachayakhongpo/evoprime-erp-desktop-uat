@@ -19,8 +19,8 @@ import {
 import { barList, chartPng } from '../../shared/ui/bar-chart.js';
 import { element, emptyState, replaceChildren } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
-import { heroHeader, pageBody, subHeader } from '../../shared/ui/page-header.js';
-import { formatThaiLongDate } from '../../shared/utils/thai-format.js';
+import { pageBody, subHeader } from '../../shared/ui/page-header.js';
+import { canWrite } from '../../shared/constants/write-permissions.js';
 import { downloadBytes } from '../../shared/utils/xlsx-writer.js';
 import { DEPARTMENTS, dashboardsFor, FORMATS, taskPositionFor } from './dashboard-definitions.js';
 import {
@@ -106,29 +106,20 @@ export async function renderDashboardPage(container, params, context, { isHome =
   const message = createMessage();
 
   // แท็บฝ่าย (ผู้บริหาร/ผู้จัดการ)
-  const tabs =
-    departments.length > 1
-      ? element(
-          'div',
-          {
-            className: 'chip-scroll no-print',
-            attributes: { role: 'tablist', 'aria-label': 'ฝ่าย' },
-          },
-          departments.map((key) =>
-            element('a', {
-              className: 'chip-choice',
-              text: DEPARTMENTS[key].title,
-              attributes: {
-                href: dashboardHref(key, rangeKey, range),
-                role: 'tab',
-                'aria-pressed': String(key === department),
-                'aria-selected': String(key === department),
-                style: 'display:inline-flex;align-items:center;text-decoration:none',
-              },
-            })
-          )
-        )
-      : null;
+  const departmentPicker = element(
+    'select',
+    { attributes: { 'aria-label': 'ฝ่าย' } },
+    departments.map((key) =>
+      element('option', {
+        text: DEPARTMENTS[key].title,
+        attributes: { value: key },
+      })
+    )
+  );
+  departmentPicker.value = department;
+  departmentPicker.addEventListener('change', () => {
+    window.location.hash = dashboardHref(departmentPicker.value, rangeKey, range);
+  });
 
   // ช่วงวันที่
   const startInput = element('input', { attributes: { type: 'date', 'aria-label': 'ตั้งแต่' } });
@@ -193,64 +184,92 @@ export async function renderDashboardPage(container, params, context, { isHome =
     on: { click: () => window.print() },
   });
 
-  // หน้าแรก: หัวกรมท่า (วันที่ · สวัสดี · ตำแหน่ง · กระดิ่ง = จำนวนงาน) · ปุ่ม Excel/พิมพ์อยู่ในการ์ดช่วงวันที่
-  const heroOptions = {
-    dateText: formatThaiLongDate(new Date()),
-    greeting: `สวัสดี คุณ${profile.nickname || profile.fullName}`,
-    roleText: `${profile.positionName ?? profile.positionCode} · Dashboard ${definition.title}`,
-  };
+  const actions = [
+    ['สร้างใบเสนอราคา / PI', '#/quotations/new', 'quotations'],
+    ['สร้างใบสั่งผลิต', '#/production-orders/new', 'production_orders'],
+    ['สร้างใบขอซื้อ', '#/purchasing/requests/new', 'purchase_requests'],
+  ].filter(([, , permission]) =>
+    canWrite(profile.realPositionCode ?? profile.positionCode, permission)
+  );
+
   const header = isHome
-    ? heroHeader(heroOptions)
-    : subHeader({
-        title: definition.title,
-        eyebrow: `Dashboard · ${periodLabel}`,
-        backHref: '#/',
-        actions: [excelButton, printButton],
-      });
-  header.classList.add('dashboard-header');
+    ? element('header', { className: 'workspace-home-header' }, [
+        element('div', {}, [
+          element('h1', { text: 'หน้าหลัก' }),
+          element('p', { className: 'muted', text: profile.fullName }),
+        ]),
+        element('a', {
+          className: 'button',
+          text: 'เปิดงานของฉัน',
+          attributes: { href: '#/tasks' },
+        }),
+      ])
+    : subHeader({ title: definition.title, eyebrow: 'แดชบอร์ด', backHref: '#/' });
+
+  const quickActions =
+    isHome && actions.length
+      ? element('section', { className: 'workspace-quick no-print' }, [
+          element('h2', { text: 'เริ่มงาน' }),
+          element(
+            'div',
+            { className: 'workspace-quick-links' },
+            actions.map(([label, href]) =>
+              element('a', { className: 'button', text: label, attributes: { href } })
+            )
+          ),
+        ])
+      : null;
+
   container.append(
     header,
-    pageBody(
-      [
-        element('section', { className: 'card dashboard-controls no-print' }, [
-          tabs,
+    pageBody([
+      quickActions,
+      element(
+        'section',
+        {
+          className: 'card dashboard-controls no-print',
+          attributes: { 'aria-label': 'ตัวกรองแดชบอร์ด' },
+        },
+        [
           element('div', { className: 'dashboard-toolbar' }, [
+            departments.length > 1
+              ? element('label', { className: 'field dashboard-department' }, [
+                  element('span', { className: 'field-label', text: 'ฝ่าย' }),
+                  departmentPicker,
+                ])
+              : element('strong', { text: definition.title }),
             element('div', { className: 'dashboard-dates' }, [
-              element('strong', { text: periodLabel }),
+              element('span', { className: 'muted', text: periodLabel }),
               rangeChips,
             ]),
-            isHome
-              ? element('div', { className: 'dashboard-export' }, [excelButton, printButton])
-              : null,
+            element('div', { className: 'dashboard-export' }, [excelButton, printButton]),
           ]),
           customRow,
+        ]
+      ),
+      element('div', { className: 'print-only', text: `${definition.title} · ${periodLabel}` }),
+      message.element,
+      element('div', { className: 'home-board dashboard-print' }, [
+        element('section', { className: 'home-overview' }, [
+          element('h2', { className: 'workspace-section-title', text: 'ตัวเลขสำคัญ' }),
+          statGrid,
         ]),
-        element('div', {
-          className: 'print-only',
-          text: `Dashboard ${definition.title} · ${periodLabel} · ${profile.fullName}`,
-        }),
-        message.element,
-        // แท็บเล็ต/จอใหญ่: Dashboard ซ้าย · งานของฉัน/งานค้างขวา · มือถือ: เรียงลงมา
-        element('div', { className: 'dashboard-layout dashboard-print' }, [
-          element(
-            'section',
-            { className: 'dashboard-metrics', attributes: { 'aria-label': 'ตัวเลขสำคัญ' } },
-            [statGrid]
-          ),
-          chartArea,
-          element('aside', { className: 'list dashboard-tasks' }, [
-            element('div', { className: 'section-heading' }, [
-              element('h2', {
-                className: 'section-heading-title',
-                text: isHome ? 'งานของฉัน' : 'งานค้าง',
-              }),
-              taskCount,
-            ]),
-            taskList,
+        element('section', { className: 'card home-queue' }, [
+          element('div', { className: 'section-heading' }, [
+            element('h2', {
+              className: 'card-section-title',
+              text: isHome ? 'งานของฉัน' : 'งานค้าง',
+            }),
+            taskCount,
           ]),
+          taskList,
         ]),
-      ].filter(Boolean)
-    )
+        element('section', { className: 'home-charts' }, [
+          element('h2', { className: 'workspace-section-title', text: 'รายงานตามช่วงวันที่' }),
+          chartArea,
+        ]),
+      ]),
+    ])
   );
 
   const [dashboardResult, taskResult] = await Promise.all([
@@ -282,11 +301,6 @@ export async function renderDashboardPage(container, params, context, { isHome =
       ? [emptyState(isHome ? 'ไม่มีงานค้างวันนี้' : 'ไม่มีงานค้าง')]
       : tasks.map((task) => renderTaskCard(task, handleAction))),
   ]);
-  if (isHome) {
-    const updatedHeader = heroHeader({ ...heroOptions, notificationCount: tasks.length });
-    updatedHeader.classList.add('dashboard-header');
-    header.replaceWith(updatedHeader);
-  }
 
   excelButton.addEventListener('click', async () => {
     setBusy(excelButton, true, 'กำลังสร้าง…');

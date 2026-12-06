@@ -53,7 +53,13 @@ export async function sha256Hex(bytes: Uint8Array) {
 
 type Repository = {
   getUser(token: string): Promise<{ id: string } | null>;
-  getProfile(userId: string): Promise<{ position_code: string | null; is_active: boolean } | null>;
+  getProfile(
+    userId: string
+  ): Promise<{
+    position_code: string | null;
+    is_active: boolean;
+    must_change_password?: boolean;
+  } | null>;
   candidates(): Promise<{ archive_month: string; row_count: number }[]>;
   loadRows(fromIso: string, toIso: string, offset: number, limit: number): Promise<any[]>;
   upload(path: string, bytes: Uint8Array): Promise<void>;
@@ -108,11 +114,12 @@ export async function handleAuditArchiveRequest(
     const user = token ? await repository.getUser(token) : null;
     if (!user) return jsonResponse(401, { error: 'กรุณาเข้าสู่ระบบ' });
     const profile = await repository.getProfile(user.id);
-    // ผู้พัฒนาระบบ (ชุด 28) = อ่านอย่างเดียว (ตรวจตำแหน่งจริง ไม่ใช่มุมมองที่สลับ)
-    if (profile?.position_code === 'developer')
-      return jsonResponse(403, { error: 'บัญชีผู้พัฒนาระบบดูได้อย่างเดียว' });
-    if (!profile?.is_active || profile.position_code !== 'executive')
-      return jsonResponse(403, { error: 'เก็บถาวร audit ได้เฉพาะผู้บริหาร' });
+    if (
+      !profile?.is_active ||
+      profile.must_change_password ||
+      !['executive', 'developer'].includes(profile.position_code ?? '')
+    )
+      return jsonResponse(403, { error: 'เก็บถาวรได้เฉพาะผู้บริหารและผู้พัฒนาระบบ' });
   }
   try {
     const months = (await repository.candidates()).slice(0, MAX_MONTHS_PER_RUN);
@@ -150,7 +157,7 @@ export function createSupabaseRepository(admin: any): Repository {
       return check(
         await admin
           .from('profiles')
-          .select('position_code, is_active')
+          .select('position_code, is_active, must_change_password')
           .eq('id', userId)
           .maybeSingle()
       );

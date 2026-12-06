@@ -81,7 +81,7 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
   buttons.forEach((button, index) =>
     button.addEventListener('click', () => {
       tab = QUOTATION_TABS[index].key;
-      window.history.replaceState(null, '', `#/quotations/tab/${tab}`);
+      window.history.replaceState(window.history.state, '', `#/quotations/tab/${tab}`);
       render();
     })
   );

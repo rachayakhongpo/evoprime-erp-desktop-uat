@@ -316,6 +316,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202612261000',
     nextStep: 'ทดสอบสร้าง QT และ PI และตรวจเลขผู้เสียภาษีจากหน้าลูกค้า',
   },
+  {
+    outputFile: 'MIGRATIONS-33-developer-workflow-access.sql',
+    title: 'MIGRATIONS-33 — สิทธิ์นักพัฒนาและการลบข้อมูลหลัก',
+    firstVersion: '202612271000',
+    lastVersion: '202612271000',
+    nextStep: 'ทดสอบสิทธิ์นักพัฒนากับข้อมูล Sandbox',
+  },
 ];
 
 export function listMigrations() {

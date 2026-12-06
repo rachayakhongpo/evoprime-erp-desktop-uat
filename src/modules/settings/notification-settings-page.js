@@ -54,25 +54,31 @@ export async function renderNotificationSettingsPage(container, { tab: initialTa
     renderNotificationSettingsPage(container, { tab }, context);
   };
   const message = createMessage();
-  const body = element('div', { className: 'list' });
+  const body = element('div', { className: 'line-workspace' });
   const tabLinks = visibleTabs.map((item) =>
     element('a', {
+      className: 'workspace-tab',
       text: item.label,
       attributes: {
         href: `#/settings/notifications/${item.key}`,
-        'aria-pressed': String(item.key === tab),
-        role: 'button',
+        'aria-current': item.key === tab ? 'page' : undefined,
       },
     })
   );
   container.append(
     subHeader({
       title: 'การแจ้งเตือน LINE',
-      eyebrow: isExecutive ? 'ตั้งค่า · ผู้บริหาร' : 'ประวัติ (อ่านอย่างเดียว)',
+      eyebrow: isExecutive ? 'การตั้งค่าองค์กร' : 'ประวัติการส่ง',
       backHref: '#/settings',
-      below: [element('div', { className: 'chip-scroll segmented' }, tabLinks)],
+      below: [
+        element(
+          'nav',
+          { className: 'workspace-tabs', attributes: { 'aria-label': 'การแจ้งเตือน LINE' } },
+          tabLinks
+        ),
+      ],
     }),
-    pageBody([body, message.element])
+    pageBody([message.element, body])
   );
   const renderers = { groups: renderGroups, rules: renderRules, history: renderHistory };
   await renderers[tab]({ dataService, body, message, reload, isExecutive });
@@ -149,8 +155,8 @@ async function renderGroups({ dataService, body, message, reload }) {
       if (!result.ok) return message.showError(result.errorMessage);
       message.showSuccess(`ส่งข้อความทดสอบเข้า ${group.name} แล้ว — ดูในกลุ่ม LINE`);
     });
-    return element('section', { className: 'card', style: { gap: '8px' } }, [
-      element('div', { className: 'card-row' }, [
+    return element('details', { className: 'card line-group' }, [
+      element('summary', { className: 'line-group-heading' }, [
         element('div', { className: 'card-title', text: group.name }),
         group.line_group_ref ? statusChip('ตั้งแล้ว', 'teal') : statusChip('ยังไม่ตั้ง', 'gold'),
       ]),
@@ -173,12 +179,12 @@ async function renderGroups({ dataService, body, message, reload }) {
   });
   replaceChildren(body, [
     element('div', {
-      className: 'callout tone-gold',
+      className: 'muted',
       text: candidates.length
-        ? 'เลือก Group ID จากกลุ่มที่บอท ERP ถูกเชิญเข้า (ระบบจดจาก LINE ให้อัตโนมัติ) แล้วกดทดสอบส่ง'
-        : 'ยังไม่มีกลุ่มที่บอทเข้าร่วม — เชิญบัญชี LINE ของระบบเข้ากลุ่ม แล้วพิมพ์ข้อความในกลุ่ม 1 ครั้ง (ขั้นตอนใน docs/DEPLOY-LINE-NOTIFY.md)',
+        ? 'เปิดรายการกลุ่มเพื่อเลือก Group ID และทดสอบการส่ง'
+        : 'ยังไม่พบกลุ่มที่บอทเข้าร่วม ให้เชิญบอทเข้า LINE แล้วส่งข้อความในกลุ่มหนึ่งครั้ง',
     }),
-    ...cards,
+    element('div', { className: 'line-group-grid' }, cards),
     newGroupCard({ dataService, message, reload, sortOrder: cards.length + 1 }),
   ]);
 }
@@ -211,8 +217,8 @@ function newGroupCard({ dataService, message, reload, sortOrder }) {
     if (!result.ok) return message.showError(result.errorMessage);
     reload();
   });
-  return element('details', { className: 'card' }, [
-    element('summary', { text: 'สร้างกลุ่มใหม่' }),
+  return element('details', { className: 'card line-group' }, [
+    element('summary', { className: 'line-group-heading', text: 'เพิ่มกลุ่ม LINE' }),
     element('div', {
       className: 'muted',
       text: 'สร้างกลุ่มใน LINE ก่อน เชิญบอทเข้า แล้วสร้างที่นี่ → เลือก Group ID → ไปแท็บเหตุการณ์ เลือกเหตุการณ์ที่จะส่งเข้ากลุ่มนี้',
@@ -247,7 +253,7 @@ async function renderRules({ dataService, body, message }) {
         enabled.checked = !enabled.checked;
         return message.showError(result.errorMessage);
       }
-      card.style.opacity = enabled.checked ? '1' : '0.55';
+      card.dataset.enabled = String(enabled.checked);
     });
     const selected = new Set(rule.line_group_ids ?? []);
     const chips =
@@ -282,7 +288,7 @@ async function renderRules({ dataService, body, message }) {
           });
     const card = element(
       'div',
-      { className: 'card', style: { gap: '6px', opacity: rule.is_enabled ? '1' : '0.55' } },
+      { className: 'line-rule', dataset: { enabled: String(rule.is_enabled) } },
       [
         element(
           'label',
@@ -301,14 +307,16 @@ async function renderRules({ dataService, body, message }) {
   replaceChildren(body, [
     element('div', {
       className: 'muted',
-      text: 'ติ๊ก = เปิดเหตุการณ์ · แตะชื่อกลุ่มเพื่อเลือก/เอาออก · ข้อความ LINE ไม่มีชื่อสารจริง ราคา หรือต้นทุน',
+      text: 'เปิดเหตุการณ์และเลือกกลุ่มที่จะรับข้อความ',
     }),
     ...['system', 'instant', 'daily'].flatMap((kind) => {
       const items = rules.filter((rule) => rule.kind === kind);
       return items.length
         ? [
-            element('h2', { className: 'card-section-title', text: KIND_TITLES[kind] }),
-            ...items.map(ruleCard),
+            element('section', { className: 'card line-rule-panel' }, [
+              element('h2', { className: 'card-section-title', text: KIND_TITLES[kind] }),
+              ...items.map(ruleCard),
+            ]),
           ]
         : [];
     }),
@@ -395,7 +403,7 @@ async function renderHistory({ dataService, body, message, reload, isExecutive }
             reload();
           })
         : null;
-    return element('div', { className: 'card', style: { gap: '4px' } }, [
+    return element('article', { className: 'line-history-row' }, [
       element('div', { className: 'card-row' }, [
         element('span', {
           className: 'card-title',
@@ -435,8 +443,14 @@ async function renderHistory({ dataService, body, message, reload, isExecutive }
     ]);
   };
   replaceChildren(body, [
-    toolbar,
+    toolbar.childElementCount ? toolbar : null,
     output,
-    ...(rows.length ? rows.map(historyRow) : [emptyState('ยังไม่มีการแจ้งเตือน')]),
+    element('section', { className: 'card activity-panel' }, [
+      element('div', { className: 'activity-panel-heading' }, [
+        element('h2', { className: 'card-section-title', text: 'ประวัติการส่ง' }),
+        element('p', { className: 'muted', text: `${rows.length} รายการล่าสุด` }),
+      ]),
+      ...(rows.length ? rows.map(historyRow) : [emptyState('ยังไม่มีการแจ้งเตือน')]),
+    ]),
   ]);
 }

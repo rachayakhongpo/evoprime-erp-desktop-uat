@@ -65,7 +65,7 @@ export async function renderSearchPage(container, { query: initialQuery }, conte
   const search = async ({ openSingle = false } = {}) => {
     const query = input.value.trim();
     window.history.replaceState(
-      null,
+      window.history.state,
       '',
       query ? `#/search/${encodeURIComponent(query)}` : '#/search'
     );

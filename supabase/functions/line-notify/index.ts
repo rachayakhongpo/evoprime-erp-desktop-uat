@@ -85,7 +85,13 @@ export function extractGroupEvents(payload: any) {
 
 type Repository = {
   getUser(token: string): Promise<{ id: string } | null>;
-  getProfile(userId: string): Promise<{ position_code: string | null; is_active: boolean } | null>;
+  getProfile(
+    userId: string
+  ): Promise<{
+    position_code: string | null;
+    is_active: boolean;
+    must_change_password?: boolean;
+  } | null>;
   loadPending(sinceIso: string): Promise<any[]>;
   loadRouting(): Promise<{ rules: any[]; groups: any[]; ruleGroups: any[] }>;
   loadDeliveries(notificationId: string): Promise<any[]>;
@@ -224,10 +230,8 @@ async function identifyCaller(request: Request, repository: Repository, environm
   const user = await repository.getUser(token);
   if (!user) return null;
   const profile = await repository.getProfile(user.id);
-  if (!profile?.is_active) return null;
-  // ผู้พัฒนาระบบ (ชุด 28) = อ่านอย่างเดียว → สั่งส่ง LINE ไม่ได้ทุกแบบ (การส่ง = เปลี่ยนสถานะคิว)
-  if (profile.position_code === 'developer') return 'read_only';
-  return profile.position_code === 'executive' ? 'executive' : 'staff';
+  if (!profile?.is_active || profile.must_change_password || !profile.position_code) return null;
+  return ['executive', 'developer'].includes(profile.position_code) ? 'executive' : 'staff';
 }
 
 /**
@@ -286,8 +290,6 @@ export async function handleLineNotifyRequest(
 
   const caller = await identifyCaller(request, repository, environment);
   if (!caller) return jsonResponse(401, { error: 'กรุณาเข้าสู่ระบบ' });
-  if (caller === 'read_only')
-    return jsonResponse(403, { error: 'บัญชีผู้พัฒนาระบบดูได้อย่างเดียว' });
   let body: Record<string, any> = {};
   try {
     body = rawBody ? JSON.parse(rawBody) : {};
@@ -369,7 +371,7 @@ export function createSupabaseRepository(admin: any): Repository {
       return check(
         await admin
           .from('profiles')
-          .select('position_code, is_active')
+          .select('position_code, is_active, must_change_password')
           .eq('id', userId)
           .maybeSingle()
       );

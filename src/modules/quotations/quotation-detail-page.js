@@ -203,15 +203,19 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     if (isExecutive && window.confirm(APPLY_PRICE_QUESTION)) await applyPrices();
     reload();
   };
+  const hasMissingPrices = Number(quotation.missing_price_count) > 0;
   const buttons = [
     actions.edit
       ? element('a', {
-          className: 'button',
-          text: 'แก้ไข',
+          className:
+            hasMissingPrices || (!actions.send && !actions.decidePrice)
+              ? 'button is-primary'
+              : 'button',
+          text: hasMissingPrices && showPrices ? 'ใส่ราคา' : 'แก้ไขใบเสนอราคา',
           attributes: { href: `#/quotations/${id}/edit` },
         })
       : null,
-    actions.send
+    actions.send && !hasMissingPrices
       ? actionButton(
           quotation.below_agreed_count > 0 && !isExecutive
             ? 'ส่ง (ขออนุมัติราคา)'
@@ -283,12 +287,45 @@ export async function renderQuotationDetailPage(container, { id }, context) {
         })
       : null,
     actions.cancel
-      ? actionButton('ยกเลิก', false, (button) => {
+      ? actionButton('ยกเลิกเอกสาร', false, (button) => {
           const reason = window.prompt('เหตุผลที่ยกเลิก');
           if (reason) run(button, 'cancel_quotation', { target_quotation_id: id, reason });
         })
       : null,
   ].filter(Boolean);
+
+  const primaryActions = buttons.filter((button) => button.classList.contains('is-primary'));
+  const otherActions = buttons.filter((button) => !button.classList.contains('is-primary'));
+  const nextStep = hasMissingPrices
+    ? 'ใส่ราคาให้ครบก่อนส่งเอกสาร'
+    : {
+        draft: 'ตรวจข้อมูลและส่งเอกสาร',
+        sent: 'บันทึกการยืนยันเมื่อได้รับคำตอบจากลูกค้า',
+        confirmed: 'เปิด PO ลูกค้าเพื่อทำรายการต่อ',
+        expired: 'คัดลอกเป็นใบใหม่เพื่อเสนออีกครั้ง',
+        cancelled: 'เอกสารถูกยกเลิกแล้ว',
+      }[quotation.effective_status ?? quotation.status];
+  const nextActions = element('section', { className: 'card workflow-next' }, [
+    element('h2', { className: 'card-section-title', text: 'ขั้นตอนถัดไป' }),
+    nextStep ? element('p', { text: nextStep }) : null,
+    message.element,
+    quotation.customer_po_id
+      ? element('a', {
+          className: 'button is-primary',
+          text: `เปิด PO ${quotation.customer_po_number ?? 'ลูกค้า'}`,
+          attributes: { href: `#/customer-pos/${quotation.customer_po_id}` },
+        })
+      : null,
+    primaryActions.length
+      ? element('div', { className: 'workflow-actions' }, primaryActions)
+      : null,
+    otherActions.length
+      ? element('details', {}, [
+          element('summary', { text: 'คำสั่งอื่น' }),
+          element('div', { className: 'workflow-actions' }, otherActions),
+        ])
+      : null,
+  ]);
 
   const meta = (label, value) =>
     value
@@ -305,6 +342,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
       backHref: '#/quotations',
     }),
     pageBody([
+      nextActions,
       element('section', { className: 'card' }, [
         element('div', { className: 'card-row' }, [
           element('div', { className: 'card-title', text: quotation.customer_name }),
@@ -350,8 +388,6 @@ export async function renderQuotationDetailPage(container, { id }, context) {
             })
           : null,
       ]),
-      message.element,
-      element('div', { className: 'button-row' }, buttons),
     ])
   );
 }

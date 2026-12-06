@@ -425,7 +425,13 @@ export async function uploadFile(
 
 type Repository = {
   getUser(token: string): Promise<{ id: string } | null>;
-  getProfile(userId: string): Promise<{ position_code: string | null; is_active: boolean } | null>;
+  getProfile(
+    userId: string
+  ): Promise<{
+    position_code: string | null;
+    is_active: boolean;
+    must_change_password?: boolean;
+  } | null>;
   loadPeriod(periodMonth: string): Promise<any | null>;
   loadFiles(periodId: string, round: number): Promise<any[]>;
   downloadFile(path: string): Promise<Uint8Array>;
@@ -1013,10 +1019,12 @@ export async function handleDriveSyncRequest(
       const archiveUser = userToken ? await repository.getUser(userToken) : null;
       if (!archiveUser) return jsonResponse(401, { error: 'กรุณาเข้าสู่ระบบ' });
       const archiveProfile = await repository.getProfile(archiveUser.id);
-      if (archiveProfile?.position_code === 'developer')
-        return jsonResponse(403, { error: 'บัญชีผู้พัฒนาระบบดูได้อย่างเดียว' });
-      if (!archiveProfile?.is_active || archiveProfile.position_code !== 'executive')
-        return jsonResponse(403, { error: 'อัปโหลดไฟล์เก็บถาวรได้เฉพาะผู้บริหาร' });
+      if (
+        !archiveProfile?.is_active ||
+        archiveProfile.must_change_password ||
+        !['executive', 'developer'].includes(archiveProfile.position_code ?? '')
+      )
+        return jsonResponse(403, { error: 'อัปโหลดไฟล์เก็บถาวรได้เฉพาะผู้บริหารและผู้พัฒนาระบบ' });
     }
     try {
       if (body.action === 'archive')
@@ -1035,15 +1043,12 @@ export async function handleDriveSyncRequest(
   const user = token ? await repository.getUser(token) : null;
   if (!user) return jsonResponse(401, { error: 'กรุณาเข้าสู่ระบบ' });
   const profile = await repository.getProfile(user.id);
-  // ชุด 28: ผู้พัฒนาระบบ = อ่านอย่างเดียว (ตรวจตำแหน่งจริง)
-  if (profile?.position_code === 'developer')
-    return jsonResponse(403, { error: 'บัญชีผู้พัฒนาระบบดูได้อย่างเดียว' });
-  // ชุด 27: อัปโหลดไฟล์เดือนที่ปิดแล้ว = ผู้บริหาร + บัญชีทั้ง 2 ระดับ (ปิดเดือนเองต้องเป็นหัวหน้าบัญชี — ฐานข้อมูลตรวจ)
   if (
     !profile?.is_active ||
-    !['executive', 'finance', 'chief_accountant'].includes(profile.position_code ?? '')
+    profile.must_change_password ||
+    !['executive', 'developer', 'finance', 'chief_accountant'].includes(profile.position_code ?? '')
   )
-    return jsonResponse(403, { error: 'อัปโหลด Google Drive ได้เฉพาะผู้บริหาร/บัญชี' });
+    return jsonResponse(403, { error: 'ไม่มีสิทธิ์อัปโหลด Google Drive' });
   const periodMonth = String(body.period_month ?? '');
   if (!/^\d{4}-\d{2}-01$/.test(periodMonth))
     return jsonResponse(400, { error: 'ระบุเดือน (period_month รูปแบบ 2026-11-01)' });
@@ -1110,7 +1115,7 @@ export function createSupabaseRepository(admin: any): Repository {
       return check(
         await admin
           .from('profiles')
-          .select('position_code, is_active')
+          .select('position_code, is_active, must_change_password')
           .eq('id', userId)
           .maybeSingle()
       );

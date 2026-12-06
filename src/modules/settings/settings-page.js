@@ -25,9 +25,6 @@ export function visibleMasterDataEntities(positionCode) {
   );
 }
 
-const menuLinkCard = (href, label) =>
-  element('section', { className: 'card' }, [menuLink(href, label)]);
-
 /** การ์ด "ดาวน์โหลดคู่มือของฉัน" (PDF) · ผู้บริหารเห็นคู่มือทุกตำแหน่ง */
 function renderManualCard(profile) {
   const { mine, all } = manualLinksFor(profile.realPositionCode ?? profile.positionCode);
@@ -74,101 +71,90 @@ function menuLink(href, label) {
 
 export function renderSettingsPage(container, _params, context) {
   const { profile } = context.sessionStore.getState();
-  const isExecutive = profile.positionCode === POSITIONS.EXECUTIVE;
-
+  const position = profile.positionCode;
+  const isExecutive = position === POSITIONS.EXECUTIVE;
+  const billing = canSeeBilling(position);
+  const groups = [
+    [
+      'บัญชีและคู่มือ',
+      [
+        ['บัญชีของฉัน', '#/settings/account'],
+        ['คู่มือการใช้งาน', '#/settings/manuals'],
+      ],
+    ],
+    [
+      'ข้อมูลหลัก',
+      visibleMasterDataEntities(position).map((entity) => [
+        entity.titlePlural,
+        `#/settings/data/${entity.key}`,
+      ]),
+    ],
+    [
+      'คลังและคุณภาพ',
+      [
+        ['ตั้งค่าคลัง', '#/settings/inventory'],
+        ['แม่แบบ QC', '#/settings/qc-forms'],
+        ['พิมพ์ป้าย QR', '#/labels/qr'],
+      ],
+    ],
+    [
+      'เอกสารและบัญชี',
+      [
+        canWrite(position, 'quotations_view') ? ['ใบเสนอราคา / PI', '#/quotations'] : null,
+        canWrite(position, 'expenses_record') ? ['ค่าใช้จ่ายและเจ้าหนี้', '#/expenses'] : null,
+        ['หมวดค่าใช้จ่าย', '#/settings/expense-categories'],
+        ...(billing
+          ? [
+              ['ใบวางบิลและรับเงิน', '#/billing'],
+              ['รายงานรับ–จ่าย', '#/finance/reports'],
+              ['แดชบอร์ดการเงิน', '#/finance/dashboard'],
+              ['ส่งออก FlowAccount', '#/accounting'],
+              ['ปิดเดือน', '#/accounting/close'],
+              ['ตั้งค่าบัญชี', '#/settings/accounting'],
+            ]
+          : []),
+      ],
+    ],
+    [
+      'รายงานและเครื่องมือ',
+      [
+        dashboardsFor(position).length ? ['แดชบอร์ดฝ่าย', '#/dashboard'] : null,
+        canWrite(position, 'rd_projects') ? ['โครงการ R&D', '#/rd'] : null,
+        canWrite(position, 'reports_view') ? ['รายงานโรงงาน', '#/reports'] : null,
+        ['ค้นหาและสแกน QR', '#/search'],
+      ],
+    ],
+    [
+      'ดูแลระบบ',
+      [
+        ['ข้อมูลบริษัท', '#/settings/company'],
+        ...(isExecutive
+          ? [
+              ['บัญชีพนักงานและสิทธิ์', '#/settings/users'],
+              ['นำเข้าข้อมูลจาก Excel', '#/settings/import'],
+              ['แจ้งเตือน LINE', '#/settings/notifications'],
+              ['ประวัติการแก้ไข', '#/settings/audit'],
+              ['เก็บถาวร Google Drive', '#/settings/drive-archive'],
+            ]
+          : position === POSITIONS.FACTORY_MANAGER
+            ? [['ประวัติแจ้งเตือน LINE', '#/settings/notifications/history']]
+            : []),
+      ],
+    ],
+  ];
   container.append(
-    subHeader({ title: 'ตั้งค่า', backHref: '#/' }),
+    subHeader({ title: 'ตั้งค่าระบบ', backHref: '#/' }),
     pageBody([
-      element('section', { className: 'card' }, [
-        menuLink('#/settings/account', 'บัญชีของฉัน'),
-        menuLink('#/settings/manuals', 'คู่มือการใช้งาน'),
-      ]),
-      dashboardsFor(profile.positionCode).length
-        ? menuLinkCard('#/dashboard', 'Dashboard ฝ่าย (ตัวเลข · กราฟ · งานค้าง)')
-        : null,
-      canWrite(profile.positionCode, 'rd_projects')
-        ? menuLinkCard('#/rd', 'งานพัฒนาสูตร R&D (รอบทดลอง · ต้นทุน · อนุมัติ → BOM)')
-        : null,
-      element('section', { className: 'card' }, [
-        element('h2', { className: 'card-section-title', text: 'ข้อมูลหลัก' }),
-        ...visibleMasterDataEntities(profile.positionCode).map((entity) =>
-          menuLink(
-            `#/settings/data/${entity.key}`,
-            entity.key === 'materials' ? 'สาร/วัสดุ + Code' : entity.titlePlural
-          )
-        ),
-      ]),
-      element('section', { className: 'card' }, [
-        element('h2', { className: 'card-section-title', text: 'คลัง / QC' }),
-        menuLink(
-          '#/settings/inventory',
-          'ตั้งค่าคลัง (เกณฑ์ปรับยอด · ใกล้หมดอายุ · Yield · รูปของเสีย · ป้าย FG)'
-        ),
-        menuLink('#/settings/qc-forms', 'ฟอร์ม QC (แม่แบบต่อจุดตรวจ + เวอร์ชัน)'),
-        menuLink('#/settings/company', 'ข้อมูลบริษัท (หัวเอกสาร A4 · โลโก้)'),
-        menuLink('#/labels/qr', 'พิมพ์ป้าย QR หลายป้ายต่อแผ่น (Lot / เอกสาร)'),
-        menuLink('#/search', 'ค้นหา · สแกน QR · แท็ก'),
-        canWrite(profile.positionCode, 'reports_view')
-          ? menuLink('#/reports', 'รายงาน (ผลิต · ส่งตรงเวลา · สต็อก · ใช้สารจริง · QC) + Excel')
-          : null,
-        profile.positionCode === POSITIONS.FACTORY_MANAGER
-          ? menuLink('#/settings/notifications/history', 'ประวัติแจ้งเตือน LINE (อ่านอย่างเดียว)')
-          : null,
-      ]),
-      canSeeBilling(profile.positionCode)
-        ? element('section', { className: 'card' }, [
-            element('h2', { className: 'card-section-title', text: 'บัญชีโรงงาน' }),
-            menuLink(
-              '#/accounting',
-              'ส่งออกให้ FlowAccount (ผู้ติดต่อ · สินค้า · ขาย · ค่าใช้จ่าย)'
-            ),
-            menuLink('#/accounting/close', 'ปิดเดือน + ไฟล์ FlowAccount ทั้งชุด'),
-            menuLink('#/finance/dashboard', 'Dashboard การเงิน'),
-            menuLink('#/finance/reports', 'รายงานรับ-จ่าย / ยอดยกมา'),
-            menuLink(
-              '#/quotations',
-              canWrite(profile.positionCode, 'quotations_manage')
-                ? 'ใบเสนอราคา (QT) → PO ลูกค้า'
-                : 'ใบเสนอราคา (QT) — ดูอย่างเดียว'
-            ),
-            menuLink('#/billing', 'ใบวางบิล / รับเงิน'),
-            menuLink('#/expenses', 'ค่าใช้จ่าย / เจ้าหนี้ (จ่าย Supplier · อายุหนี้)'),
-            menuLink('#/settings/expense-categories', 'หมวดค่าใช้จ่าย → ผังบัญชี FlowAccount'),
-            menuLink(
-              '#/settings/accounting',
-              'ตั้งค่าบัญชี (วงเงินอนุมัติ · ช่องทางชำระเงิน FlowAccount)'
-            ),
+      element(
+        'div',
+        { className: 'settings-index' },
+        groups.map(([title, links]) =>
+          element('section', { className: 'card settings-section' }, [
+            element('h2', { className: 'card-section-title', text: title }),
+            ...links.filter(Boolean).map(([label, href]) => menuLink(href, label)),
           ])
-        : element('section', { className: 'card' }, [
-            element('h2', { className: 'card-section-title', text: 'บัญชีโรงงาน' }),
-            canWrite(profile.positionCode, 'quotations')
-              ? menuLink('#/quotations', 'ใบเสนอราคา (QT) — ทำร่าง')
-              : null,
-            canWrite(profile.positionCode, 'expenses_record')
-              ? menuLink('#/expenses', 'ค่าใช้จ่ายโรงงาน (บันทึก · อนุมัติ)')
-              : null,
-            menuLink('#/settings/expense-categories', 'หมวดค่าใช้จ่าย → ผังบัญชี (ดูอย่างเดียว)'),
-          ]),
-      isExecutive
-        ? element('section', { className: 'card' }, [
-            element('h2', { className: 'card-section-title', text: 'ผู้ดูแลระบบ' }),
-            menuLink('#/settings/users', profile.isReadOnly ? 'ผู้ใช้และสิทธิ์' : 'รายชื่อผู้ใช้'),
-            menuLink(
-              '#/settings/import',
-              'นำเข้าข้อมูลตั้งต้นจาก Excel (สาร Supplier ลูกค้า SKU BOM ห้อง ยอดยกมา)'
-            ),
-            menuLink('#/settings/notifications', 'การแจ้งเตือน LINE (กลุ่ม · เหตุการณ์ · ประวัติ)'),
-            menuLink(
-              '#/settings/audit',
-              'ประวัติการแก้ไข (audit log) — ใคร ทำอะไร เมื่อไร อุปกรณ์ไหน'
-            ),
-            menuLink(
-              '#/settings/drive-archive',
-              'เก็บถาวร Google Drive (สำรองข้อมูล · รายงาน · สูตร · ไฟล์แนบ — ไม่แชร์)'
-            ),
-          ])
-        : null,
-      element('p', { className: 'muted', text: `ERP 2.0 · เวอร์ชัน ${__APP_VERSION__}` }),
+        )
+      ),
     ])
   );
 }

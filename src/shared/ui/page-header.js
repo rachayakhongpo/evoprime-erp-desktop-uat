@@ -66,7 +66,11 @@ export function subHeader({
   const backButton = element('a', {
     className: 'icon-button',
     iconHtml: ICONS.back,
-    attributes: { href: backHref, 'aria-label': 'ย้อนกลับ' },
+    attributes: {
+      href: backHref === '#/settings' ? '#/' : backHref,
+      'aria-label': 'ย้อนกลับ',
+      'data-route-back': true,
+    },
   });
   return element('header', { className: 'sub-header' }, [
     element('div', { className: 'sub-header-row' }, [

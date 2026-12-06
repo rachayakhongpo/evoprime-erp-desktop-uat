@@ -38,7 +38,9 @@ export async function renderPurchasingListPage(container, _params, context) {
     }),
   ]);
   let selectedTab = 'orders';
-  const listElement = element('div', { className: 'list' });
+  const listElement = element('div', { className: 'records-list' });
+  const listTitle = element('h2', { className: 'card-section-title' });
+  const count = element('span', { className: 'muted', attributes: { role: 'status' } });
   const tabButtons = TABS.map((tab) =>
     element('button', { text: tab.label, attributes: { type: 'button' } })
   );
@@ -67,6 +69,8 @@ export async function renderPurchasingListPage(container, _params, context) {
         emptyText: 'ยังไม่มีนัดของเข้า',
       },
     }[selectedTab];
+    listTitle.textContent = TABS.find((tab) => tab.key === selectedTab).label;
+    count.textContent = result.ok ? `${rows.length} รายการ` : '';
     replaceChildren(
       listElement,
       rows.length ? rows.map(render) : [emptyState(result.ok ? emptyText : result.errorMessage)]
@@ -109,7 +113,10 @@ export async function renderPurchasingListPage(container, _params, context) {
             })
           : null,
       ]),
-      listElement,
+      element('section', { className: 'card records-panel' }, [
+        element('div', { className: 'activity-panel-heading' }, [listTitle, count]),
+        listElement,
+      ]),
     ])
   );
   renderList();
@@ -119,7 +126,7 @@ function renderOrderCard(order) {
   const status = PURCHASE_ORDER_STATUSES[order.status];
   return element(
     'a',
-    { className: 'card', attributes: { href: `#/purchasing/orders/${order.id}` } },
+    { className: 'records-row', attributes: { href: `#/purchasing/orders/${order.id}` } },
     [
       element('div', { className: 'card-row' }, [
         element('div', {
@@ -149,7 +156,7 @@ function renderRequestCard(request) {
   const status = PURCHASE_REQUEST_STATUSES[request.status];
   return element(
     'a',
-    { className: 'card', attributes: { href: `#/purchasing/requests/${request.id}` } },
+    { className: 'records-row', attributes: { href: `#/purchasing/requests/${request.id}` } },
     [
       element('div', { className: 'card-row' }, [
         element('div', {

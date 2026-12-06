@@ -162,10 +162,15 @@ export function createDataService(client, { isReadOnly = () => false } = {}) {
      */
     async invokeFunction(functionName, body) {
       if (isReadOnly() && isWriteFunction(functionName)) return denied(`function:${functionName}`);
+      const externalFunctions = ['line-notify', 'drive-sync', 'audit-archive'];
+      const enabled = (import.meta.env.VITE_UAT_EXTERNAL_FUNCTIONS ?? '')
+        .split(',')
+        .map((name) => name.trim());
       if (
-        ['line-notify', 'drive-sync', 'audit-archive', 'invite-employee'].includes(functionName)
+        functionName === 'invite-employee' ||
+        (externalFunctions.includes(functionName) && !enabled.includes(functionName))
       ) {
-        return { ok: false, data: null, errorMessage: 'Sandbox ปิดการเรียกบริการภายนอก' };
+        return { ok: false, data: null, errorMessage: 'ยังไม่ได้เปิดบริการนี้สำหรับ Sandbox' };
       }
       try {
         const { data, error } = await client.functions.invoke(functionName, { body });

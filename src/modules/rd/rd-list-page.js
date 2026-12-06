@@ -62,7 +62,7 @@ export async function renderRdListPage(container, { tab: tabParam }, context) {
   buttons.forEach((button, index) =>
     button.addEventListener('click', () => {
       tab = RD_TABS[index].key;
-      window.history.replaceState(null, '', `#/rd/tab/${tab}`);
+      window.history.replaceState(window.history.state, '', `#/rd/tab/${tab}`);
       render();
     })
   );

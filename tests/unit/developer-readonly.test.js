@@ -74,9 +74,9 @@ describe('ตำแหน่งผู้พัฒนาระบบ', () => {
     for (const code of others) expect(accentColorFor(code)).not.toBe('var(--color-gray)');
   });
 
-  it('write-permissions: ผู้พัฒนาระบบไม่มีสิทธิ์เขียนชุดใดเลย', () => {
+  it('write-permissions: ผู้พัฒนาระบบใช้สิทธิ์เขียนทุกชุดที่มีในแอป', () => {
     for (const resource of Object.keys(WRITE_PERMISSIONS)) {
-      expect(canWrite('developer', resource)).toBe(false);
+      expect(canWrite('developer', resource)).toBe(true);
     }
   });
 

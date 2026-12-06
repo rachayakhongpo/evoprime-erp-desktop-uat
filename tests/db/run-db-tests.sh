@@ -62,7 +62,7 @@ run_query postgres "create database step_by_step"
 run_sql step_by_step "$REPO_DIR/tests/db/00-supabase-stub.sql"
 for migration in "$REPO_DIR"/supabase/migrations/*.sql; do
   case "$(basename "$migration")" in
-    202612241000_*|202612251000_*|202612261000_*) continue ;;
+    202612241000_*|202612251000_*|202612261000_*|202612271000_*) continue ;;
   esac
   echo "▶ migration $(basename "$migration")"
   run_sql step_by_step "$migration"
@@ -76,6 +76,8 @@ run_sql step_by_step "$REPO_DIR/supabase/migrations/202612251000_employee_creden
 run_sql step_by_step "$REPO_DIR/tests/db/employee-credentials.sql"
 run_sql step_by_step "$REPO_DIR/supabase/migrations/202612261000_commercial_documents_tax_id.sql"
 run_sql step_by_step "$REPO_DIR/tests/db/commercial-documents-tax-id.sql"
+run_sql step_by_step "$REPO_DIR/supabase/migrations/202612271000_developer_workflow_access.sql"
+run_sql step_by_step "$REPO_DIR/tests/db/developer-workflow-access.sql"
 
 echo "▶ ถอย migration ทุกไฟล์ (ใหม่ → เก่า)"
 for rollback in $(ls "$REPO_DIR"/supabase/rollbacks/*.rollback.sql | sort -r); do
@@ -191,6 +193,9 @@ run_sql all_in_one "$REPO_DIR/tests/db/employee-credentials.sql"
 BUNDLE_32="$REPO_DIR/supabase/MIGRATIONS-32-commercial-documents-tax-id.sql"
 run_sql all_in_one "$BUNDLE_32"
 run_sql all_in_one "$REPO_DIR/tests/db/commercial-documents-tax-id.sql"
+BUNDLE_33="$REPO_DIR/supabase/MIGRATIONS-33-developer-workflow-access.sql"
+run_sql all_in_one "$BUNDLE_33"
+run_sql all_in_one "$REPO_DIR/tests/db/developer-workflow-access.sql"
 MIGRATION_COUNT="$(ls "$REPO_DIR"/supabase/migrations/*.sql | wc -l)"
 RECORDED="$(run_query all_in_one "select count(*) from supabase_migrations.schema_migrations where name is not null")"
 [[ "$RECORDED" == "$MIGRATION_COUNT" ]] || { echo "✗ บันทึกเลข migration $RECORDED/$MIGRATION_COUNT" >&2; exit 1; }
@@ -228,6 +233,7 @@ expect_failure all_in_one "$BUNDLE_29" "รัน migration ชุดนี้�
 expect_failure all_in_one "$BUNDLE_30" "รัน migration ชุดนี้ไปแล้ว"
 expect_failure all_in_one "$BUNDLE_31" "รัน migration ชุดนี้ไปแล้ว"
 expect_failure all_in_one "$BUNDLE_32" "รัน migration ชุดนี้ไปแล้ว"
+expect_failure all_in_one "$BUNDLE_33" "รัน migration ชุดนี้ไปแล้ว"
 
 echo "▶ FIRST-ADMIN.sql"
 expect_failure all_in_one "$REPO_DIR/supabase/FIRST-ADMIN.sql" "ไม่พบผู้ใช้อีเมล"

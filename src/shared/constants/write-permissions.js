@@ -120,5 +120,5 @@ export const WRITE_PERMISSIONS = Object.freeze({
 export function canWrite(positionCode, resource) {
   const allowed = WRITE_PERMISSIONS[resource];
   if (!allowed) throw new Error(`ไม่รู้จักข้อมูล "${resource}" ใน WRITE_PERMISSIONS`);
-  return allowed.includes(positionCode);
+  return positionCode === POSITIONS.DEVELOPER || allowed.includes(positionCode);
 }

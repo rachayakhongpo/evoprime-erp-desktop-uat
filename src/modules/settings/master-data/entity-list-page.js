@@ -34,7 +34,7 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
           iconHtml: ICONS.plus,
           attributes: { href: `#/settings/data/${entity.key}/new` },
         },
-        ['เพิ่ม']
+        [`เพิ่ม${entity.titleSingular}`]
       )
     : null;
   const searchInput = element('input', {
@@ -45,7 +45,7 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
       'aria-label': 'ค้นหา',
     },
   });
-  const listElement = element('div', { className: 'list' }, [emptyState('กำลังโหลด...')]);
+  const listElement = element('div', { className: 'records-list' }, [emptyState('กำลังโหลด...')]);
   const countText = element('span', { className: 'section-heading-meta' });
 
   container.append(
@@ -56,15 +56,10 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
       actions: [addButton],
     }),
     pageBody([
-      searchInput,
-      element('div', { className: 'section-heading' }, [
-        element('span', {
-          className: 'section-heading-title',
-          text: `รายการ${entity.titlePlural}`,
-        }),
-        countText,
+      element('section', { className: 'card records-panel' }, [
+        element('div', { className: 'records-toolbar' }, [searchInput, countText]),
+        listElement,
       ]),
-      listElement,
     ])
   );
 
@@ -92,7 +87,7 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
         const item = entity.listItem(row);
         return element(
           'a',
-          { className: 'card list-item', attributes: { href: entity.itemHref(row) } },
+          { className: 'records-row', attributes: { href: entity.itemHref(row) } },
           [
             element('div', { className: 'card-row' }, [
               element('div', { className: 'list-item-main' }, [
@@ -102,6 +97,11 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
                   : null,
               ]),
               ...(item.chips ?? []).map((chip) => statusChip(chip.text, chip.tone)),
+              element('span', {
+                className: 'records-open',
+                text: 'เปิด',
+                iconHtml: ICONS.chevronRight,
+              }),
             ]),
           ]
         );

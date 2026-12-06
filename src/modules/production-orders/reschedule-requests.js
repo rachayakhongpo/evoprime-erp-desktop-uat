@@ -47,7 +47,8 @@ export function decideRescheduleRequest(context, requestId, approve, note = null
 
 /** ส่วนคำขอเลื่อนบนหน้าใบสั่งผลิต */
 export function renderRescheduleSection({ order, activities, requests, context, reload }) {
-  const position = context.sessionStore.getState().profile.positionCode;
+  const profile = context.sessionStore.getState().profile;
+  const position = profile.realPositionCode ?? profile.positionCode;
   const canRequest =
     canWrite(position, 'plan_reschedule_requests') &&
     !['shipped_closed', 'cancelled'].includes(order.status);

@@ -16,6 +16,7 @@ import {
   setBusy,
   validateFieldValues,
 } from '../../shared/ui/form-helpers.js';
+import { deleteMasterRecordButton } from './master-data/delete-master-record.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { formatNumber, formatThaiShortDate } from '../../shared/utils/thai-format.js';
 import { BOM_STATUS_CHIPS } from './bom-page.js';
@@ -50,6 +51,14 @@ export async function renderSkuDetailPage(container, { id }, context) {
   const boms = bomResult.data ?? [];
   const activeBom = boms.find((bom) => bom.status === 'active');
 
+  const deleteMessage = createMessage();
+  const deleteButton = deleteMasterRecordButton({
+    context,
+    entityKey: 'skus',
+    id,
+    name: sku.name,
+    onError: deleteMessage.showError,
+  });
   const infoSection = element('section', { className: 'card' }, [
     element('div', { className: 'card-row' }, [
       element('div', {
@@ -68,6 +77,8 @@ export async function renderSkuDetailPage(container, { id }, context) {
           attributes: { href: `#/settings/data/skus/${id}` },
         })
       : null,
+    deleteButton,
+    deleteButton ? deleteMessage.element : null,
   ]);
 
   const bomSection = element('section', { className: 'card' }, [

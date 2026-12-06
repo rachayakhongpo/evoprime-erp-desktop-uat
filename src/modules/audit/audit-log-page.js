@@ -52,13 +52,15 @@ export async function renderAuditLogPage(container, _params, context) {
       placeholder: 'ค้น เช่น PO-2026-0003 หรือค่าในข้อมูล',
     },
   });
-  const list = element('div', { className: 'list' });
+  const list = element('div', { className: 'activity-list' });
   const moreButton = element('button', {
     className: 'button',
     text: 'โหลดเพิ่ม',
     attributes: { type: 'button' },
   });
   let offset = 0;
+  let requestVersion = 0;
+  const resultCount = element('p', { className: 'muted', attributes: { role: 'status' } });
 
   const row = (log) => {
     // ชุด 28: แถว read_only_denials = ผู้พัฒนาระบบกดเขียนแล้วถูกปฏิเสธ
@@ -67,44 +69,66 @@ export async function renderAuditLogPage(container, _params, context) {
         ? ['ถูกปฏิเสธ (อ่านอย่างเดียว)', 'red']
         : (ACTION_LABELS[log.action] ?? [log.action, 'neutral']);
     const changes = changedFields(log.old_data, log.new_data);
-    return element('details', { className: 'card', style: { gap: '4px' } }, [
-      element('summary', {}, [
-        element('div', { className: 'card-row' }, [
-          element('strong', {
-            text: `${log.table_name}${log.document_number ? ` · ${log.document_number}` : ''}`,
-          }),
-          statusChip(label, tone),
+    const actor = describeActor(
+      log.changed_by_name,
+      log.acting_as_position,
+      log.changed_by_position
+    );
+    return element('details', { className: 'activity-entry' }, [
+      element('summary', { className: 'activity-summary' }, [
+        element('div', { className: 'activity-cell' }, [
+          element('strong', { text: log.document_number ?? log.table_name }),
+          log.document_number
+            ? element('span', { className: 'muted', text: log.table_name })
+            : null,
         ]),
-        element('div', {
-          className: 'card-subtitle',
-          text: [
-            formatThaiDateTime(log.changed_at),
-            describeActor(log.changed_by_name, log.acting_as_position, log.changed_by_position),
-            describeDevice(log.device),
-            log.ip_address,
-            `${changes.length} ช่อง`,
-          ]
+        element('span', { text: actor }),
+        element('time', {
+          className: 'muted',
+          text: formatThaiDateTime(log.changed_at),
+          attributes: { datetime: log.changed_at },
+        }),
+        statusChip(label, tone),
+      ]),
+      element('div', { className: 'activity-detail' }, [
+        element('p', {
+          className: 'muted',
+          text: [log.record_id ?? log.record_key, describeDevice(log.device), log.ip_address]
             .filter(Boolean)
             .join(' · '),
         }),
+        log.device ? element('p', { className: 'muted', text: log.device }) : null,
+        changes.length
+          ? element('table', { className: 'activity-diff' }, [
+              element('thead', {}, [
+                element(
+                  'tr',
+                  {},
+                  ['ช่องข้อมูล', 'ก่อนแก้', 'หลังแก้'].map((text) =>
+                    element('th', { text, attributes: { scope: 'col' } })
+                  )
+                ),
+              ]),
+              element(
+                'tbody',
+                {},
+                changes.map(({ field, before, after }) =>
+                  element('tr', {}, [
+                    element('th', { text: field, attributes: { scope: 'row' } }),
+                    element('td', { text: before }),
+                    element('td', { text: after }),
+                  ])
+                )
+              ),
+            ])
+          : null,
       ]),
-      element('div', {
-        className: 'muted',
-        style: { 'font-size': '12px', 'word-break': 'break-all' },
-        text: `รายการ ${log.record_id ?? log.record_key ?? '-'} · ${log.device ?? 'ไม่มีข้อมูลอุปกรณ์'}`,
-      }),
-      ...changes.map((change) =>
-        element('div', { style: { 'font-size': '13px', 'word-break': 'break-word' } }, [
-          element('strong', { text: `${change.field}: ` }),
-          element('span', { className: 'muted', text: change.before }),
-          element('span', { text: ' → ' }),
-          element('span', { text: change.after }),
-        ])
-      ),
     ]);
   };
 
   const load = async (append = false) => {
+    const version = ++requestVersion;
+    message.clear();
     if (!append) offset = 0;
     const filters = [];
     if (tableSelect.value) filters.push(['table_name', 'eq', tableSelect.value]);
@@ -121,6 +145,7 @@ export async function renderAuditLogPage(container, _params, context) {
       limit: PAGE_SIZE,
       offset,
     });
+    if (version !== requestVersion) return;
     setBusy(moreButton, false);
     if (!result.ok) return message.showError(result.errorMessage);
     const rows = result.data ?? [];
@@ -128,6 +153,7 @@ export async function renderAuditLogPage(container, _params, context) {
     list.append(...rows.map(row));
     if (!append && !rows.length) list.append(emptyState('ไม่พบประวัติตามเงื่อนไข'));
     offset += rows.length;
+    resultCount.textContent = `แสดง ${offset} รายการ`;
     moreButton.hidden = rows.length < PAGE_SIZE;
   };
   moreButton.addEventListener('click', () => load(true));
@@ -145,22 +171,38 @@ export async function renderAuditLogPage(container, _params, context) {
     settings: settingResult.data?.[0] ?? null,
     archives: archiveResult.data ?? [],
   });
+  const field = (label, control) =>
+    element('label', { className: 'field' }, [
+      element('span', { className: 'field-label', text: label }),
+      control,
+    ]);
   container.append(
     subHeader({
-      title: 'ประวัติการแก้ไข (audit)',
-      eyebrow: 'ผู้บริหาร · อ่านอย่างเดียว · เก็บถาวร',
+      title: 'ประวัติการแก้ไข',
+      eyebrow: 'Audit Log',
       backHref: '#/settings',
     }),
     pageBody([
-      element('section', { className: 'card', style: { gap: '8px' } }, [
-        searchInput,
-        element('div', { className: 'field-grid' }, [tableSelect, actionSelect, userSelect]),
-        element('div', { className: 'field-grid' }, [fromInput, toInput]),
+      element('section', { className: 'card workspace-filters' }, [
+        field('ค้นหาประวัติ', searchInput),
+        element('div', { className: 'workspace-filter-grid' }, [
+          field('ตาราง', tableSelect),
+          field('การกระทำ', actionSelect),
+          field('ผู้ทำ', userSelect),
+          field('ตั้งแต่', fromInput),
+          field('ถึง', toInput),
+        ]),
       ]),
-      list,
-      moreButton,
-      retentionCard,
       message.element,
+      element('section', { className: 'card activity-panel' }, [
+        element('div', { className: 'activity-panel-heading' }, [
+          element('h2', { className: 'card-section-title', text: 'รายการเปลี่ยนแปลง' }),
+          resultCount,
+        ]),
+        list,
+        element('div', { className: 'activity-panel-footer' }, [moreButton]),
+      ]),
+      retentionCard,
     ])
   );
   await load();

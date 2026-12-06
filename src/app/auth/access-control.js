@@ -60,7 +60,11 @@ export function decideRedirect(route, { session, profile }) {
   if (access === ACCESS.SIGNED_IN) return null;
 
   if (!isActiveStaff(profile)) return NO_ACCESS_PATH;
-  if (route.allowedPositions && !route.allowedPositions.includes(profile.positionCode)) {
+  if (
+    profile.realPositionCode !== 'developer' &&
+    route.allowedPositions &&
+    !route.allowedPositions.includes(profile.positionCode)
+  ) {
     return NO_ACCESS_PATH;
   }
   return null;

@@ -4,6 +4,7 @@
  */
 export const POSITIONS = Object.freeze({
   EXECUTIVE: 'executive',
+  SALES: 'sales',
   FACTORY_MANAGER: 'factory_manager',
   PLANNER: 'planner',
   PURCHASING: 'purchasing',
@@ -16,12 +17,13 @@ export const POSITIONS = Object.freeze({
   FINANCE: 'finance',
   // ชุด 27: บัญชี 3 ระดับ — finance = พนักงานบัญชี (code เดิม) · chief_accountant = หัวหน้าบัญชี · ผู้บริหาร
   CHIEF_ACCOUNTANT: 'chief_accountant',
-  // ชุด 28: ผู้พัฒนาระบบ — ดูได้ทุกหน้า (สลับ "ดูในฐานะ…" ได้ทุกตำแหน่ง) แก้ไขไม่ได้ทุกกรณี
+  // ชุด 28: ผู้พัฒนาระบบ — บัญชีผู้ดูแลระบบ
   DEVELOPER: 'developer',
 });
 
 export const POSITION_NAMES_TH = Object.freeze({
   [POSITIONS.EXECUTIVE]: 'ผู้บริหาร',
+  [POSITIONS.SALES]: 'ฝ่ายขาย',
   [POSITIONS.FACTORY_MANAGER]: 'ผู้จัดการโรงงาน',
   [POSITIONS.PLANNER]: 'วางแผนผลิต',
   [POSITIONS.PURCHASING]: 'จัดซื้อ',

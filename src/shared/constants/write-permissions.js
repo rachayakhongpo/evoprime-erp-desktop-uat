@@ -10,6 +10,7 @@ import { POSITIONS } from './positions.js';
 
 const {
   EXECUTIVE,
+  SALES,
   FACTORY_MANAGER,
   PLANNER,
   PURCHASING,
@@ -31,18 +32,18 @@ export const WRITE_PERMISSIONS = Object.freeze({
   material_prices: [EXECUTIVE, PURCHASING],
   suppliers: [EXECUTIVE, PURCHASING, FINANCE, CHIEF_ACCOUNTANT],
   material_suppliers: [EXECUTIVE, PURCHASING],
-  customers: [EXECUTIVE, PLANNER, FINANCE, CHIEF_ACCOUNTANT],
+  customers: [EXECUTIVE, SALES, PLANNER, FINANCE, CHIEF_ACCOUNTANT],
   customer_finance_terms: [EXECUTIVE],
-  skus: [EXECUTIVE, PLANNER],
-  sku_packaging_levels: [EXECUTIVE, PLANNER],
+  skus: [EXECUTIVE, SALES, PLANNER],
+  sku_packaging_levels: [EXECUTIVE, SALES, PLANNER],
   sku_prices: [EXECUTIVE],
   // ชุด 24: ใบเสนอราคา (ราคาขาย) — อนุมัติราคาต่ำกว่าราคาตกลง = ผู้บริหาร
   // ชุด 25: วางแผนทำ/แก้ "ร่าง" ได้ · ส่งลูกค้า/ลูกค้ายืนยัน/ยกเลิก = ผู้บริหาร/การเงินเท่านั้น
   // ชุด 27: ทำ/ส่งใบเสนอราคา = หัวหน้าบัญชี/ผู้บริหาร · พนักงานบัญชีเปิดดูได้อย่างเดียว
   //   ตัวอย่าง: พนักงานบัญชีเปิด QT-2026-0005 ดูราคาได้ แต่ไม่มีปุ่ม แก้/ส่ง/ยืนยัน/ยกเลิก/คัดลอก
-  quotations_view: [EXECUTIVE, FINANCE, CHIEF_ACCOUNTANT, PLANNER],
-  quotations: [EXECUTIVE, CHIEF_ACCOUNTANT, PLANNER],
-  quotations_manage: [EXECUTIVE, CHIEF_ACCOUNTANT],
+  quotations_view: [EXECUTIVE, SALES, FINANCE, CHIEF_ACCOUNTANT, PLANNER],
+  quotations: [EXECUTIVE, SALES, CHIEF_ACCOUNTANT, PLANNER],
+  quotations_manage: [EXECUTIVE, SALES, CHIEF_ACCOUNTANT],
   // ชุด 25: R&D พัฒนาสูตร — ความลับสูงสุด (ฐานข้อมูลบังคับ)
   rd_projects: [EXECUTIVE, RD],
   production_rooms: [EXECUTIVE, FACTORY_MANAGER, PLANNER],

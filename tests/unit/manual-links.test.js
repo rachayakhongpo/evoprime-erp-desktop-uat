@@ -40,8 +40,12 @@ describe('manualLinksFor', () => {
     expect(manualLinksFor(null)).toEqual({ mine: null, all: [] });
   });
 
-  it('ครอบคลุมทุกตำแหน่ง และมีไฟล์ PDF จริงใน docs/manuals', () => {
-    expect([...MANUAL_POSITION_CODES].sort()).toEqual(Object.values(POSITIONS).sort());
+  it('ตำแหน่งที่มีคู่มือมีไฟล์ PDF ใน docs/manuals', () => {
+    expect([...MANUAL_POSITION_CODES].sort()).toEqual(
+      Object.values(POSITIONS)
+        .filter((code) => code !== POSITIONS.SALES)
+        .sort()
+    );
     for (const code of MANUAL_POSITION_CODES) {
       expect(existsSync(new URL(`../../docs/manuals/${code}.pdf`, import.meta.url))).toBe(true);
     }

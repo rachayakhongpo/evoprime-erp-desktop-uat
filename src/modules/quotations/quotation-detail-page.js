@@ -9,7 +9,7 @@ import { salesDocumentTitle } from './quotation-helpers.js';
  *  - ชุด 26: รายการโหลดผ่าน quotation_item_lines() — วางแผนได้ราคาเป็นค่าว่าง (ฐานข้อมูลตัดให้) → ซ่อนช่องเงิน
  *    รายการที่ยังไม่มีราคา แสดง "รอใส่ราคา" · ส่งลูกค้าได้เมื่อมีราคาครบ (ฐานข้อมูลตรวจ)
  */
-import { canSeeBilling } from '../../shared/constants/formula-visibility.js';
+import { canSeeQuotationPrices } from './quotation-helpers.js';
 import {
   documentHeader,
   loadCompanyProfile,
@@ -146,9 +146,9 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     );
     return;
   }
-  const positionCode = context.sessionStore.getState().profile.positionCode;
+  const { positionCode, realPositionCode } = context.sessionStore.getState().profile;
   const isExecutive = positionCode === POSITIONS.EXECUTIVE;
-  const showPrices = canSeeBilling(positionCode);
+  const showPrices = canSeeQuotationPrices(positionCode);
   const canManage = WRITE_PERMISSIONS.quotations_manage.includes(positionCode);
   const canDraft = WRITE_PERMISSIONS.quotations.includes(positionCode);
   const actions = quotationActions(quotation, { isExecutive, canManage, canDraft });
@@ -208,33 +208,33 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     actions.edit
       ? element('a', {
           className:
-            hasMissingPrices || (!actions.send && !actions.decidePrice)
+            hasMissingPrices || (!actions.send && !actions.submit && !actions.decidePrice)
               ? 'button is-primary'
               : 'button',
           text: hasMissingPrices && showPrices ? 'ใส่ราคา' : 'แก้ไขใบเสนอราคา',
           attributes: { href: `#/quotations/${id}/edit` },
         })
       : null,
-    actions.send && !hasMissingPrices
+    (actions.submit || actions.send) && !hasMissingPrices
       ? actionButton(
-          quotation.below_agreed_count > 0 && !isExecutive
-            ? 'ส่ง (ขออนุมัติราคา)'
-            : 'ส่งใบเสนอราคา',
+          actions.submit ? 'ส่งผู้บริหารอนุมัติ' : 'ส่งใบเสนอราคาให้ลูกค้า',
           true,
           (button) =>
             run(
               button,
-              'send_quotation',
-              { target_quotation_id: id, device: deviceText() },
+              actions.submit ? 'submit_quotation_for_approval' : 'send_quotation',
+              actions.submit
+                ? { target_quotation_id: id }
+                : { target_quotation_id: id, device: deviceText() },
               (data) =>
                 data.status === 'sent'
                   ? 'ส่งแล้ว — พิมพ์/บันทึก PDF ส่งลูกค้า'
-                  : 'ส่งขออนุมัติราคาให้ผู้บริหารแล้ว'
+                  : 'ส่งขออนุมัติให้ผู้บริหารแล้ว'
             )
         )
       : null,
     actions.decidePrice
-      ? actionButton('อนุมัติราคา', true, (button) =>
+      ? actionButton('อนุมัติใบเสนอราคา', true, (button) =>
           run(button, 'decide_quotation_price', {
             target_quotation_id: id,
             approve: true,
@@ -244,7 +244,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
       : null,
     actions.decidePrice
       ? actionButton('ไม่อนุมัติ', false, (button) => {
-          const note = window.prompt('เหตุผลที่ไม่อนุมัติราคา');
+          const note = window.prompt('เหตุผลที่ไม่อนุมัติ');
           if (note)
             run(button, 'decide_quotation_price', {
               target_quotation_id: id,
@@ -252,6 +252,18 @@ export async function renderQuotationDetailPage(container, { id }, context) {
               note,
               device: deviceText(),
             });
+        })
+      : null,
+    realPositionCode === POSITIONS.DEVELOPER && actions.edit && !actions.send
+      ? actionButton('ลบร่าง', false, async (button) => {
+          if (!window.confirm('ยืนยันลบใบเสนอราคาร่างนี้?')) return;
+          setBusy(button, true);
+          const result = await dataService.rpc('delete_quotation_draft', {
+            target_quotation_id: id,
+          });
+          setBusy(button, false);
+          if (!result.ok) return message.showError(result.errorMessage);
+          window.location.hash = '#/quotations';
         })
       : null,
     actions.confirm
@@ -295,9 +307,16 @@ export async function renderQuotationDetailPage(container, { id }, context) {
   ].filter(Boolean);
 
   const nextStep = hasMissingPrices
-    ? 'ใส่ราคาให้ครบก่อนส่งเอกสาร'
+    ? 'ใส่ราคาให้ครบทุกรายการก่อนส่งผู้บริหารอนุมัติ'
     : {
-        draft: 'ตรวจข้อมูลและส่งเอกสาร',
+        draft: {
+          not_required: 'ตรวจข้อมูลและส่งผู้บริหารอนุมัติ',
+          pending: actions.decidePrice
+            ? 'ตรวจรายละเอียดและเลือกผลพิจารณา'
+            : 'ส่งให้ผู้บริหารแล้ว ระบบจะแจ้งผลให้ผู้ส่งคำขอ',
+          approved: 'ตรวจพรีวิวและกดส่งใบเสนอราคาให้ลูกค้า',
+          rejected: 'อ่านเหตุผลด้านล่าง แก้ไขร่าง แล้วส่งผู้บริหารอนุมัติอีกครั้ง',
+        }[quotation.price_approval_status],
         sent: 'บันทึกการยืนยันเมื่อได้รับคำตอบจากลูกค้า',
         confirmed: 'เปิด PO ลูกค้าเพื่อทำรายการต่อ',
         expired: 'คัดลอกเป็นใบใหม่เพื่อเสนออีกครั้ง',
@@ -387,7 +406,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
 /** พิมพ์ A4 (บันทึก PDF ส่งลูกค้า) — ไม่แสดงราคาตกลง/ป้ายอนุมัติภายใน */
 export async function renderQuotationPrintPage(container, { id }, context) {
   const { dataService } = context;
-  const showPrices = canSeeBilling(context.sessionStore.getState().profile.positionCode);
+  const showPrices = canSeeQuotationPrices(context.sessionStore.getState().profile.positionCode);
   const [{ quotation, items, errorMessage }, company] = await Promise.all([
     loadQuotation(dataService, id),
     loadCompanyProfile(dataService),

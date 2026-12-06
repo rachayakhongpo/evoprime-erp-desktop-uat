@@ -37,11 +37,11 @@ export function buildQuotationTasks(positionCode, { quotations = [], todayKey })
   if (positionCode === POSITIONS.EXECUTIVE && pending.length)
     tasks.push({
       key: 'quotation-price-approval',
-      title: `อนุมัติราคาใบเสนอราคา ${pending.length} ใบ`,
+      title: `ใบเสนอราคารอพิจารณา ${pending.length} ใบ`,
       description: pending.map((row) => `${row.document_number} ${row.customer_name}`).join(' · '),
       chip: { text: 'รออนุมัติ', tone: 'gold' },
-      href: pending.length === 1 ? `#/quotations/${pending[0].id}` : '#/quotations/tab/draft',
-      actionText: 'ดูราคาแล้วอนุมัติ →',
+      href: pending.length === 1 ? `#/quotations/${pending[0].id}` : '#/quotations/tab/pending',
+      actionText: 'เปิดใบเสนอราคา →',
     });
   const rejected = quotations.filter(
     (row) => row.status === 'draft' && row.price_approval_status === 'rejected'
@@ -49,9 +49,9 @@ export function buildQuotationTasks(positionCode, { quotations = [], todayKey })
   if (rejected.length)
     tasks.push({
       key: 'quotation-price-rejected',
-      title: `ใบเสนอราคาไม่อนุมัติราคา ${rejected.length} ใบ — แก้ราคา`,
+      title: `ใบเสนอราคาที่ต้องแก้ไข ${rejected.length} ใบ`,
       description: rejected.map((row) => row.document_number).join(' · '),
-      chip: { text: 'แก้ราคา', tone: 'red' },
+      chip: { text: 'แก้ไขร่าง', tone: 'red' },
       href: rejected.length === 1 ? `#/quotations/${rejected[0].id}` : '#/quotations/tab/draft',
       actionText: 'แก้ใบเสนอราคา →',
     });

@@ -7,7 +7,7 @@
  * ชุด 26 (คำตอบข้อ 1): วางแผนกรอกจำนวน/หน่วย/กำหนดส่งอย่างเดียว — ไม่เห็นราคา/VAT/เงื่อนไขชำระ
  *   → การเงิน/ผู้บริหารเปิดร่างมาใส่ราคาแล้วส่ง (ฐานข้อมูลไม่ส่งราคาให้วางแผน และไม่รับราคาที่วางแผนส่งมา)
  */
-import { canSeeBilling } from '../../shared/constants/formula-visibility.js';
+import { canSeeQuotationPrices } from './quotation-helpers.js';
 import { element, emptyState } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
@@ -35,7 +35,7 @@ function field(label, control, hint) {
 
 export async function renderQuotationFormPage(container, { id }, context) {
   const { dataService } = context;
-  const showPrices = canSeeBilling(context.sessionStore.getState().profile.positionCode);
+  const showPrices = canSeeQuotationPrices(context.sessionStore.getState().profile.positionCode);
   const [customerResult, { skus, packagingBySku }, priceResult, existingResult, itemResult] =
     await Promise.all([
       dataService.list('customers', {
@@ -52,10 +52,13 @@ export async function renderQuotationFormPage(container, { id }, context) {
         : Promise.resolve({ ok: true, data: [] }),
     ]);
   const existing = existingResult.data;
-  if (id && (!existing || existing.status !== 'draft')) {
+  if (
+    id &&
+    (!existing || existing.status !== 'draft' || existing.price_approval_status === 'pending')
+  ) {
     container.append(
       subHeader({ title: 'แก้ใบเสนอราคา', backHref: id ? `#/quotations/${id}` : '#/quotations' }),
-      pageBody([emptyState(existing ? 'แก้ได้เฉพาะใบที่ยังเป็นร่าง' : 'ไม่พบใบเสนอราคา')])
+      pageBody([emptyState(existing ? 'แก้ได้เฉพาะฉบับร่างที่ไม่ได้รอพิจารณา' : 'ไม่พบใบเสนอราคา')])
     );
     return;
   }

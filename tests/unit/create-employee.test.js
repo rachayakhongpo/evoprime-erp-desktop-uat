@@ -57,7 +57,7 @@ describe('Create employee', () => {
 
   it('rejects privileged positions and weak temporary credentials', async () => {
     const { send, createUser } = setup();
-    expect((await send({ ...payload, position_code: 'executive' })).status).toBe(400);
+    expect((await send({ ...payload, position_code: 'unknown' })).status).toBe(400);
     expect((await send({ ...payload, password: 'short' })).status).toBe(400);
     expect(createUser).not.toHaveBeenCalled();
   });

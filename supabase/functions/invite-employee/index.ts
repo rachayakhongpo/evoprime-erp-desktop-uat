@@ -16,6 +16,7 @@
 export const POSITION_CODES = [
   'executive',
   'factory_manager',
+  'sales',
   'planner',
   'purchasing',
   'warehouse',

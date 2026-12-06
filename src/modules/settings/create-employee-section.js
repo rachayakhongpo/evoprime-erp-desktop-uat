@@ -18,9 +18,7 @@ export async function renderCreateEmployeeSection(context, onCreated) {
       label: 'ตำแหน่ง',
       type: 'select',
       required: true,
-      options: result.data
-        .filter(({ code }) => !['executive', 'developer'].includes(code))
-        .map(({ code, name_th }) => ({ value: code, label: name_th })),
+      options: result.data.map(({ code, name_th }) => ({ value: code, label: name_th })),
     },
     {
       name: 'password',

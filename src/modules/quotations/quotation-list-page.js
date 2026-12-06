@@ -57,20 +57,29 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
   const buttons = QUOTATION_TABS.map(() =>
     element('button', { className: 'chip-choice', attributes: { type: 'button' } })
   );
+  const forTab = (key) =>
+    quotations.filter((quotation) =>
+      key === 'pending'
+        ? quotation.status === 'draft' && quotation.price_approval_status === 'pending'
+        : quotation.effective_status === key
+    );
+  const position = context.sessionStore.getState().profile.positionCode;
+  const masterAction = (resource, label) =>
+    canWrite(position, resource)
+      ? element('a', {
+          className: 'button is-compact',
+          text: label,
+          attributes: { href: `#/settings/data/${resource}/new` },
+        })
+      : null;
   const render = () => {
     buttons.forEach((button, index) => {
       const item = QUOTATION_TABS[index];
-      const count =
-        item.key === 'all'
-          ? quotations.length
-          : quotations.filter((quotation) => quotation.effective_status === item.key).length;
+      const count = item.key === 'all' ? quotations.length : forTab(item.key).length;
       button.textContent = `${item.label} ${count}`;
       button.setAttribute('aria-pressed', String(item.key === tab));
     });
-    const visible =
-      tab === 'all'
-        ? quotations
-        : quotations.filter((quotation) => quotation.effective_status === tab);
+    const visible = tab === 'all' ? quotations : forTab(tab);
     replaceChildren(
       list,
       visible.length
@@ -88,17 +97,19 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
   container.append(
     subHeader({
       title: 'ใบเสนอราคา / Pro Forma Invoice',
-      eyebrow: 'บัญชีโรงงาน',
+      eyebrow: 'งานขาย',
       backHref: '#/settings',
       // พนักงานบัญชี (ชุด 27) ดูได้อย่างเดียว → ไม่มีปุ่มทำใบใหม่
-      actions: canWrite(context.sessionStore.getState().profile.positionCode, 'quotations')
+      actions: canWrite(position, 'quotations')
         ? [
+            masterAction('customers', 'เพิ่มลูกค้า'),
+            masterAction('skus', 'เพิ่มสินค้า (SKU)'),
             element('a', {
               className: 'button is-primary is-compact',
               text: '+ สร้าง QT / PI',
               attributes: { href: '#/quotations/new' },
             }),
-          ]
+          ].filter(Boolean)
         : [],
       below: [element('div', { className: 'chip-scroll segmented' }, buttons)],
     }),
@@ -106,7 +117,7 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
       list,
       element('div', {
         className: 'muted',
-        text: 'ร่าง → ส่ง (ราคาต่ำกว่าราคาตกลงต้องให้ผู้บริหารอนุมัติ) → ลูกค้ายืนยัน = สร้าง PO ลูกค้าให้อัตโนมัติ · เลยวันยืนราคา = หมดอายุ',
+        text: 'สร้างลูกค้า → สร้างสินค้า → สร้างร่าง QT / PI → ส่งผู้บริหารอนุมัติ',
       }),
     ])
   );

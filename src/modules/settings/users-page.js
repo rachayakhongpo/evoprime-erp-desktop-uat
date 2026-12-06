@@ -97,8 +97,7 @@ export async function renderUserEditPage(container, { id }, context) {
     );
     return;
   }
-  const privileged = ['executive', 'developer'];
-  const protectedAccess = profile.id === actor.id || privileged.includes(profile.position_code);
+  const protectedAccess = profile.id === actor.id;
   const fields = [
     { name: 'full_name', label: 'ชื่อ-นามสกุล', required: true },
     { name: 'nickname', label: 'ชื่อเล่น' },
@@ -107,15 +106,10 @@ export async function renderUserEditPage(container, { id }, context) {
       name: 'position_code',
       label: 'ตำแหน่ง (กำหนดสิทธิ์ทั้งหมด)',
       type: 'select',
-      options: (positionResult.data ?? [])
-        .filter(
-          (position) =>
-            !privileged.includes(position.code) || position.code === profile.position_code
-        )
-        .map((position) => ({
-          value: position.code,
-          label: position.name_th,
-        })),
+      options: (positionResult.data ?? []).map((position) => ({
+        value: position.code,
+        label: position.name_th,
+      })),
       readOnly: protectedAccess,
     },
     {
@@ -148,7 +142,7 @@ export async function renderUserEditPage(container, { id }, context) {
         protectedAccess
           ? element('p', {
               className: 'muted',
-              text: 'การเปลี่ยนตำแหน่งหรือสถานะของบัญชีผู้ดูแลระบบทำผ่าน Supabase',
+              text: 'เพื่อให้ยังเข้าจัดการบัญชีได้ ระบบป้องกันการปิดหรือเปลี่ยนตำแหน่งบัญชีของตัวเอง',
             })
           : null,
         form,

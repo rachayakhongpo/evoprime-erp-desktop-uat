@@ -132,13 +132,22 @@ describe('ใบเสนอราคา', () => {
     };
     expect(quotationActions(draft, { isExecutive: false })).toMatchObject({
       edit: true,
-      send: true,
+      send: false,
+      submit: true,
       confirm: false,
+    });
+    expect(quotationActions({ ...draft, price_approval_status: 'approved' }, {}).send).toBe(true);
+    expect(quotationActions({ ...draft, price_approval_status: 'rejected' }, {})).toMatchObject({
+      edit: true,
+      submit: false,
+      send: false,
     });
     const pending = { ...draft, price_approval_status: 'pending' };
     expect(quotationActions(pending, { isExecutive: false })).toMatchObject({
       send: false,
       decidePrice: false,
+      edit: false,
+      submit: false,
     });
     expect(quotationActions(pending, { isExecutive: true }).decidePrice).toBe(true);
     expect(

@@ -30,6 +30,11 @@ function insertPositionsFromSql() {
   )) {
     result[match[1]] = parsePositions(match[2]);
   }
+  for (const match of allSql.matchAll(
+    /alter policy \w+_insert on public\.(\w+) with check \(public\.has_position\(([^)]*)\)/g
+  )) {
+    result[match[1]] = parsePositions(match[2]);
+  }
   return result;
 }
 

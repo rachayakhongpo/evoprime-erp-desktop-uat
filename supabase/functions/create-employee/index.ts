@@ -1,4 +1,7 @@
 export const EMPLOYEE_POSITIONS = [
+  'executive',
+  'developer',
+  'sales',
   'factory_manager',
   'planner',
   'purchasing',

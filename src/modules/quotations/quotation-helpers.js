@@ -1,3 +1,9 @@
+import { POSITIONS } from '../../shared/constants/positions.js';
+import { canSeeBilling } from '../../shared/constants/formula-visibility.js';
+
+export const canSeeQuotationPrices = (position) =>
+  position === POSITIONS.SALES || canSeeBilling(position);
+
 /**
  * ตัวช่วยใบเสนอราคา (QT) — ฟังก์ชันล้วน เทสต์ได้ · migration ชุด 24
  * กติกาสำคัญ:
@@ -16,14 +22,15 @@ export const QUOTATION_STATUSES = Object.freeze({
 
 export const PRICE_APPROVAL_LABELS = Object.freeze({
   not_required: null,
-  pending: { label: 'รอผู้บริหารอนุมัติราคา', tone: 'gold' },
-  approved: { label: 'อนุมัติราคาแล้ว', tone: 'teal' },
-  rejected: { label: 'ไม่อนุมัติราคา — แก้ราคา', tone: 'red' },
+  pending: { label: 'รอผู้บริหารอนุมัติ', tone: 'gold' },
+  approved: { label: 'อนุมัติแล้ว', tone: 'teal' },
+  rejected: { label: 'ไม่อนุมัติ · แก้ไขร่าง', tone: 'red' },
 });
 
 /** แท็บหน้ารายการ · key = effective_status ที่กรอง (all = ทั้งหมด) */
 export const QUOTATION_TABS = Object.freeze([
   { key: 'draft', label: 'ร่าง' },
+  { key: 'pending', label: 'รออนุมัติ' },
   { key: 'sent', label: 'ส่งแล้ว' },
   { key: 'confirmed', label: 'ยืนยันแล้ว' },
   { key: 'expired', label: 'หมดอายุ' },
@@ -124,8 +131,13 @@ export function quotationActions(quotation, { isExecutive, canManage = true, can
   const status = quotation.effective_status ?? quotation.status;
   const pending = quotation.status === 'draft' && quotation.price_approval_status === 'pending';
   return {
-    edit: canDraft && quotation.status === 'draft',
-    send: canManage && quotation.status === 'draft' && !pending,
+    edit: canDraft && quotation.status === 'draft' && !pending,
+    submit:
+      canManage &&
+      quotation.status === 'draft' &&
+      quotation.price_approval_status === 'not_required',
+    send:
+      canManage && quotation.status === 'draft' && quotation.price_approval_status === 'approved',
     decidePrice: pending && isExecutive,
     confirm: canManage && status === 'sent',
     cancel: canManage && ['draft', 'sent'].includes(quotation.status),

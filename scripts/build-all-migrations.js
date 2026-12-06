@@ -323,6 +323,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202612271000',
     nextStep: 'ทดสอบสิทธิ์นักพัฒนากับข้อมูล Sandbox',
   },
+  {
+    outputFile: 'MIGRATIONS-34-quotation-approval-workflow.sql',
+    title: 'MIGRATIONS-34 — ขั้นตอนอนุมัติ QT / PI และสิทธิ์ฝ่ายขาย',
+    firstVersion: '202612281000',
+    lastVersion: '202612281000',
+    nextStep: 'Deploy create-employee แล้วทดสอบโดยใช้บัญชีฝ่ายขายและผู้บริหารคนละบัญชี',
+  },
 ];
 
 export function listMigrations() {

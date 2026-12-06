@@ -8,6 +8,7 @@ export function startDashboardAlerts(anchor, context, initialTasks) {
   const profile = context.sessionStore.getState().profile;
   if (!profile?.id || !anchor.isConnected) return;
 
+  const isExecutive = (profile.realPositionCode ?? profile.positionCode) === 'executive';
   const key = `evo.dashboard-alerts:${profile.id}`;
   let shown = new Set();
   try {
@@ -75,8 +76,7 @@ export function startDashboardAlerts(anchor, context, initialTasks) {
       if (!document.hidden && !current) {
         const [queue, approvals] = await Promise.all([
           tasks ? Promise.resolve({ tasks }) : loadMyTasks(context),
-          profile.positionCode === 'executive' &&
-          canWrite(profile.positionCode, 'quotations_manage')
+          isExecutive && canWrite(profile.positionCode, 'quotations_manage')
             ? context.dataService.list('v_quotations', {
                 select: 'id,document_number,customer_name,updated_at',
                 filters: [
@@ -95,9 +95,10 @@ export function startDashboardAlerts(anchor, context, initialTasks) {
               href: `#/quotations/${quote.id}`,
             }))
           : [];
-        const queueTasks = approvals?.ok
-          ? queue.tasks.filter((task) => task.key !== 'quotation-price-approval')
-          : queue.tasks;
+        const queueTasks = queue.tasks.filter((task) => {
+          if (!task.href?.startsWith('#/quotations')) return true;
+          return isExecutive && !(approvals?.ok && task.key === 'quotation-price-approval');
+        });
         if (context.sessionStore.getState().profile?.id === profile.id)
           display([...individual, ...queueTasks]);
       }

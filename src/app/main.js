@@ -14,7 +14,6 @@ import { renderLayout } from './layout.js';
 import { accentColorFor } from '../shared/constants/position-theme.js';
 import { startRouter } from './router.js';
 import { observePageSearch } from '../shared/ui/page-search.js';
-import { startQuotationDecisionAlerts } from './quotation-decision-alerts.js';
 import { visibleMasterDataEntities } from '../modules/settings/settings-page.js';
 import { ROUTES, NOT_FOUND_ROUTE } from './routes.js';
 
@@ -85,7 +84,6 @@ async function startApp() {
     },
   });
   context.sessionStore.subscribe(() => router.rerender());
-  startQuotationDecisionAlerts(context);
 }
 
 startApp().catch((error) => {

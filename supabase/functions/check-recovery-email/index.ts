@@ -1,7 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const appOrigin = Deno.env.get('ERP_UAT_ORIGIN');
-const turnstileKey = Deno.env.get('TURNSTILE_SECRET_KEY');
 const url = Deno.env.get('SUPABASE_URL');
 const jsonKeys = Deno.env.get('SUPABASE_SECRET_KEYS');
 const serviceKey =
@@ -22,35 +21,17 @@ Deno.serve(async (request: Request) => {
   if (!appOrigin || origin !== appOrigin) return json({ error: 'ไม่อนุญาตต้นทางนี้' }, 403);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (request.method !== 'POST') return json({ error: 'รองรับเฉพาะ POST' }, 405);
-  if (!turnstileKey || !url || !serviceKey)
-    return json({ error: 'ยังไม่ได้ตั้งค่าบริการตรวจสอบอีเมล' }, 503);
+  if (!url || !serviceKey) return json({ error: 'ยังไม่ได้ตั้งค่าบริการตรวจสอบอีเมล' }, 503);
 
   try {
     const body = await request.json();
-    const { email, token } = body ?? {};
+    const { email } = body ?? {};
     if (
       typeof email !== 'string' ||
       email.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      typeof token !== 'string' ||
-      !token ||
-      token.length > 2048
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     ) {
-      return json({ error: 'กรุณากรอกอีเมลและยืนยันว่าไม่ใช่โปรแกรมอัตโนมัติ' }, 400);
-    }
-    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      body: new URLSearchParams({ secret: turnstileKey, response: token }),
-      signal: AbortSignal.timeout(7000),
-    });
-    if (!response.ok) return json({ error: 'บริการยืนยันไม่พร้อมใช้งาน กรุณาลองใหม่' }, 503);
-    const challenge = await response.json();
-    if (
-      !challenge.success ||
-      challenge.hostname !== new URL(appOrigin).hostname ||
-      challenge.action !== 'password_recovery'
-    ) {
-      return json({ error: 'การยืนยันหมดอายุหรือไม่สำเร็จ กรุณาลองใหม่' }, 400);
+      return json({ error: 'กรุณากรอกอีเมลให้ถูกต้อง' }, 400);
     }
     const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
     const { data, error } = await admin.rpc('recovery_account_exists', { candidate_email: email });

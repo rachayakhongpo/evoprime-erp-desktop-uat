@@ -259,7 +259,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           setBusy(button, false);
         })
       : null,
-    actions.copy
+    !actions.decidePrice && actions.copy
       ? actionButton('คัดลอกเป็นใบใหม่', false, async (button) => {
           message.clear();
           setBusy(button, true);
@@ -269,14 +269,14 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           window.location.hash = `#/quotations/${result.data.id}/edit`;
         })
       : null,
-    actions.print
+    !actions.decidePrice && actions.print
       ? element('a', {
           className: 'button',
           text: 'พรีวิว / พิมพ์ A4',
           attributes: { href: `#/quotations/${id}/print` },
         })
       : null,
-    actions.cancel
+    !actions.decidePrice && actions.cancel
       ? actionButton('ยกเลิกเอกสาร', false, (button) => {
           const reason = window.prompt('เหตุผลที่ยกเลิก');
           if (reason) run(button, 'cancel_quotation', { target_quotation_id: id, reason });
@@ -306,7 +306,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     message.element,
     element('div', { className: 'workflow-actions quotation-action-bar' }, [
       ...buttons,
-      quotation.customer_po_id
+      !actions.decidePrice && quotation.customer_po_id
         ? element('a', {
             className: 'button is-primary',
             text: `เปิด PO ${quotation.customer_po_number ?? 'ลูกค้า'}`,
@@ -357,7 +357,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
             : null
         ),
         meta('เหตุผลยกเลิก', quotation.cancel_reason),
-        quotation.customer_po_id
+        !actions.decidePrice && quotation.customer_po_id
           ? element('a', {
               className: 'card-row menu-link',
               text: `PO ลูกค้า ${quotation.customer_po_number}${quotation.customer_reference ? ` (PO ลูกค้า ${quotation.customer_reference})` : ''} →`,

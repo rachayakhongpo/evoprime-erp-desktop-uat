@@ -43,13 +43,17 @@ export function quotationCard(quotation, editable = false) {
         ]),
         statusChip(status.label, status.tone),
       ]),
-      quotation.price_approval_status === 'rejected' && quotation.price_decision_note
-        ? element('p', {
-            className: 'muted',
-            text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
-          })
+      approval
+        ? element('div', { className: 'quotation-approval-summary' }, [
+            statusChip(approval.label, approval.tone),
+            quotation.price_approval_status === 'rejected' && quotation.price_decision_note
+              ? element('span', {
+                  className: 'quotation-rejection-reason',
+                  text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
+                })
+              : null,
+          ])
         : null,
-      approval && quotation.status === 'draft' ? statusChip(approval.label, approval.tone) : null,
     ]
   );
   return element('article', { className: 'card list-item quotation-list-record' }, [
@@ -120,7 +124,7 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
           ? [
               element('a', {
                 className: 'button is-primary is-compact',
-                text: 'สร้างใบเสนอราคา',
+                text: '+ สร้างใบเสนอราคา',
                 attributes: { href: '#/quotations/new' },
               }),
             ].filter(Boolean)

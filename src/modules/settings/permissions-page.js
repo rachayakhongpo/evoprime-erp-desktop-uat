@@ -50,7 +50,10 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
   });
   const form = element('form', { className: 'form' }, [
     element('div', { className: 'card permission-toolbar' }, [
-      element('label', { className: 'field' }, ['เลือกตำแหน่ง', select]),
+      element('label', { className: 'field permission-position-picker' }, [
+        element('span', { className: 'field-label', text: 'เลือกตำแหน่ง' }),
+        element('div', { className: 'permission-position-control' }, [select]),
+      ]),
       save,
     ]),
     message.element,

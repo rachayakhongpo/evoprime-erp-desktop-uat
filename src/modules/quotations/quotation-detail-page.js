@@ -21,6 +21,7 @@ import {
   formatMoney,
   formatNumber,
   formatThaiDateTime,
+  formatThaiLongDate,
   formatThaiShortDate,
 } from '../../shared/utils/thai-format.js';
 import {
@@ -384,7 +385,17 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           element('div', { className: 'card-title', text: quotation.customer_name }),
           statusChip(status.label, status.tone),
         ]),
-        approval ? statusChip(approval.label, approval.tone) : null,
+        approval
+          ? element('div', { className: 'quotation-approval-summary' }, [
+              statusChip(approval.label, approval.tone),
+              quotation.price_approval_status === 'rejected' && quotation.price_decision_note
+                ? element('span', {
+                    className: 'quotation-rejection-reason',
+                    text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
+                  })
+                : null,
+            ])
+          : null,
         meta('วันที่เสนอ', formatThaiShortDate(quotation.quoted_on)),
         meta('ยืนราคาถึง', formatThaiShortDate(quotation.valid_until)),
         meta(
@@ -400,7 +411,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
         meta(
           'อนุมัติราคา',
           quotation.price_decided_at
-            ? `${quotation.price_decided_by_name ?? '-'} · ${formatThaiDateTime(new Date(quotation.price_decided_at))}${quotation.price_decision_note ? ` · ${quotation.price_decision_note}` : ''}`
+            ? `${quotation.price_decided_by_name ?? '-'} · ${formatThaiDateTime(new Date(quotation.price_decided_at))}${quotation.price_approval_status !== 'rejected' && quotation.price_decision_note ? ` · ${quotation.price_decision_note}` : ''}`
             : null
         ),
         meta('เหตุผลยกเลิก', quotation.cancel_reason),
@@ -531,7 +542,7 @@ export async function renderQuotationPrintPage(container, { id }, context, appro
           text: 'ราคาต่อซองก่อน VAT · เอกสารนี้ไม่ใช่ใบกำกับภาษี',
         }),
         element('div', { className: 'a4-sign' }, [
-          signatureBlock('ผู้เสนอราคา', signatureUrl),
+          signatureBlock('ผู้เสนอราคา', signatureUrl, quotation.created_at ?? quotation.quoted_on),
           signatureBlock('ลูกค้ายืนยันสั่งซื้อ'),
         ]),
         element('div', {
@@ -552,7 +563,7 @@ function commercialTerms(terms) {
   ]);
 }
 
-function signatureBlock(label, imageUrl) {
+function signatureBlock(label, imageUrl, createdAt) {
   return element('div', { className: 'a4-sign-box' }, [
     element('div', { className: 'a4-sign-image' }, [
       imageUrl
@@ -561,6 +572,9 @@ function signatureBlock(label, imageUrl) {
     ]),
     element('div', { className: 'a4-sign-line' }),
     element('span', { text: label }),
-    element('span', { className: 'signature-date', text: 'วันที่ ____________________' }),
+    element('span', {
+      className: 'signature-date',
+      text: createdAt ? `วันที่ ${formatThaiLongDate(createdAt)}` : 'วันที่ ____________________',
+    }),
   ]);
 }

@@ -206,7 +206,13 @@ export function createDataService(client, { isReadOnly = () => false } = {}) {
               : 'ติดต่อบริการสร้างบัญชีไม่ได้ กรุณาตรวจว่า deploy create-employee ใน Supabase Sandbox แล้ว');
         }
         if (functionName === 'check-recovery-email' && !message) {
-          message = 'ไม่พบบัญชีดังกล่าว กรุณาติดต่อเจ้าหน้าที่';
+          const status = error.context?.status;
+          message =
+            status === 404
+              ? 'ไม่พบบริการตรวจสอบอีเมลใน Supabase Sandbox กรุณาติดต่อเจ้าหน้าที่'
+              : status === 401 || status === 403
+                ? 'Supabase ปฏิเสธการเรียกบริการตรวจสอบอีเมล กรุณาติดต่อเจ้าหน้าที่'
+                : 'ติดต่อบริการตรวจสอบอีเมลไม่ได้ กรุณาลองใหม่หรือติดต่อเจ้าหน้าที่';
         }
         if (functionName !== 'create-employee') console.error(error);
         return { ok: false, data: null, errorMessage: message ?? translateDatabaseError(error) };

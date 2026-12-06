@@ -505,3 +505,47 @@
 .desktop-top-tasks {
   margin-inline-start: auto;
 }
+
+.mobile-account-link {
+  display: none;
+}
+@media screen and (max-width: 1099px) {
+  .app-shell.with-mobile-menu:not(.without-nav) .desktop-sidebar {
+    position: fixed;
+    inset: 0 0 calc(64px + env(safe-area-inset-bottom)) auto;
+    display: block;
+    width: min(23rem, 100vw);
+    overflow-y: auto;
+    padding: 1rem;
+    background: var(--color-card);
+    box-shadow: -10px 0 35px #21184126;
+    z-index: 20;
+  }
+  .with-mobile-menu .desktop-sidebar .desktop-brand,
+  .with-mobile-menu .desktop-sidebar .desktop-group,
+  .with-mobile-menu .desktop-sidebar .desktop-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem;
+    width: 100%;
+    text-align: start;
+  }
+  .with-mobile-menu .desktop-brand-copy,
+  .with-mobile-menu .desktop-group-copy {
+    display: grid;
+  }
+  .with-mobile-menu .desktop-group {
+    border: 0;
+    background: var(--color-page);
+  }
+  .with-mobile-menu .desktop-submenu {
+    padding-inline-start: 1rem;
+  }
+  .with-mobile-menu .desktop-sidebar .desktop-collapse {
+    display: none;
+  }
+  .with-mobile-menu .mobile-account-link {
+    display: block;
+  }
+}

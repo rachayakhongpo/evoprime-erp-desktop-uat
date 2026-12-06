@@ -328,6 +328,7 @@ export async function renderQuotationFormPage(container, { id }, context) {
     });
     setBusy(saveButton, false);
     if (!result.ok) return message.showError(result.errorMessage);
+    if (context.onEditSaved) return context.onEditSaved();
     window.location.hash = `#/quotations/${result.data.id}`;
   });
 

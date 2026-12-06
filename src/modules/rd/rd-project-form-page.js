@@ -78,6 +78,7 @@ export async function renderRdProjectFormPage(container, { id }, context) {
     });
     setBusy(saveButton, false);
     if (!result.ok) return message.showError(result.errorMessage);
+    if (context.onEditSaved) return context.onEditSaved();
     window.location.hash = `#/rd/${result.data.id}`;
   });
   container.append(

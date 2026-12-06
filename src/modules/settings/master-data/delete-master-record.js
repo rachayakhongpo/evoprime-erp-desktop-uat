@@ -20,6 +20,7 @@ export function deleteMasterRecordButton({ context, entityKey, id, name, onError
       onError(result.errorMessage ?? 'ไม่พบรายการที่จะลบ กรุณาตรวจข้อมูลอีกครั้ง');
       return;
     }
+    if (context.onEditSaved) return context.onEditSaved();
     window.location.hash = `#/settings/data/${entityKey}`;
   });
   return button;

@@ -118,7 +118,7 @@ describe('ผู้ใช้/เมนู', () => {
   });
   it('เมนูล่างเลือกช่องตาม path', () => {
     expect(findActiveNavigationItem('/').label).toBe('หน้าแรก');
-    expect(findActiveNavigationItem('/settings/data/materials').label).toBe('ตั้งค่า');
+    expect(findActiveNavigationItem('/settings/data/materials').label).toBe('เมนู');
   });
 });
 

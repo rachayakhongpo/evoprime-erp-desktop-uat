@@ -368,6 +368,7 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
     });
     setBusy(saveButton, false);
     if (!result.ok) return message.showError(result.errorMessage);
+    if (context.onEditSaved) return context.onEditSaved();
     window.location.hash = `#/rd/${id}/trials/${result.data.id}`;
   });
 

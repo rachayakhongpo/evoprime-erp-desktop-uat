@@ -42,7 +42,7 @@ export const NAVIGATION_ITEMS = [
       ...STOCK_PREFIXES,
     ],
   },
-  { href: '#/settings', label: 'ตั้งค่า', icon: ICONS.menu, matchPrefixes: ['/settings', '/rd'] },
+  { href: '#/menu', label: 'เมนู', icon: ICONS.menu, matchPrefixes: ['/settings', '/rd'] },
 ];
 
 // ช่องที่ 3 ของคลัง/QC (mockup 10-12: งานของฉัน · ตารางงาน · สต็อก)

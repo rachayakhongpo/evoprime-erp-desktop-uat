@@ -92,7 +92,6 @@ const groups = [
     'องค์กรและการตั้งค่า',
     'menu',
     [
-      ['ตั้งค่าระบบ', '/settings'],
       ['บัญชีพนักงานและสิทธิ์', '/settings/users'],
       ['ข้อมูลบริษัท', '/settings/company'],
       ['ตั้งค่าคลัง', '/settings/inventory'],
@@ -268,7 +267,10 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
       );
     menu.replaceChildren(
       link('หน้าหลัก (Dashboard)', '/', ICONS.tasks),
-      link('งานของฉัน', '/tasks', ICONS.calendar)
+      link('งานของฉัน', '/tasks', ICONS.calendar),
+      element('div', { className: 'mobile-account-link' }, [
+        link('บัญชีของฉัน', '/settings/account', ICONS.menu),
+      ])
     );
     for (const g of available) {
       if (g.items.some((i) => i[1] === active)) expanded.add(g.title);

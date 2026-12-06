@@ -187,7 +187,7 @@ async function renderGroups({ dataService, body, message, reload, actions }) {
     );
   });
   const createSection = newGroupCard({ dataService, message, reload, sortOrder: cards.length + 1 });
-  actions.append(createAction('+ เพิ่มกลุ่ม LINE', createSection));
+  actions.prepend(createAction('+ เพิ่มกลุ่ม LINE', createSection));
   replaceChildren(body, [
     element('div', {
       className: 'muted',

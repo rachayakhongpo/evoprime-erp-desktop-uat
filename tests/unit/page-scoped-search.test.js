@@ -14,8 +14,8 @@ it('filters only rendered page records and keeps the add action next to search',
   const list = pageBody([e01, e02]);
   observePageSearch(container);
   container.append(subHeader({ title: 'สินค้า', actions: [add] }), list);
-  await vi.waitFor(() => expect(add.previousElementSibling.querySelector('button')).toBeTruthy());
-  add.previousElementSibling.querySelector('button').click();
+  await vi.waitFor(() => expect(add.nextElementSibling.querySelector('button')).toBeTruthy());
+  add.nextElementSibling.querySelector('button').click();
   const input = container.querySelector('input[type="search"]');
   input.value = 'e01 ทดสอบ';
   input.dispatchEvent(new Event('input'));
@@ -47,7 +47,10 @@ it('searches employees by name and nickname without searching phone numbers or c
     }
   );
   const input = container.querySelector('input[type="search"]');
-  expect(input.nextElementSibling.textContent).toContain('สร้างบัญชีพนักงาน');
+  expect(input.hidden).toBe(true);
+  expect(input.parentElement.previousElementSibling.textContent).toContain('สร้างบัญชีพนักงาน');
+  expect(container.querySelector('.list a').textContent).toBe('แก้ไข');
+  input.nextElementSibling.click();
   input.value = 'ใจดี น้ำ';
   input.dispatchEvent(new Event('input'));
   expect(container.querySelector('.list').textContent).toContain('สมใจ');

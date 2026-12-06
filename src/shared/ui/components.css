@@ -1297,3 +1297,60 @@ details[open] > summary {
 .page-create-section[hidden] {
   display: none;
 }
+
+.page-header-actions,
+.expandable-search {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.expandable-search input[hidden] {
+  display: none;
+}
+.expandable-search input:not([hidden]) {
+  width: clamp(8rem, 23vw, 17rem);
+}
+@media (max-width: 640px) {
+  .page-header-actions {
+    flex: 1 1 auto;
+    overflow-x: auto;
+    justify-content: safe end;
+  }
+  .page-header-actions > * {
+    flex-shrink: 0;
+  }
+}
+
+.record-edit-dialog {
+  width: min(62rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+}
+.record-edit-dialog::backdrop {
+  background: #17132b80;
+}
+.record-edit-controls {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.5rem 1rem;
+  background: var(--color-card);
+}
+.record-edit-dialog [data-route-back] {
+  display: none;
+}
+.app-shell .app-content .record-edit-dialog .action-bar {
+  position: static;
+  margin-inline: 0;
+}
+.page-header-actions {
+  margin-inline-start: auto;
+}

@@ -134,6 +134,7 @@ export async function renderEntityFormPage(container, { entity: entityKey, id },
       return;
     }
     message.showSuccess('บันทึกแล้ว');
+    if (context.onEditSaved) return context.onEditSaved();
     window.location.hash = entity.afterSaveHref ? entity.afterSaveHref(result.data) : listHref;
   });
 }

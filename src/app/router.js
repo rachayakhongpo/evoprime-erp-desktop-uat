@@ -5,6 +5,8 @@
  * กติกาสำคัญ: เลือก hash เพราะใช้ได้ทุก host (preview/production) โดยไม่ต้องตั้งค่าเซิร์ฟเวอร์เพิ่ม
  */
 
+import { isEditDialogRoute, openEditDialog } from './edit-dialog.js';
+
 /**
  * หา route ที่ตรงกับ path · รองรับตัวแปรแบบ :ชื่อ
  * ตัวอย่าง: pattern '/production-orders/:id' กับ path '/production-orders/42' → { id: '42' }
@@ -76,7 +78,7 @@ export function startRouter({
     const match = matchRoute(currentPath, routes);
     const route = match ? match.route : notFoundRoute;
 
-    const redirectPath = beforeRender(route);
+    const redirectPath = beforeRender(route) ?? route.redirectTo;
     if (redirectPath && redirectPath !== currentPath) {
       // A guard redirect replaces the rejected route instead of adding another back step.
       window.history.replaceState(
@@ -107,8 +109,9 @@ export function startRouter({
         'เกิดข้อผิดพลาดในการเปิดหน้านี้ กรุณาลองใหม่ หรือแจ้งผู้ดูแลระบบ';
     }
   };
-  contentElement.addEventListener('click', (event) => {
-    const link = event.target.closest?.('a[data-route-back]');
+  const eventRoot = contentElement.closest('.app-shell') ?? contentElement;
+  eventRoot.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[href]');
     if (
       !link ||
       event.defaultPrevented ||
@@ -119,6 +122,36 @@ export function startRouter({
       event.altKey
     )
       return;
+    const href = link.getAttribute('href');
+    const target = href.startsWith('#/') && matchRoute(hashToPath(href), routes);
+    if (
+      !link.closest('dialog') &&
+      target &&
+      isEditDialogRoute(target.route) &&
+      !beforeRender(target.route)
+    ) {
+      event.preventDefault();
+      openEditDialog(contentElement, link, target, context, async () => {
+        const hash = window.location.hash;
+        const input = contentElement.querySelector('.sub-header input[type="search"]');
+        const search = input && !input.hidden ? input.value : null;
+        const scroll = document.documentElement.scrollTop;
+        await renderCurrentRoute();
+        if (hash !== window.location.hash) return;
+        const restored = contentElement.querySelector('.sub-header input[type="search"]');
+        if (search !== null && restored) {
+          if (restored.hidden) restored.nextElementSibling?.click();
+          restored.value = search;
+          restored.dispatchEvent(new Event('input'));
+        }
+        document.documentElement.scrollTop = scroll;
+        [...contentElement.querySelectorAll('a[href]')]
+          .find((anchor) => anchor.getAttribute('href') === href)
+          ?.focus({ preventScroll: true });
+      });
+      return;
+    }
+    if (!link.matches('[data-route-back]')) return;
     const previous = window.history.state?.[stateKey]?.previous;
     const fallback = link.getAttribute('href');
     if (previous !== window.location.hash && isWorkRoute(previous)) {

@@ -28,6 +28,8 @@ export function profileChip(profile) {
 }
 
 export async function renderUsersPage(container, _params, context) {
+  const { profile } = context.sessionStore.getState();
+  const canCreate = profile.realPositionCode === 'developer';
   const list = element('div');
   const search = element('input', {
     attributes: {
@@ -54,22 +56,26 @@ export async function renderUsersPage(container, _params, context) {
         'div',
         { className: 'list' },
         visible.map((profile) =>
-          element(
-            'a',
-            { className: 'card list-item', attributes: { href: `#/settings/users/${profile.id}` } },
-            [
-              element('div', { className: 'card-row' }, [
-                element('div', { className: 'list-item-main' }, [
-                  element('span', { className: 'list-item-title', text: profile.full_name }),
-                  element('span', {
-                    className: 'list-item-meta',
-                    text: [profile.nickname, profile.phone].filter(Boolean).join(' · '),
-                  }),
-                ]),
-                profileChip(profile),
+          element('article', { className: 'card list-item' }, [
+            element('div', { className: 'card-row' }, [
+              element('div', { className: 'list-item-main' }, [
+                element('span', { className: 'list-item-title', text: profile.full_name }),
+                element('span', {
+                  className: 'list-item-meta',
+                  text: [profile.nickname, profile.phone].filter(Boolean).join(' · '),
+                }),
               ]),
-            ]
-          )
+              profileChip(profile),
+              element('a', {
+                className: 'button is-compact',
+                text: canCreate ? 'แก้ไข' : 'ดูรายละเอียด',
+                attributes: {
+                  href: `#/settings/users/${profile.id}`,
+                  'aria-label': `${canCreate ? 'แก้ไข' : 'ดูรายละเอียด'} ${profile.full_name}`,
+                },
+              }),
+            ]),
+          ])
         )
       )
     );
@@ -85,8 +91,6 @@ export async function renderUsersPage(container, _params, context) {
     renderList();
   }
   search.addEventListener('input', renderList);
-  const { profile } = context.sessionStore.getState();
-  const canCreate = profile.realPositionCode === 'developer';
   const createButton = canCreate
     ? element('button', {
         className: 'button is-primary',
@@ -225,7 +229,9 @@ export async function renderUserEditPage(container, { id }, context) {
     setBusy(saveButton, false);
     if (!result.ok) return message.showError(result.errorMessage);
     if (!result.data) return message.showError('ไม่ได้บันทึก — ตำแหน่งของคุณไม่มีสิทธิ์แก้ผู้ใช้');
+    if (context.onEditSaved) await context.onEditSaved();
     if (profile.id === actor.id) await context.sessionStore.reloadProfile();
+    if (context.onEditSaved) return;
     window.location.hash = '#/settings/users';
   });
 }

@@ -30,9 +30,31 @@ export function renderLayout(
   const shell = element('div', { className: 'app-shell' }, [contentElement, navigation]);
   const desktop = createDesktopNavigation(shell, routes, visibleEntities, onSignOut);
   shell.prepend(desktop.nav, desktop.top);
+  const menuButton = navigationLinks.at(-1);
+  const closeMenu = () => {
+    shell.classList.remove('with-mobile-menu');
+    menuButton.setAttribute('aria-expanded', 'false');
+  };
+  menuButton.setAttribute('aria-expanded', 'false');
+  menuButton.addEventListener('click', (event) => {
+    event.preventDefault();
+    const open = shell.classList.toggle('with-mobile-menu');
+    menuButton.setAttribute('aria-expanded', String(open));
+    if (open) desktop.nav.querySelector('a')?.focus();
+  });
+  desktop.nav.addEventListener('click', (event) => {
+    if (event.target.closest('.desktop-nav-link')) closeMenu();
+  });
+  shell.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && shell.classList.contains('with-mobile-menu')) {
+      closeMenu();
+      menuButton.focus();
+    }
+  });
   appElement.replaceChildren(shell);
 
   function updateNavigation({ visible, path, accentColor, positionCode, profile }) {
+    closeMenu();
     desktop.update({ visible, path, profile });
     navigation.hidden = !visible;
     shell.classList.toggle('without-nav', !visible);

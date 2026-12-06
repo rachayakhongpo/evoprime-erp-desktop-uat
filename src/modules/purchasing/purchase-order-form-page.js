@@ -259,6 +259,7 @@ export async function renderPurchaseOrderFormPage(container, { id, requestId }, 
     });
     setBusy(saveButton, false);
     if (!result.ok) return message.showError(result.errorMessage);
+    if (context.onEditSaved) return context.onEditSaved();
     window.location.hash = `#/purchasing/orders/${result.data.id}`;
   });
 

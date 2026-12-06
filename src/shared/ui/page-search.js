@@ -7,6 +7,31 @@ export function searchTerms(value) {
   return value.normalize('NFKC').toLocaleLowerCase('th').trim().split(/\s+/).filter(Boolean);
 }
 
+export function expandableSearch(input) {
+  input.hidden = true;
+  const toggle = element('button', {
+    className: 'icon-button',
+    iconHtml: ICONS.search,
+    attributes: { type: 'button', 'aria-label': 'ค้นหาในหน้านี้', 'aria-expanded': 'false' },
+  });
+  toggle.addEventListener('click', () => {
+    input.hidden = !input.hidden;
+    toggle.setAttribute('aria-expanded', String(!input.hidden));
+    if (!input.hidden) input.focus();
+    else {
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+    }
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      toggle.click();
+      toggle.focus();
+    }
+  });
+  return element('div', { className: 'expandable-search' }, [input, toggle]);
+}
+
 // Only filter records already rendered by the current page and its active filters.
 export function observePageSearch(container) {
   const update = () => {
@@ -26,30 +51,9 @@ export function observePageSearch(container) {
           hidden: true,
         },
       });
-      const toggle = element('button', {
-        className: 'icon-button',
-        iconHtml: ICONS.search,
-        attributes: { type: 'button', 'aria-label': 'ค้นหาในหน้านี้', 'aria-expanded': 'false' },
-      });
-      toggle.addEventListener('click', () => {
-        input.hidden = !input.hidden;
-        toggle.setAttribute('aria-expanded', String(!input.hidden));
-        if (!input.hidden) input.focus();
-        else {
-          input.value = '';
-          update();
-        }
-      });
       input.addEventListener('input', update);
-      input.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-          toggle.click();
-          toggle.focus();
-        }
-      });
       slot.append(
-        toggle,
-        input,
+        expandableSearch(input),
         element('span', {
           className: 'page-search-status',
           attributes: { role: 'status', hidden: true },

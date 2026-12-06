@@ -31,7 +31,6 @@ import { renderRdTrialFormPage } from '../modules/rd/rd-trial-form-page.js';
 import { renderRdTrialPage, renderRdTrialPrintPage } from '../modules/rd/rd-trial-page.js';
 import { renderDashboardPage, renderHomePage } from '../modules/dashboard/dashboard-page.js';
 import { renderAccountPage } from '../modules/settings/account-page.js';
-import { renderSettingsPage } from '../modules/settings/settings-page.js';
 import { renderUserEditPage, renderUsersPage } from '../modules/settings/users-page.js';
 import { renderEntityListPage } from '../modules/settings/master-data/entity-list-page.js';
 import { renderEntityFormPage } from '../modules/settings/master-data/entity-form-page.js';
@@ -138,7 +137,7 @@ export const ROUTES = [
   { pattern: '/dashboard/:department', render: renderDashboardPage },
   { pattern: '/dashboard/:department/:range', render: renderDashboardPage },
   { pattern: '/dashboard/:department/:range/:start/:end', render: renderDashboardPage },
-  { pattern: '/settings', render: renderSettingsPage },
+  { pattern: '/settings', redirectTo: '/' },
   { pattern: '/settings/account', render: renderAccountPage },
   { pattern: '/settings/users', render: renderUsersPage, allowedPositions: EXECUTIVE_ONLY },
   { pattern: '/settings/users/:id', render: renderUserEditPage, allowedPositions: EXECUTIVE_ONLY },

@@ -25,11 +25,12 @@ export function renderAccountPage(container, _params, context) {
     });
     setBusy(save, false);
     if (!result.ok) return message.showError(result.errorMessage);
+    if (context.onEditSaved) await context.onEditSaved();
     await context.sessionStore.reloadProfile();
   });
 
   container.append(
-    subHeader({ title: 'บัญชีของฉัน', backHref: '#/settings' }),
+    subHeader({ title: 'บัญชีของฉัน', backHref: '#/', search: false }),
     pageBody([
       element('section', { className: 'card' }, [
         element('p', {

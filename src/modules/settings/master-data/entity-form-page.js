@@ -20,7 +20,11 @@ import { findEntity, isEntityVisibleTo } from './entity-registry.js';
 /** ข้อมูลหลักที่ติดแท็กได้ → ชนิดเอกสารใน document_tags */
 const TAG_ENTITY_TYPES = { customers: 'customer', skus: 'sku' };
 
-export async function renderEntityFormPage(container, { entity: entityKey, id }, context) {
+export async function renderEntityFormPage(
+  container,
+  { entity: entityKey, id, viewOnly = false },
+  context
+) {
   const entity = findEntity(entityKey);
   const viewerPosition = context.sessionStore.getState().profile.positionCode;
   if (!entity || !isEntityVisibleTo(entity, viewerPosition)) {
@@ -30,7 +34,7 @@ export async function renderEntityFormPage(container, { entity: entityKey, id },
   const space = entity.key === 'suppliers' ? ' ' : '';
   const isNew = id === undefined;
   const { profile } = context.sessionStore.getState();
-  const writable = canWrite(profile.positionCode, entity.permissionResource);
+  const writable = !viewOnly && canWrite(profile.positionCode, entity.permissionResource);
   const listHref = `#/settings/data/${entity.key}`;
 
   let values = {};
@@ -81,16 +85,19 @@ export async function renderEntityFormPage(container, { entity: entityKey, id },
           text: `ข้อมูล${space}${entity.titleSingular}`,
         }),
         !writable
-          ? element('p', { className: 'muted', text: 'ตำแหน่งของคุณดูได้อย่างเดียว' })
+          ? element('p', {
+              className: 'muted',
+              text: viewOnly ? 'ดูข้อมูลลูกค้า' : 'ตำแหน่งของคุณดูได้อย่างเดียว',
+            })
           : null,
         form,
         message.element,
       ]),
-      !isNew && entity.renderExtraSections
+      !viewOnly && !isNew && entity.renderExtraSections
         ? element('div', { className: 'list' }, await entity.renderExtraSections(values, context))
         : null,
       // แท็ก (เฟส 4 คำตอบ PR #23 ข้อ 2): ลูกค้า · SKU
-      !isNew && TAG_ENTITY_TYPES[entity.key]
+      !viewOnly && !isNew && TAG_ENTITY_TYPES[entity.key]
         ? createTagEditor({
             dataService: context.dataService,
             entityType: TAG_ENTITY_TYPES[entity.key],
@@ -109,6 +116,7 @@ export async function renderEntityFormPage(container, { entity: entityKey, id },
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (!writable) return;
     message.clear();
     const formValues = readFormValues(
       form,

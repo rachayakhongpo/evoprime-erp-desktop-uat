@@ -34,13 +34,24 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
   const masterRows = new Map(
     (masterResults.data ?? []).map((row) => [row.position_code + ':' + row.resource, row])
   );
-  const select = element(
-    'select',
-    { attributes: { 'aria-label': 'ตำแหน่ง' } },
-    Object.entries(POSITION_NAMES_TH)
-      .filter(([code]) => code !== 'developer')
-      .map(([code, name]) => element('option', { text: name, attributes: { value: code } }))
-  );
+  const roles = Object.entries(POSITION_NAMES_TH).filter(([code]) => code !== 'developer');
+  let selectedRole = roles[0][0];
+  const roleInputs = roles.map(([code], index) => {
+    const input = element('input', {
+      attributes: { type: 'radio', name: 'permission-position', value: code },
+    });
+    input.checked = index === 0;
+    return input;
+  });
+  const positionPicker = element('fieldset', { className: 'permission-position-grid' }, [
+    element('legend', { text: 'เลือกตำแหน่ง' }),
+    ...roles.map(([, label], index) =>
+      element('label', { className: 'permission-position-option' }, [
+        roleInputs[index],
+        element('span', { text: label }),
+      ])
+    ),
+  ]);
   const sections = element('div', { className: 'permission-sections' });
   const message = createMessage();
   const save = element('button', {
@@ -49,13 +60,7 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
     attributes: { type: 'submit' },
   });
   const form = element('form', { className: 'form' }, [
-    element('div', { className: 'card permission-toolbar' }, [
-      element('label', { className: 'field permission-position-picker' }, [
-        element('span', { className: 'field-label', text: 'เลือกตำแหน่ง' }),
-        element('div', { className: 'permission-position-control' }, [select]),
-      ]),
-      save,
-    ]),
+    element('div', { className: 'card permission-toolbar' }, [positionPicker, save]),
     message.element,
     sections,
   ]);
@@ -66,7 +71,7 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
     return input;
   }
   function draw() {
-    const rules = settings.get(select.value) ?? {};
+    const rules = settings.get(selectedRole) ?? {};
     sections.replaceChildren(
       ...menuGroups.map(([title, subtitle, , items], group) =>
         element(
@@ -97,7 +102,7 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
                 items
                   .filter(([, path]) => path !== '/settings/permissions')
                   .map(([label, path]) => {
-                    const old = masterRows.get(select.value + ':' + master[path]);
+                    const old = masterRows.get(selectedRole + ':' + master[path]);
                     return element('tr', {}, [
                       element('th', { text: label, attributes: { scope: 'row' } }),
                       ...operations.map(([operation, caption]) =>
@@ -119,13 +124,14 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
     );
   }
 
-  select.addEventListener('change', () => {
+  positionPicker.addEventListener('change', (event) => {
+    selectedRole = event.target.value;
     message.clear();
     draw();
   });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const position = select.value;
+    const position = selectedRole;
     const rules = {};
     const masters = [];
     const read = (name) => form.elements.namedItem(name).checked;
@@ -146,13 +152,13 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
       }
     });
     setBusy(save, true);
-    select.disabled = true;
+    positionPicker.disabled = true;
     const result = await dataService.rpc('save_uat_role_menu', {
       target_position: position,
       menu_rules: rules,
       master_rules: masters,
     });
-    select.disabled = false;
+    positionPicker.disabled = false;
     setBusy(save, false);
     if (!result.ok) return message.showError(result.errorMessage);
     settings.set(position, rules);

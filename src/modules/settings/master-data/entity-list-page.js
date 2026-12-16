@@ -1,3 +1,5 @@
+import { editIcon } from '../../../shared/ui/icon-actions.js';
+import { roleMenuAllows } from '../../../app/menu-groups.js';
 /**
  * หน้ารายการข้อมูลหลัก (ใช้ร่วม: สาร Supplier ลูกค้า SKU ห้องผลิต)
  * ทำอะไร: ค้นหา + รายการเป็นการ์ด + ปุ่ม "+ เพิ่ม" (แสดงเฉพาะตำแหน่งที่เพิ่มได้)
@@ -27,17 +29,20 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
   const writable = canWrite(profile.positionCode, entity.permissionResource);
 
   const space = entity.key === 'suppliers' ? ' ' : '';
-  const addButton = writable
-    ? element(
-        'a',
-        {
-          className: 'button is-primary is-compact',
-          iconHtml: ICONS.plus,
-          attributes: { href: `#/settings/data/${entity.key}/new` },
-        },
-        [`เพิ่ม${space}${entity.titleSingular}`]
-      )
-    : null;
+  const customerList = entity.key === 'customers';
+  const canEditCustomer = writable && roleMenuAllows(profile, '/settings/data/customers', 'edit');
+  const addButton =
+    writable && (!customerList || roleMenuAllows(profile, '/settings/data/customers', 'add'))
+      ? element(
+          'a',
+          {
+            className: 'button is-primary is-compact',
+            iconHtml: ICONS.plus,
+            attributes: { href: `#/settings/data/${entity.key}/new` },
+          },
+          [`เพิ่ม${space}${entity.titleSingular}`]
+        )
+      : null;
   const searchInput = element('input', {
     attributes: {
       type: 'search',
@@ -88,13 +93,17 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
       listElement,
       visibleRows.map((row) => {
         const item = entity.listItem(row);
-        return element(
+        const rowLink = element(
           'a',
           {
             className: 'records-row',
             attributes: {
-              href: entity.itemHref(row),
-              'aria-label': writable && entity.key !== 'skus' ? `แก้ไข ${item.title}` : undefined,
+              href: customerList ? `${entity.itemHref(row)}/view` : entity.itemHref(row),
+              'aria-label': customerList
+                ? `ดูข้อมูล ${item.title}`
+                : writable && entity.key !== 'skus'
+                  ? `แก้ไข ${item.title}`
+                  : undefined,
             },
           },
           [
@@ -108,12 +117,21 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
               ...(item.chips ?? []).map((chip) => statusChip(chip.text, chip.tone)),
               element('span', {
                 className: 'records-open',
-                text: writable && entity.key !== 'skus' ? undefined : 'เปิด',
-                iconHtml: writable && entity.key !== 'skus' ? ICONS.pencil : ICONS.chevronRight,
+                text: !customerList && writable && entity.key !== 'skus' ? undefined : 'เปิด',
+                iconHtml:
+                  !customerList && writable && entity.key !== 'skus'
+                    ? ICONS.pencil
+                    : ICONS.chevronRight,
               }),
             ]),
           ]
         );
+        return customerList && canEditCustomer
+          ? element('div', { className: 'customer-record-actions' }, [
+              rowLink,
+              editIcon(entity.itemHref(row), `แก้ไข ${item.title}`),
+            ])
+          : rowLink;
       })
     );
   };

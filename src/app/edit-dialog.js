@@ -6,6 +6,7 @@ const dialogRoutes = new Set([
   '/settings/change-password',
   '/settings/users/:id',
   '/settings/data/:entity/:id',
+  '/settings/data/customers/:id/view',
   '/quotations/:id/edit',
   '/purchasing/orders/:id/edit',
   '/rd/:id/edit',
@@ -17,6 +18,10 @@ export function isEditDialogRoute(route) {
 }
 
 export function openEditDialog(container, link, { route, params }, context, refresh) {
+  const viewOnly = route.pattern === '/settings/data/customers/:id/view';
+  let dialogLabel = 'เพิ่มข้อมูล';
+  if (dialogRoutes.has(route.pattern)) dialogLabel = 'แก้ไขข้อมูล';
+  if (viewOnly) dialogLabel = 'ข้อมูลลูกค้า';
   const editor = element('div', { className: 'record-edit-content' });
   const loading = element('p', {
     className: 'record-edit-loading',
@@ -25,14 +30,14 @@ export function openEditDialog(container, link, { route, params }, context, refr
   });
   const title = element('h2', {
     className: 'record-edit-title',
-    text: dialogRoutes.has(route.pattern) ? 'แก้ไขข้อมูล' : 'เพิ่มข้อมูล',
+    text: dialogLabel,
   });
   const busy = () => Boolean(editor.querySelector('button[type=submit]:disabled'));
   const dialog = element(
     'dialog',
     {
       className: 'record-edit-dialog',
-      attributes: { 'aria-label': dialogRoutes.has(route.pattern) ? 'แก้ไขข้อมูล' : 'เพิ่มข้อมูล' },
+      attributes: { 'aria-label': dialogLabel },
     },
     [
       element('header', { className: 'record-edit-controls' }, [
@@ -90,9 +95,7 @@ export function openEditDialog(container, link, { route, params }, context, refr
     })
     .catch((error) => {
       console.error(error);
-      editor.replaceChildren(
-        element('p', { text: 'เปิดข้อมูลสำหรับแก้ไขไม่สำเร็จ กรุณาลองอีกครั้ง' })
-      );
+      editor.replaceChildren(element('p', { text: 'เปิดข้อมูลไม่สำเร็จ กรุณาลองอีกครั้ง' }));
     })
     .finally(() => loading.remove());
 }

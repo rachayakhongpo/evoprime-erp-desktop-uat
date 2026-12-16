@@ -89,7 +89,29 @@ export async function handleCreateEmployee(request: Request, admin: any) {
         'Supabase Auth สร้างบัญชีไม่สำเร็จ กรุณาตรวจ Auth Logs และ Migration ชุด 31 / 34 ใน Sandbox',
     });
   }
-  return json(201, { user_id: data.user.id, email: data.user.email });
+  const { data: newProfile, error: newProfileError } = await admin
+    .from('profiles')
+    .select('position_code, must_change_password')
+    .eq('id', data.user.id)
+    .maybeSingle();
+  if (
+    newProfileError ||
+    newProfile?.position_code !== position ||
+    newProfile.must_change_password !== true
+  ) {
+    console.error('create-employee onboarding verification failed', {
+      code: newProfileError?.code,
+    });
+    return json(500, {
+      error:
+        'สร้างบัญชีใน Auth แล้ว แต่ยังยืนยันตำแหน่งและการตั้งรหัสครั้งแรกไม่ได้ กรุณาตรวจ SQL Build 23 ก่อนสร้างบัญชีเพิ่ม',
+    });
+  }
+  return json(201, {
+    user_id: data.user.id,
+    email: data.user.email,
+    position_code: newProfile.position_code,
+  });
 }
 
 declare const Deno: any;

@@ -10,11 +10,18 @@ const payload = {
 };
 
 function setup(position = 'developer') {
+  let selectedId;
   const query = {
     select: () => query,
-    eq: () => query,
+    eq: (_column, id) => {
+      selectedId = id;
+      return query;
+    },
     maybeSingle: async () => ({
-      data: { position_code: position, is_active: true, must_change_password: false },
+      data:
+        selectedId === 'new'
+          ? { position_code: 'qc', must_change_password: true }
+          : { position_code: position, is_active: true, must_change_password: false },
     }),
   };
   const createUser = vi.fn(async () => ({ data: { user: { id: 'new', email: payload.email } } }));

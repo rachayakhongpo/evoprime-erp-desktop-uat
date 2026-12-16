@@ -5,7 +5,7 @@
  */
 import { element } from './dom.js';
 import { ICONS } from './icons.js';
-import { expandableSearch } from './page-search.js';
+import { pageSearch } from './page-search.js';
 
 /**
  * @param {{ dateText: string, greeting: string, roleText: string, notificationCount?: number, notificationHref?: string }} options
@@ -75,7 +75,7 @@ export function subHeader({
         search === true
           ? element('div', { dataset: { pageSearchAuto: '' } })
           : search
-            ? expandableSearch(search)
+            ? pageSearch(search)
             : null,
       ]),
     ]),

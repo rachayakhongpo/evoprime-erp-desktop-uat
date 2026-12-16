@@ -3,7 +3,6 @@
  * ทำอะไร: เปิดจากลิงก์ในอีเมล "ลืมรหัสผ่าน" (ตอนนั้นระบบ login ให้ชั่วคราวแล้ว) ให้ตั้งรหัสใหม่
  * เกี่ยวกับใคร: ทุกคน
  */
-import { createSignOutButton } from './no-access-page.js';
 import { ICONS } from '../../shared/ui/icons.js';
 import { element } from '../../shared/ui/dom.js';
 import { subHeader, pageBody } from '../../shared/ui/page-header.js';
@@ -31,15 +30,55 @@ export function renderResetPasswordPage(container, _params, context, { inAccount
   submitButton.className = 'button is-primary';
   submitButton.textContent = 'บันทึกรหัสผ่านใหม่';
 
-  form.append(newPasswordField.wrapper, confirmField.wrapper, message.element, submitButton);
-  if (inAccount)
+  const cancel = firstLogin
+    ? element('button', {
+        className: 'button',
+        text: 'ยกเลิก',
+        attributes: { type: 'button' },
+      })
+    : null;
+  const backToLogin = firstLogin
+    ? element('a', {
+        className: 'auth-link',
+        text: 'กลับไปเข้าสู่ระบบ',
+        attributes: { href: '#/login' },
+      })
+    : null;
+  async function returnToLogin(event) {
+    event.preventDefault();
+    if (submitButton.disabled) return;
+    submitButton.disabled = true;
+    cancel.disabled = true;
+    const result = await context.authService.signOut();
+    if (result.ok) {
+      window.location.hash = '#/login';
+      return;
+    }
+    submitButton.disabled = false;
+    cancel.disabled = false;
+    message.showError(result.errorMessage);
+  }
+  cancel?.addEventListener('click', returnToLogin);
+  backToLogin?.addEventListener('click', returnToLogin);
+
+  form.append(
+    newPasswordField.wrapper,
+    confirmField.wrapper,
+    message.element,
+    firstLogin
+      ? element('div', { className: 'first-password-actions' }, [cancel, submitButton])
+      : submitButton,
+    backToLogin ?? ''
+  );
+  if (inAccount) {
     container.append(subHeader({ title: 'เปลี่ยนรหัสผ่าน', search: false }), pageBody([form]));
-  else
-    container.append(
-      authFrame(firstLogin ? 'ตั้งรหัสผ่านสำหรับการเข้าใช้ครั้งแรก' : 'เปลี่ยนรหัสผ่าน', [
+  } else {
+    const frame = authFrame(
+      firstLogin ? 'ตั้งรหัสผ่านสำหรับการเข้าใช้ครั้งแรก' : 'เปลี่ยนรหัสผ่าน',
+      [
         form,
         firstLogin
-          ? createSignOutButton(context)
+          ? null
           : element(
               'a',
               {
@@ -49,8 +88,11 @@ export function renderResetPasswordPage(container, _params, context, { inAccount
               },
               ['กลับหน้าหลัก']
             ),
-      ])
+      ]
     );
+    if (firstLogin) frame.classList.add('first-password-screen');
+    container.append(frame);
+  }
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -64,8 +106,10 @@ export function renderResetPasswordPage(container, _params, context, { inAccount
       return;
     }
     setBusy(submitButton, true, 'กำลังบันทึก...');
+    if (cancel) cancel.disabled = true;
     const result = await context.authService.updatePassword(newPasswordField.input.value);
     setBusy(submitButton, false);
+    if (cancel) cancel.disabled = false;
     if (!result.ok) {
       message.showError(result.errorMessage);
       return;

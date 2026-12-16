@@ -105,14 +105,16 @@ export async function renderEntityFormPage(
             profile: context.sessionStore.getState().profile,
           })
         : null,
-    ]),
-    writable
-      ? element('div', { className: 'action-bar' }, [
-          element('a', { className: 'button', text: 'ยกเลิก', attributes: { href: listHref } }),
-          saveButton,
-        ])
-      : null
+    ])
   );
+  if (writable) {
+    container.append(
+      element('div', { className: 'action-bar' }, [
+        element('a', { className: 'button', text: 'ยกเลิก', attributes: { href: listHref } }),
+        saveButton,
+      ])
+    );
+  }
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

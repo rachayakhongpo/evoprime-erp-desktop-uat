@@ -7,30 +7,20 @@ export function searchTerms(value) {
   return value.normalize('NFKC').toLocaleLowerCase('th').trim().split(/\s+/).filter(Boolean);
 }
 
-export function expandableSearch(input) {
+export function pageSearch(input) {
   input.classList.add('search-input');
-  input.hidden = true;
-  const toggle = element('button', {
+  const button = element('button', {
     className: 'icon-button',
     iconHtml: ICONS.search,
-    attributes: { type: 'button', 'aria-label': 'ค้นหาในหน้านี้', 'aria-expanded': 'false' },
+    attributes: { type: 'button', 'aria-label': 'ค้นหาในหน้านี้' },
+    on: {
+      click: () => {
+        input.focus({ preventScroll: true });
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+    },
   });
-  toggle.addEventListener('click', () => {
-    input.hidden = !input.hidden;
-    toggle.setAttribute('aria-expanded', String(!input.hidden));
-    if (!input.hidden) input.focus();
-    else {
-      input.value = '';
-      input.dispatchEvent(new Event('input'));
-    }
-  });
-  input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      toggle.click();
-      toggle.focus();
-    }
-  });
-  return element('div', { className: 'expandable-search' }, [input, toggle]);
+  return element('div', { className: 'page-search' }, [input, button]);
 }
 
 // Only filter records already rendered by the current page and its active filters.
@@ -51,12 +41,11 @@ export function observePageSearch(container) {
           type: 'search',
           placeholder: 'ค้นหาในหน้านี้',
           'aria-label': 'ค้นหาในหน้านี้',
-          hidden: true,
         },
       });
       input.addEventListener('input', update);
       slot.append(
-        expandableSearch(input),
+        pageSearch(input),
         element('span', {
           className: 'page-search-status',
           attributes: { role: 'status', hidden: true },

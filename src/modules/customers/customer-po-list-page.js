@@ -47,7 +47,22 @@ export async function renderCustomerPoListPage(container, _params, context) {
         const status = CUSTOMER_PO_STATUSES[po.status];
         return element(
           'a',
-          { className: 'card', attributes: { href: `#/customer-pos/${po.id}` } },
+          {
+            className: 'card',
+            attributes: { href: `#/customer-pos/${po.id}` },
+            dataset: {
+              pageSearchText: [
+                po.document_number,
+                po.customers?.name,
+                po.customer_reference,
+                status.label,
+                summarizePoItems(po.customer_po_items ?? []),
+                po.requested_delivery_date ? formatThaiShortDate(po.requested_delivery_date) : '',
+              ]
+                .filter(Boolean)
+                .join(' '),
+            },
+          },
           [
             element('div', { className: 'card-row' }, [
               element('div', {

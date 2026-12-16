@@ -327,16 +327,20 @@
   position: relative;
 }
 
-.desktop-account summary {
+.desktop-account-trigger {
+  font-family: inherit;
+  color: inherit;
   cursor: pointer;
-  list-style: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
 }
 
-.desktop-account summary::after {
+.desktop-account-trigger::after {
   content: '▾';
 }
 
-.desktop-account summary::-webkit-details-marker {
+.desktop-account-panel[hidden] {
   display: none;
 }
 

@@ -67,6 +67,14 @@ export async function renderCreateEmployeeSection(context, onCreated) {
     setBusy(save, false);
     close.disabled = false;
     if (!result.ok) return message.showError(result.errorMessage);
+    if (
+      result.data?.position_code !== values.position_code ||
+      result.data?.must_change_password !== true
+    ) {
+      return message.showError(
+        'ยืนยันตำแหน่งและการตั้งรหัสครั้งแรกไม่ได้ กรุณาอัปเดต SQL และ Edge Function ของ Build 24'
+      );
+    }
     form.reset();
     message.showSuccess(
       `สร้างบัญชี ${result.data.email} แล้ว กรุณาแจ้งอีเมลและรหัสชั่วคราวแก่พนักงานโดยตรง`

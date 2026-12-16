@@ -104,13 +104,14 @@ export async function handleCreateEmployee(request: Request, admin: any) {
     });
     return json(500, {
       error:
-        'สร้างบัญชีใน Auth แล้ว แต่ยังยืนยันตำแหน่งและการตั้งรหัสครั้งแรกไม่ได้ กรุณาตรวจ SQL Build 23 ก่อนสร้างบัญชีเพิ่ม',
+        'สร้างบัญชีใน Auth แล้ว แต่ยังยืนยันตำแหน่งและการตั้งรหัสครั้งแรกไม่ได้ กรุณาตรวจ SQL Build 24 ก่อนสร้างบัญชีเพิ่ม',
     });
   }
   return json(201, {
     user_id: data.user.id,
     email: data.user.email,
     position_code: newProfile.position_code,
+    must_change_password: newProfile.must_change_password,
   });
 }
 

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest';
+import { renderCustomerPoListPage } from '../../src/modules/customers/customer-po-list-page.js';
 import { renderUsersPage } from '../../src/modules/settings/users-page.js';
 import { element } from '../../src/shared/ui/dom.js';
 import { pageBody, subHeader } from '../../src/shared/ui/page-header.js';
@@ -15,7 +16,6 @@ it('filters only rendered page records and keeps the add action next to search',
   observePageSearch(container);
   container.append(subHeader({ title: 'สินค้า', actions: [add] }), list);
   await vi.waitFor(() => expect(add.nextElementSibling.querySelector('button')).toBeTruthy());
-  add.nextElementSibling.querySelector('button').click();
   const input = container.querySelector('input[type="search"]');
   input.value = 'e01 ทดสอบ';
   input.dispatchEvent(new Event('input'));
@@ -47,10 +47,9 @@ it('searches employees by name and nickname without searching phone numbers or c
     }
   );
   const input = container.querySelector('input[type="search"]');
-  expect(input.hidden).toBe(true);
+  expect(input.hidden).toBe(false);
   expect(input.parentElement.previousElementSibling.textContent).toContain('สร้างบัญชีพนักงาน');
   expect(container.querySelector('.list a').getAttribute('aria-label')).toBe('แก้ไข สมใจ ใจดี');
-  input.nextElementSibling.click();
   input.value = 'ใจดี น้ำ';
   input.dispatchEvent(new Event('input'));
   expect(container.querySelector('.list').textContent).toContain('สมใจ');
@@ -59,4 +58,43 @@ it('searches employees by name and nickname without searching phone numbers or c
   input.dispatchEvent(new Event('input'));
   expect(container.querySelector('.empty-state').textContent).toContain('ไม่พบพนักงาน');
   expect(dataService.list).toHaveBeenCalledTimes(1);
+});
+
+it('searches customer POs by customer and reference as soon as the list opens', async () => {
+  const container = element('main');
+  observePageSearch(container);
+  await renderCustomerPoListPage(
+    container,
+    {},
+    {
+      dataService: {
+        list: async () => ({
+          ok: true,
+          data: [
+            {
+              id: 'one',
+              status: 'open',
+              document_number: 'PO-01',
+              customers: { name: 'เอโว' },
+              customer_reference: 'REF-A',
+            },
+            {
+              id: 'two',
+              status: 'open',
+              document_number: 'PO-02',
+              customers: { name: 'ไพรม์' },
+            },
+          ],
+        }),
+      },
+      sessionStore: { getState: () => ({ profile: { positionCode: 'executive' } }) },
+    }
+  );
+  const input = container.querySelector('input[type="search"]');
+  expect(input.hidden).toBe(false);
+  input.value = 'เอโว ref-a';
+  input.nextElementSibling.click();
+  const rows = [...container.querySelectorAll('[data-page-search-text]')];
+  expect(rows.map((row) => row.classList.contains('page-search-excluded'))).toEqual([false, true]);
+  expect(input.hidden).toBe(false);
 });

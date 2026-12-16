@@ -99,13 +99,25 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
     ]),
     menu
   );
-  const accountMenu = element('details', { className: 'desktop-account' }, [
-    element(
-      'summary',
-      { className: 'desktop-top-link', attributes: { 'aria-label': 'เมนูบัญชี' } },
-      [profileText]
-    ),
-    element('div', { className: 'desktop-account-panel' }, [
+  const accountTrigger = element(
+    'button',
+    {
+      className: 'desktop-top-link desktop-account-trigger',
+      attributes: {
+        type: 'button',
+        'aria-expanded': 'false',
+        'aria-controls': 'desktop-account-panel',
+      },
+    },
+    [profileText]
+  );
+  const accountPanel = element(
+    'div',
+    {
+      className: 'desktop-account-panel',
+      attributes: { id: 'desktop-account-panel', hidden: true },
+    },
+    [
       ...[
         ['บัญชีของฉัน', '#/settings/account'],
         ['เปลี่ยนรหัสผ่าน', '#/settings/change-password'],
@@ -115,19 +127,28 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
         attributes: { type: 'button' },
         on: { click: () => onSignOut() },
       }),
-    ]),
+    ]
+  );
+  const accountMenu = element('div', { className: 'desktop-account' }, [
+    accountTrigger,
+    accountPanel,
   ]);
-  accountMenu.addEventListener('click', (event) => {
-    if (event.target.closest('a, button')) accountMenu.open = false;
+  function setAccountOpen(open) {
+    accountPanel.hidden = !open;
+    accountTrigger.setAttribute('aria-expanded', String(open));
+  }
+  accountTrigger.addEventListener('click', () => setAccountOpen(accountPanel.hidden));
+  accountPanel.addEventListener('click', (event) => {
+    if (event.target.closest('a, button')) setAccountOpen(false);
   });
   accountMenu.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && accountMenu.open) {
-      accountMenu.open = false;
-      accountMenu.querySelector('summary').focus();
+    if (event.key === 'Escape' && !accountPanel.hidden) {
+      setAccountOpen(false);
+      accountTrigger.focus({ preventScroll: true });
     }
   });
   document.addEventListener('click', (event) => {
-    if (accountMenu.open && !accountMenu.contains(event.target)) accountMenu.open = false;
+    if (!accountMenu.contains(event.target)) setAccountOpen(false);
   });
   const top = element('header', { className: 'desktop-top no-print' }, [
     element('span', { className: 'desktop-sandbox', text: 'SANDBOX · ระบบทดสอบ' }),
@@ -141,7 +162,7 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
   nav.hidden = top.hidden = true;
   function update({ visible, path, profile }) {
     nav.hidden = top.hidden = !visible;
-    accountMenu.open = false;
+    setAccountOpen(false);
     if (!visible) return;
     profileText.textContent = profile?.fullName?.trim() || 'บัญชีของฉัน';
     profileText.title = profileText.textContent;

@@ -1299,16 +1299,13 @@ details[open] > summary {
 }
 
 .page-header-actions,
-.expandable-search {
+.page-search {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: 0.5rem;
 }
-.expandable-search input[hidden] {
-  display: none;
-}
-.expandable-search input:not([hidden]) {
+.page-search input {
   width: clamp(8rem, 23vw, 17rem);
 }
 @media (max-width: 640px) {
@@ -1424,13 +1421,13 @@ details[open] > summary {
   padding: 0 1.5rem 0.75rem;
 }
 .record-edit-dialog .record-edit-original-header .sub-header-titles,
-.record-edit-dialog .expandable-search,
+.record-edit-dialog .page-search,
 .record-edit-dialog [data-page-search-auto] {
   display: none;
 }
 .record-edit-dialog
   .record-edit-original-header:not(:has(> :nth-child(2))):not(
-    :has(.page-header-actions > :not([data-page-search-auto], .expandable-search))
+    :has(.page-header-actions > :not([data-page-search-auto], .page-search))
   ) {
   display: none;
 }
@@ -1658,50 +1655,36 @@ details[open] > summary {
   white-space: pre-wrap;
 }
 
-.customer-record-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: stretch;
-}
-.customer-record-actions > a:last-child {
-  align-self: center;
-  margin-inline: 0.5rem;
-}
-.permission-position-grid {
-  flex: 1 1 100%;
-  min-width: 0;
+.customer-record {
   display: flex;
-  gap: 0.45rem;
-  flex-wrap: wrap;
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.permission-position-grid legend {
-  color: #352855;
-  padding: 0;
-  margin-bottom: 0.65rem;
-  font-weight: 700;
-}
-.permission-position-option {
-  display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.72rem;
-  background: #fff;
-  border: 1px solid #ded4ed;
-  border-radius: 0.6rem;
-  cursor: pointer;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: default;
 }
-.permission-position-option input {
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
-  accent-color: #735ab1;
+.customer-record-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
 }
-.permission-position-option:has(input:checked) {
-  background: #eee7ff;
-  border-color: #876db8;
-  color: #433268;
-  font-weight: 700;
+@media (max-width: 430px) {
+  .customer-record {
+    flex-wrap: wrap;
+  }
+}
+
+.first-password-screen .auth-title {
+  font-size: clamp(13px, 5vw, 21px);
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .first-password-screen .auth-title {
+    font-size: clamp(13px, 4.35vw, 18px);
+  }
+}
+.first-password-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.55fr;
+  gap: 0.625rem;
 }

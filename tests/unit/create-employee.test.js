@@ -9,7 +9,7 @@ const payload = {
   position_code: 'qc',
 };
 
-function setup(position = 'developer') {
+function setup(position = 'developer', pendingPassword = true) {
   let selectedId;
   const query = {
     select: () => query,
@@ -20,7 +20,7 @@ function setup(position = 'developer') {
     maybeSingle: async () => ({
       data:
         selectedId === 'new'
-          ? { position_code: 'qc', must_change_password: true }
+          ? { position_code: 'qc', must_change_password: pendingPassword }
           : { position_code: position, is_active: true, must_change_password: false },
     }),
   };
@@ -59,7 +59,19 @@ describe('Create employee', () => {
         app_metadata: { erp_initial_position: 'qc', erp_created_by: 'actor' },
       })
     );
-    expect(await response.text()).not.toContain(password);
+    const created = await response.json();
+    expect(created).toEqual({
+      user_id: 'new',
+      email: payload.email,
+      position_code: 'qc',
+      must_change_password: true,
+    });
+    expect(JSON.stringify(created)).not.toContain(password);
+  });
+
+  it('reports failed onboarding when the created profile does not require a password change', async () => {
+    const { send } = setup('developer', false);
+    expect((await send(payload)).status).toBe(500);
   });
 
   it('rejects privileged positions and weak temporary credentials', async () => {

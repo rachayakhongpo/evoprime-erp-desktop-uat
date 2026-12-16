@@ -36,21 +36,18 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
   );
   const roles = Object.entries(POSITION_NAMES_TH).filter(([code]) => code !== 'developer');
   let selectedRole = roles[0][0];
-  const roleInputs = roles.map(([code], index) => {
-    const input = element('input', {
-      attributes: { type: 'radio', name: 'permission-position', value: code },
-    });
-    input.checked = index === 0;
-    return input;
-  });
-  const positionPicker = element('fieldset', { className: 'permission-position-grid' }, [
-    element('legend', { text: 'เลือกตำแหน่ง' }),
-    ...roles.map(([, label], index) =>
-      element('label', { className: 'permission-position-option' }, [
-        roleInputs[index],
-        element('span', { text: label }),
-      ])
-    ),
+  const positionPicker = element(
+    'select',
+    { attributes: { id: 'permission-position' } },
+    roles.map(([code, label]) => element('option', { text: label, attributes: { value: code } }))
+  );
+  const positionField = element('div', { className: 'field permission-position-picker' }, [
+    element('label', {
+      className: 'field-label',
+      text: 'ตั้งค่าสิทธิ์ของตำแหน่ง',
+      attributes: { for: 'permission-position' },
+    }),
+    element('div', { className: 'permission-position-control' }, [positionPicker]),
   ]);
   const sections = element('div', { className: 'permission-sections' });
   const message = createMessage();
@@ -60,7 +57,7 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
     attributes: { type: 'submit' },
   });
   const form = element('form', { className: 'form' }, [
-    element('div', { className: 'card permission-toolbar' }, [positionPicker, save]),
+    element('div', { className: 'card permission-toolbar' }, [positionField, save]),
     message.element,
     sections,
   ]);

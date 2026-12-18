@@ -125,46 +125,41 @@ export async function renderAuditLogPage(container, _params, context) {
         }),
         statusChip(label, tone),
       ]),
-      element('div', { className: 'activity-detail' }, [
-        element('p', {
-          className: 'muted',
-          text: [log.record_id ?? log.record_key, describeDevice(log.device), log.ip_address]
-            .filter(Boolean)
-            .join(' · '),
-        }),
-        element('p', {
-          className: 'audit-change-summary',
-          text: changes.length
-            ? `${actor} · ${label} · ${changes.length} ช่องข้อมูล`
-            : 'ไม่มีค่าที่เปลี่ยนแปลงให้แสดง',
-        }),
+      element('div', { className: 'activity-detail audit-detail-panel' }, [
+        element('header', { className: 'audit-detail-heading' }, [
+          element('strong', { text: 'รายละเอียดการเปลี่ยนแปลง' }),
+          element('span', { className: 'muted', text: `${changes.length} ช่องข้อมูล` }),
+        ]),
         changes.length
-          ? element('table', { className: 'activity-diff' }, [
-              element('thead', {}, [
-                element(
-                  'tr',
-                  {},
-                  ['ช่องข้อมูล', 'ก่อนแก้', 'หลังแก้'].map((text) =>
-                    element('th', { text, attributes: { scope: 'col' } })
-                  )
-                ),
-              ]),
-              element(
-                'tbody',
-                {},
-                changes.map(({ field, before, after }) =>
-                  element('tr', {}, [
-                    element('th', {
-                      text: fieldNames[field] ?? field.replaceAll('_', ' '),
-                      attributes: { scope: 'row' },
-                    }),
-                    element('td', { text: readableValue(before) }),
-                    element('td', { text: readableValue(after) }),
-                  ])
-                )
-              ),
-            ])
-          : null,
+          ? element(
+              'ul',
+              { className: 'audit-change-list' },
+              changes.map(({ field, before, after }) =>
+                element('li', { className: 'audit-change-card' }, [
+                  element('strong', { text: fieldNames[field] ?? field.replaceAll('_', ' ') }),
+                  element('dl', { className: 'audit-change-values' }, [
+                    element('div', {}, [
+                      element('dt', { text: 'ก่อนแก้' }),
+                      element('dd', { text: readableValue(before) }),
+                    ]),
+                    element('div', {}, [
+                      element('dt', { text: 'หลังแก้' }),
+                      element('dd', { text: readableValue(after) }),
+                    ]),
+                  ]),
+                ])
+              )
+            )
+          : element('p', { text: 'ไม่มีค่าที่เปลี่ยนแปลงให้แสดง' }),
+        element('details', { className: 'audit-technical' }, [
+          element('summary', { text: 'ข้อมูลอ้างอิง' }),
+          element('p', {
+            className: 'muted',
+            text: [log.record_id ?? log.record_key, describeDevice(log.device), log.ip_address]
+              .filter(Boolean)
+              .join(' · '),
+          }),
+        ]),
       ]),
     ]);
   };

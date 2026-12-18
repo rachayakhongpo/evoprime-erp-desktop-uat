@@ -27,7 +27,10 @@ export async function renderCompanyProfilePage(container, _params, context) {
     context.sessionStore.getState().profile.positionCode,
     'company_profile'
   );
-  const result = await dataService.list('company_profile');
+  const result = await dataService.list('company_profile', {
+    filters: [['singleton', 'eq', true]],
+    limit: 1,
+  });
   const company = result.data?.[0];
   const header = subHeader({ title: 'ข้อมูลบริษัท', eyebrow: 'หัวเอกสาร', search: false });
   if (!result.ok || !company?.id) {

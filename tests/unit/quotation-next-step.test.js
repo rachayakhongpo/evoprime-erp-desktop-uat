@@ -46,9 +46,9 @@ it('shows permitted document operations without an expandable menu', async () =>
   await renderQuotationDetailPage(container, { id: 'quote' }, { sessionStore, dataService });
   const toolbar = container.querySelector('.quotation-action-bar');
   expect(toolbar.closest('details')).toBeNull();
-  expect(toolbar.textContent).toContain('คัดลอกเป็นใบใหม่');
+  expect(toolbar.textContent).not.toContain('คัดลอกเป็นใบใหม่');
   expect(toolbar.textContent).toContain('พรีวิว / พิมพ์ A4');
-  expect(toolbar.textContent).toContain('ยกเลิกเอกสาร');
+  expect(toolbar.textContent).not.toContain('ยกเลิกเอกสาร');
 });
 
 it('shows the A4 decision preview and only the two approval actions to an executive', async () => {

@@ -29,12 +29,15 @@ export const PRICE_APPROVAL_LABELS = Object.freeze({
 
 /** แท็บหน้ารายการ · key = effective_status ที่กรอง (all = ทั้งหมด) */
 export const QUOTATION_TABS = Object.freeze([
+  { key: 'all', label: 'ทั้งหมด' },
   { key: 'draft', label: 'ร่าง' },
   { key: 'pending', label: 'รออนุมัติ' },
-  { key: 'sent', label: 'ส่งแล้ว' },
-  { key: 'confirmed', label: 'ยืนยันแล้ว' },
+  { key: 'rejected', label: 'ส่งกลับแก้ไข' },
+  { key: 'ready', label: 'พร้อมส่งลูกค้า' },
+  { key: 'sent', label: 'รอลูกค้าตอบกลับ' },
+  { key: 'confirmed', label: 'เปิด PO / SO แล้ว' },
   { key: 'expired', label: 'หมดอายุ' },
-  { key: 'all', label: 'ทั้งหมด' },
+  { key: 'cancelled', label: 'ยกเลิก' },
 ]);
 
 export const DEFAULT_VALID_DAYS = 30;

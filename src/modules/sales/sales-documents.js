@@ -39,12 +39,18 @@ export function salesDocumentUpload({ context, targetId, kind, label, reload }) 
       const { dataService } = context;
       const upload = await dataService.uploadFile(bucket, path, file, file.type);
       if (!upload.ok) return message.showError(upload.errorMessage);
-      const saved = await dataService.rpc('record_sales_document', {
-        target_id: targetId,
-        kind,
-        file_path: path,
-        po_reference: reference?.value ?? null,
-      });
+      const saved =
+        kind === 'quotation'
+          ? await dataService.rpc('receive_signed_quotation', {
+              target_id: targetId,
+              file_path: path,
+            })
+          : await dataService.rpc('record_sales_document', {
+              target_id: targetId,
+              kind,
+              file_path: path,
+              po_reference: reference?.value ?? null,
+            });
       if (!saved.ok) return message.showError(saved.errorMessage);
       reload();
     } finally {

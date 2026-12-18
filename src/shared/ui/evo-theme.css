@@ -738,10 +738,6 @@
   margin-inline-start: auto;
 }
 
-.quotation-paper .a4-logo {
-  max-width: min(25vw, 180px);
-}
-
 .quotation-paper .a4-table tr,
 .quotation-paper .a4-head,
 .quotation-paper .a4-sign {

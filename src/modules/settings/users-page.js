@@ -1,3 +1,4 @@
+import { createListPagination, listAllRows } from '../../shared/ui/list-pagination.js';
 import { editIcon } from '../../shared/ui/icon-actions.js';
 /** รายชื่อพนักงานและการกำหนดตำแหน่งโดยผู้พัฒนาระบบ */
 import { renderCreateEmployeeSection } from './create-employee-section.js';
@@ -40,12 +41,14 @@ export async function renderUsersPage(container, _params, context) {
     },
   });
   let profiles = [];
+  const pagination = createListPagination(renderList);
   function renderList() {
     const terms = searchTerms(search.value);
     const visible = profiles.filter(({ full_name, nickname }) => {
       const words = searchTerms([full_name, nickname].filter(Boolean).join(' '));
       return terms.every((term) => words.some((word) => word.includes(term)));
     });
+    const page = pagination.slice(visible);
     if (!visible.length) {
       list.replaceChildren(
         emptyState(terms.length ? 'ไม่พบพนักงานตามชื่อที่ค้นหา' : 'ยังไม่มีพนักงาน')
@@ -56,7 +59,7 @@ export async function renderUsersPage(container, _params, context) {
       element(
         'div',
         { className: 'list' },
-        visible.map((profile) =>
+        page.map((profile) =>
           element('article', { className: 'card list-item' }, [
             element('div', { className: 'card-row' }, [
               element('div', { className: 'list-item-main' }, [
@@ -77,7 +80,10 @@ export async function renderUsersPage(container, _params, context) {
     );
   }
   async function refreshList() {
-    const result = await context.dataService.list('profiles', { select: '*, positions(name_th)' });
+    const result = await listAllRows(context.dataService, 'profiles', {
+      select: '*, positions(name_th)',
+      order: [['id', true]],
+    });
     if (!result.ok) {
       profiles = [];
       list.replaceChildren(emptyState(result.errorMessage));
@@ -86,7 +92,10 @@ export async function renderUsersPage(container, _params, context) {
     profiles = sortProfilesForAdmin(result.data ?? []);
     renderList();
   }
-  search.addEventListener('input', renderList);
+  search.addEventListener('input', () => {
+    pagination.reset();
+    renderList();
+  });
   const createButton = canCreate
     ? element('button', {
         className: 'button is-primary',
@@ -97,6 +106,7 @@ export async function renderUsersPage(container, _params, context) {
             setBusy(createButton, true);
             const dialog = await renderCreateEmployeeSection(context, async () => {
               search.value = '';
+              pagination.reset();
               await refreshList();
             });
             setBusy(createButton, false);
@@ -122,7 +132,7 @@ export async function renderUsersPage(container, _params, context) {
       search,
       actions: [createButton],
     }),
-    pageBody([list])
+    pageBody([list, pagination.footer])
   );
   await refreshList();
 }

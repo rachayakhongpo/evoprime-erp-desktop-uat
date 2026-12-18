@@ -26,7 +26,6 @@ import {
   formatThaiShortDate,
 } from '../../shared/utils/thai-format.js';
 import {
-  APPLY_PRICE_QUESTION,
   PRICE_APPROVAL_LABELS,
   QUOTATION_STATUSES,
   quotationActions,
@@ -170,6 +169,12 @@ export async function renderQuotationDetailPage(container, { id }, context) {
   }
   const { positionCode, realPositionCode } = context.sessionStore.getState().profile;
   const isExecutive = (realPositionCode ?? positionCode) === POSITIONS.EXECUTIVE;
+  const ownExecutiveDraft =
+    isExecutive &&
+    quotation.created_by === context.sessionStore.getState().session?.user?.id &&
+    Boolean(quotation.created_by) &&
+    quotation.status === 'draft' &&
+    quotation.price_approval_status === 'not_required';
   const showPrices = canSeeQuotationPrices(positionCode);
   const canManage = WRITE_PERMISSIONS.quotations_manage.includes(positionCode);
   const canDraft = WRITE_PERMISSIONS.quotations.includes(positionCode);
@@ -181,26 +186,13 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     container.replaceChildren();
     renderQuotationDetailPage(container, { id }, context);
   };
-  const run = async (button, rpcName, args, successText) => {
+  const run = async (button, rpcName, args) => {
     message.clear();
     setBusy(button, true);
     const result = await dataService.rpc(rpcName, args);
     setBusy(button, false);
     if (!result.ok) return message.showError(result.errorMessage);
-    if (successText) window.alert(successText(result.data));
     reload();
-  };
-  // ผู้บริหาร: อัปเดตราคาตกลงของ SKU ในใบ = ราคาในใบ (เฉพาะรายการที่ราคาต่างจากเดิม · มีผลวันนี้)
-  const applyPrices = async () => {
-    const result = await dataService.rpc('apply_quotation_prices_to_skus', {
-      target_quotation_id: id,
-    });
-    if (!result.ok) return message.showError(result.errorMessage);
-    window.alert(
-      result.data > 0
-        ? `อัปเดตราคาตกลงแล้ว ${result.data} SKU (มีผลวันนี้)`
-        : 'ราคาตกลงเท่ากับราคาในใบอยู่แล้ว'
-    );
   };
   const actionButton = (label, primary, handler) =>
     element('button', {
@@ -210,23 +202,20 @@ export async function renderQuotationDetailPage(container, { id }, context) {
       on: { click: (event) => handler(event.currentTarget) },
     });
 
+  const submitForApproval = actions.submit && !ownExecutiveDraft;
   const hasMissingPrices = Number(quotation.missing_price_count) > 0;
   const buttons = [
-    (actions.submit || actions.send) && !hasMissingPrices
+    (submitForApproval || actions.send || ownExecutiveDraft) && !hasMissingPrices
       ? actionButton(
-          actions.submit ? 'ส่งผู้บริหารอนุมัติ' : 'บันทึกว่าเสนอลูกค้าแล้ว',
+          submitForApproval ? 'ส่งผู้บริหารอนุมัติ' : 'บันทึกว่าเสนอลูกค้าแล้ว',
           true,
           (button) =>
             run(
               button,
-              actions.submit ? 'submit_quotation_for_approval' : 'send_quotation',
-              actions.submit
+              submitForApproval ? 'submit_quotation_for_approval' : 'send_quotation',
+              submitForApproval
                 ? { target_quotation_id: id }
-                : { target_quotation_id: id, device: deviceText() },
-              (data) =>
-                data.status === 'sent'
-                  ? 'ส่งแล้ว — พิมพ์/บันทึก PDF ส่งลูกค้า'
-                  : 'ส่งขออนุมัติให้ผู้บริหารแล้ว'
+                : { target_quotation_id: id, device: deviceText() }
             )
         )
       : null,
@@ -293,15 +282,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           dialog.showModal();
         })
       : null,
-    actions.applyPrices
-      ? actionButton('อัปเดตราคาตกลง SKU = ราคาในใบ', false, async (button) => {
-          if (!window.confirm(APPLY_PRICE_QUESTION)) return;
-          setBusy(button, true);
-          await applyPrices();
-          setBusy(button, false);
-        })
-      : null,
-    !actions.decidePrice && actions.copy
+    quotation.effective_status === 'expired' && actions.copy
       ? actionButton('คัดลอกเป็นใบใหม่', false, async (button) => {
           message.clear();
           setBusy(button, true);
@@ -318,12 +299,6 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           attributes: { href: `#/quotations/${id}/print` },
         })
       : null,
-    !actions.decidePrice && actions.cancel
-      ? actionButton('ยกเลิกเอกสาร', false, (button) => {
-          const reason = window.prompt('เหตุผลที่ยกเลิก');
-          if (reason) run(button, 'cancel_quotation', { target_quotation_id: id, reason });
-        })
-      : null,
   ].filter(Boolean);
 
   if (actions.decidePrice) {
@@ -338,7 +313,9 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     ? 'ใส่ราคาให้ครบทุกรายการก่อนส่งผู้บริหารอนุมัติ'
     : {
         draft: {
-          not_required: 'ตรวจข้อมูลและส่งผู้บริหารอนุมัติ',
+          not_required: ownExecutiveDraft
+            ? 'พิมพ์ใบเสนอราคาและส่งลูกค้าได้จากร่างของคุณ'
+            : 'ตรวจข้อมูลและส่งผู้บริหารอนุมัติ',
           pending: actions.decidePrice
             ? 'ตรวจรายละเอียดและเลือกผลพิจารณา'
             : 'ส่งให้ผู้บริหารแล้ว ระบบจะแจ้งผลให้ผู้ส่งคำขอ',
@@ -347,7 +324,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
         }[quotation.price_approval_status],
         sent: followup?.accepted_at
           ? 'ลูกค้าอนุมัติแล้ว · รอใบเสนอราคาที่ลูกค้าเซ็น'
-          : 'เสนอลูกค้าแล้ว · รอการแจ้งกลับจากลูกค้า',
+          : 'รอลูกค้าตอบกลับ เมื่อได้รับใบเสนอราคาที่เซ็นแล้วให้แนบไฟล์เพื่อเปิด PO / SO',
         confirmed: followup?.signed_quote_path
           ? 'ได้รับใบเสนอราคาที่เซ็นแล้ว · ติดตามเอกสารที่หน้า PO ลูกค้า'
           : 'เปิด PO ลูกค้าเพื่อทำรายการต่อ',
@@ -375,6 +352,14 @@ export async function renderQuotationDetailPage(container, { id }, context) {
   });
   const canReply =
     followupResult.ok && actions.confirm && quotation.price_approval_status === 'approved';
+  const canAssignSales =
+    isExecutive &&
+    Boolean(quotation.created_by) &&
+    quotation.created_by === context.sessionStore.getState().session?.user?.id &&
+    quotation.status === 'sent';
+  const salesAssignment = canAssignSales
+    ? await renderSalesAssignment(dataService, quotation, run)
+    : null;
   const nextActions = element(
     'section',
     { className: 'card workflow-next quotation-workflow-card' },
@@ -388,17 +373,18 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           })
         : null,
       message.element,
+      salesAssignment,
       !followupResult.ok
         ? element('p', {
             text: 'โหลดขั้นตอนหลังเสนอราคาไม่ได้ กรุณาตรวจว่าใช้ SQL ของ Build 26 แล้ว',
           })
         : null,
-      canReply && followup?.accepted_at
+      canReply
         ? salesDocumentUpload({
             context,
             targetId: id,
             kind: 'quotation',
-            label: 'บันทึกใบเสนอราคาที่เซ็นและสร้างรายการรอ PO',
+            label: 'แนบใบเสนอราคาที่เซ็นและเปิด PO / SO',
             reload,
           })
         : null,
@@ -412,16 +398,18 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           ])
         : null,
       element('div', { className: 'workflow-actions quotation-action-bar' }, [
-        canReply && !followup?.accepted_at
-          ? actionButton('ลูกค้าอนุมัติ', true, (button) =>
-              run(button, 'record_quotation_customer_reply', { target_id: id, decision: 'accept' })
-            )
+        quotation.price_approval_status === 'rejected' && actions.edit
+          ? element('a', {
+              className: 'button is-primary',
+              text: 'แก้ร่างเพื่อส่งอนุมัติใหม่',
+              attributes: { href: `#/quotations/${id}/edit` },
+            })
           : null,
         ...buttons,
         !actions.decidePrice && quotation.customer_po_id
           ? element('a', {
               className: 'button is-primary',
-              text: `เปิด PO ${quotation.customer_po_number ?? 'ลูกค้า'}`,
+              text: `เปิด PO / SO ${quotation.customer_po_number ?? 'ลูกค้า'}`,
               attributes: { href: `#/customer-pos/${quotation.customer_po_id}` },
             })
           : null,
@@ -509,6 +497,43 @@ export async function renderQuotationDetailPage(container, { id }, context) {
 }
 
 /** พิมพ์ A4 (บันทึก PDF ส่งลูกค้า) — ไม่แสดงราคาตกลง/ป้ายอนุมัติภายใน */
+async function renderSalesAssignment(dataService, quotation, run) {
+  const result = await dataService.list('profiles', {
+    select: 'id, full_name',
+    filters: [
+      ['position_code', 'eq', 'sales'],
+      ['is_active', 'eq', true],
+      ['must_change_password', 'eq', false],
+    ],
+    order: [['full_name', true]],
+  });
+  if (!result.ok || !result.data.length) return null;
+  const select = element('select', { attributes: { required: true } }, [
+    element('option', { text: 'เลือกผู้รับงาน', attributes: { value: '' } }),
+    ...result.data.map((person) =>
+      element('option', { text: person.full_name, attributes: { value: person.id } })
+    ),
+  ]);
+  select.value = quotation.assigned_sales_id ?? '';
+  const button = element('button', {
+    className: 'button is-compact',
+    text: 'บันทึกผู้รับงาน',
+    attributes: { type: 'submit' },
+  });
+  const form = element('form', { className: 'form sales-assignment' }, [
+    element('label', { className: 'field' }, ['ฝ่ายขายที่รับเอกสารจากลูกค้า', select]),
+    button,
+  ]);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    return run(button, 'assign_quotation_sales', {
+      target_id: quotation.id,
+      salesperson: select.value,
+    });
+  });
+  return form;
+}
+
 export async function renderQuotationPrintPage(container, { id }, context, approvalView) {
   const { dataService } = context;
   const showPrices = canSeeQuotationPrices(context.sessionStore.getState().profile.positionCode);

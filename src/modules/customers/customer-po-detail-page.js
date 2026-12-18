@@ -89,6 +89,7 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
     po.status === 'open';
   const { session } = context.sessionStore.getState();
   const canManageDocuments =
+    (position === 'sales' && followup?.assigned_sales_id === session?.user?.id) ||
     followup?.quotation_created_by === session?.user?.id ||
     po.created_by === session?.user?.id ||
     ['executive', 'chief_accountant', 'planner'].includes(position);
@@ -100,7 +101,10 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
   const status =
     (po.status === 'open' && customerPoDocumentStatus(followup)) || CUSTOMER_PO_STATUSES[po.status];
   // เงื่อนไขชำระ/มัดจำ/ยอดค้าง (ชุด 26) — ตำแหน่งอื่นเห็นแค่แถบมัดจำยังไม่เข้า
-  const billingSection = await customerPoBillingSection(po, context, reload);
+  const showOperations = position !== 'sales';
+  const billingSection = showOperations
+    ? await customerPoBillingSection(po, context, reload)
+    : null;
 
   const headerCard = element('section', { className: 'card' }, [
     element('div', { className: 'card-row' }, [
@@ -126,6 +130,11 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
 
   const itemCards = items.map((item) => {
     const levels = skuOptions.packagingBySku[item.sku_id] ?? [];
+    if (!showOperations)
+      return element('div', { className: 'card-row' }, [
+        element('strong', { text: [item.skus?.code, item.skus?.name].filter(Boolean).join(' · ') }),
+        element('span', { text: describeQuantity(item.ordered_base_units, levels) }),
+      ]);
     const progress = progressByItem[item.id];
     const remaining = progress?.remaining_base_units ?? item.ordered_base_units;
     return element('section', { className: 'card' }, [
@@ -250,7 +259,7 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
           ? renderAddItems(po, skuOptions, context, reload)
           : null,
       ]),
-      !waitingForPo
+      showOperations && !waitingForPo
         ? element('details', { className: 'card po-support' }, [
             element('summary', { text: 'บัญชีและการผลิต' }),
             billingSection,
@@ -259,7 +268,7 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
           ])
         : null,
       // ไทม์ไลน์ปิดอัตโนมัติ/เปิดกลับ (ชุด 12)
-      (eventResult.data ?? []).length
+      showOperations && (eventResult.data ?? []).length
         ? element('section', { className: 'card' }, [
             element('h2', { className: 'card-section-title', text: 'ไทม์ไลน์ปิด/เปิด PO' }),
             ...(eventResult.data ?? []).map((event) =>

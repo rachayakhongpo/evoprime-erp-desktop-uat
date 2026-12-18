@@ -1,3 +1,5 @@
+import { createListPagination, listAllRows } from '../../shared/ui/list-pagination.js';
+import { searchTerms } from '../../shared/ui/page-search.js';
 import { customerPoDocumentStatus } from '../sales/sales-documents.js';
 /**
  * รายการ PO ลูกค้า
@@ -14,14 +16,13 @@ import { CUSTOMER_PO_STATUSES, summarizePoItems } from './customer-po-helpers.js
 
 export async function renderCustomerPoListPage(container, _params, context) {
   const position = context.sessionStore.getState().profile.positionCode;
-  const result = await context.dataService.list('customer_purchase_orders', {
+  const result = await listAllRows(context.dataService, 'customer_purchase_orders', {
     select:
       '*, customers(name), customer_po_items(id, ordered_base_units, skus(code, name)), sales_document_followups(customer_po_path,signed_so_path)',
     order: [
       ['received_on', false],
       ['document_number', false],
     ],
-    limit: 200,
   });
   const addButton = canWrite(position, 'customer_purchase_orders')
     ? element(
@@ -35,63 +36,101 @@ export async function renderCustomerPoListPage(container, _params, context) {
       )
     : null;
 
+  const search = element('input', {
+    attributes: {
+      type: 'search',
+      placeholder: 'ค้นหาเลข PO ชื่อลูกค้า หรือเลขอ้างอิง',
+      'aria-label': 'ค้นหา PO / SO ลูกค้า',
+    },
+  });
+  const list = element('div', { className: 'list' });
+  const pagination = createListPagination(render);
+  function render() {
+    const queries = searchTerms(search.value);
+    const rows = (result.data ?? [])
+      .map((po) => {
+        const relation = po.sales_document_followups;
+        const followup = Array.isArray(relation) ? relation[0] : relation;
+        const status =
+          (po.status === 'open' && customerPoDocumentStatus(followup)) ||
+          CUSTOMER_PO_STATUSES[po.status];
+        const text = searchTerms(
+          [
+            po.document_number,
+            po.customers?.name,
+            po.customer_reference,
+            status.label,
+            summarizePoItems(po.customer_po_items ?? []),
+          ]
+            .filter(Boolean)
+            .join(' ')
+        ).join(' ');
+        return { po, status, text };
+      })
+      .filter(({ text }) => queries.every((term) => text.includes(term)));
+    const page = pagination.slice(rows);
+    list.replaceChildren(
+      ...(page.length
+        ? page.map(({ po, status }) => {
+            return element(
+              'a',
+              {
+                className: 'card',
+                attributes: { href: `#/customer-pos/${po.id}` },
+                dataset: {
+                  pageSearchText: [
+                    po.document_number,
+                    po.customers?.name,
+                    po.customer_reference,
+                    status.label,
+                    summarizePoItems(po.customer_po_items ?? []),
+                    po.requested_delivery_date
+                      ? formatThaiShortDate(po.requested_delivery_date)
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' '),
+                },
+              },
+              [
+                element('div', { className: 'card-row' }, [
+                  element('div', {
+                    className: 'card-title',
+                    text: `${po.document_number} — ${po.customers?.name ?? ''}`,
+                  }),
+                  statusChip(status.label, status.tone),
+                ]),
+                element('div', {
+                  className: 'card-subtitle',
+                  text: [
+                    summarizePoItems(po.customer_po_items ?? []),
+                    po.customer_reference ? `อ้างอิง ${po.customer_reference}` : null,
+                    po.requested_delivery_date
+                      ? `กำหนดส่ง ${formatThaiShortDate(po.requested_delivery_date)}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
+                }),
+              ]
+            );
+          })
+        : [emptyState(result.ok ? 'ไม่พบ PO / SO ลูกค้า' : result.errorMessage)])
+    );
+  }
+  search.addEventListener('input', () => {
+    pagination.reset();
+    render();
+  });
   container.append(
     subHeader({
       title: 'PO / SO ลูกค้า',
       eyebrow: 'เอกสารการขาย',
       backHref: '#/production-orders',
       actions: [addButton],
+      search,
     }),
-    pageBody([
-      result.ok ? null : emptyState(result.errorMessage),
-      result.ok && result.data.length === 0 ? emptyState('ยังไม่มี PO ลูกค้า') : null,
-      ...(result.data ?? []).map((po) => {
-        const relation = po.sales_document_followups;
-        const followup = Array.isArray(relation) ? relation[0] : relation;
-        const status =
-          (po.status === 'open' && customerPoDocumentStatus(followup)) ||
-          CUSTOMER_PO_STATUSES[po.status];
-        return element(
-          'a',
-          {
-            className: 'card',
-            attributes: { href: `#/customer-pos/${po.id}` },
-            dataset: {
-              pageSearchText: [
-                po.document_number,
-                po.customers?.name,
-                po.customer_reference,
-                status.label,
-                summarizePoItems(po.customer_po_items ?? []),
-                po.requested_delivery_date ? formatThaiShortDate(po.requested_delivery_date) : '',
-              ]
-                .filter(Boolean)
-                .join(' '),
-            },
-          },
-          [
-            element('div', { className: 'card-row' }, [
-              element('div', {
-                className: 'card-title',
-                text: `${po.document_number} — ${po.customers?.name ?? ''}`,
-              }),
-              statusChip(status.label, status.tone),
-            ]),
-            element('div', {
-              className: 'card-subtitle',
-              text: [
-                summarizePoItems(po.customer_po_items ?? []),
-                po.customer_reference ? `อ้างอิง ${po.customer_reference}` : null,
-                po.requested_delivery_date
-                  ? `กำหนดส่ง ${formatThaiShortDate(po.requested_delivery_date)}`
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(' · '),
-            }),
-          ]
-        );
-      }),
-    ])
+    pageBody([list, pagination.footer])
   );
+  render();
 }

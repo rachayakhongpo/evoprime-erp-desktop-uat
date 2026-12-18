@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseFieldValue, validateFieldValues } from '../../src/shared/ui/form-helpers.js';
 import { matchesSearch } from '../../src/modules/settings/master-data/entity-list-page.js';
-import { splitCustomerValues } from '../../src/modules/settings/master-data/entities/customers.js';
+import { CUSTOMERS_ENTITY } from '../../src/modules/settings/master-data/entities/customers.js';
 import {
   collectPackagingInput,
   describePackaging,
@@ -42,13 +42,11 @@ describe('ฟอร์ม', () => {
 });
 
 describe('ลูกค้า', () => {
-  it('แยกเครดิต/มัดจำออกจากข้อมูลลูกค้า (ว่าง = 0)', () => {
-    expect(
-      splitCustomerValues({ name: 'FitLife', credit_days: 30, deposit_percent: null })
-    ).toEqual({
-      customer: { name: 'FitLife' },
-      finance: { credit_days: 30, deposit_percent: 0 },
-    });
+  it('does not include quotation payment fields in customer registration', () => {
+    const names = CUSTOMERS_ENTITY.fields({}, { isNew: false }).map(({ name }) => name);
+    expect(names).not.toContain('credit_days');
+    expect(names).not.toContain('deposit_percent');
+    expect(names).not.toContain('pre_delivery_percent');
   });
 });
 

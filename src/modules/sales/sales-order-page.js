@@ -26,6 +26,7 @@ export async function renderSalesOrderPage(container, { id }, context) {
   const canManage =
     Boolean(user) &&
     ([po?.created_by, followup?.quotation_created_by].includes(user) ||
+      (state.profile?.positionCode === 'sales' && followup?.assigned_sales_id === user) ||
       ['executive', 'chief_accountant', 'planner'].includes(state.profile?.positionCode));
   const snapshot = followup?.so_snapshot;
   if (!po || !snapshot || !canManage) {

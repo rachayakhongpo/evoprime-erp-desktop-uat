@@ -95,6 +95,6 @@ it('searches customer POs by customer and reference as soon as the list opens', 
   input.value = 'เอโว ref-a';
   input.nextElementSibling.click();
   const rows = [...container.querySelectorAll('[data-page-search-text]')];
-  expect(rows.map((row) => row.classList.contains('page-search-excluded'))).toEqual([false, true]);
+  expect(rows.map((row) => row.getAttribute('href'))).toEqual(['#/customer-pos/one']);
   expect(input.hidden).toBe(false);
 });

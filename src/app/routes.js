@@ -1,3 +1,4 @@
+import { renderSalesOrderPage } from '../modules/sales/sales-order-page.js';
 import { renderPermissionsPage } from '../modules/settings/permissions-page.js';
 /**
  * รายการหน้าทั้งหมดของแอป
@@ -178,6 +179,7 @@ export const ROUTES = [
     allowedPositions: WRITE_PERMISSIONS.customer_purchase_orders,
   },
   { pattern: '/customer-pos/:id', render: renderCustomerPoDetailPage },
+  { pattern: '/customer-pos/:id/so', render: renderSalesOrderPage },
   { pattern: '/production-orders', render: renderProductionOrderListPage },
   {
     pattern: '/production-orders/new',

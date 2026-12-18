@@ -20,7 +20,6 @@ import {
   lineTotals,
   quotationTotals,
   readQuotationRows,
-  salesDocumentKind,
 } from './quotation-helpers.js';
 
 const todayKey = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
@@ -84,11 +83,6 @@ export async function renderQuotationFormPage(container, { id }, context) {
     node.value = value ?? '';
     return node;
   };
-  const documentKind = element('select', { attributes: { disabled: Boolean(id) } }, [
-    element('option', { text: 'ใบเสนอราคา (QT)', attributes: { value: 'qt' } }),
-    element('option', { text: 'Pro Forma Invoice (PI)', attributes: { value: 'pi' } }),
-  ]);
-  documentKind.value = salesDocumentKind(existing);
   const validUntil = input('date', existing?.valid_until ?? defaultValidUntil(todayKey()), {
     'aria-label': 'ยืนราคาถึง',
   });
@@ -102,11 +96,21 @@ export async function renderQuotationFormPage(container, { id }, context) {
     inputmode: 'decimal',
     'aria-label': 'VAT %',
   });
+  const deposit = input('number', existing?.deposit_percent ?? 0, {
+    min: '0',
+    max: '100',
+    step: '0.01',
+  });
+  const beforeDelivery = input('number', existing?.pre_delivery_percent ?? 0, {
+    min: '0',
+    max: '100',
+    step: '0.01',
+  });
+  const credit = input('number', existing?.credit_days ?? 0, { min: '0', max: '3650', step: '1' });
   const termsInput = element('textarea', {
     attributes: {
-      rows: '4',
-      placeholder:
-        'ตัวอย่าง: มัดจำ 30% เมื่อยืนยันคำสั่งซื้อ\nชำระส่วนที่เหลือภายใน 30 วันหลังส่งมอบ',
+      rows: '2',
+      placeholder: 'รายละเอียดเพิ่มเติม เช่น วันที่นัดชำระหรือเงื่อนไขเฉพาะลูกค้า',
     },
   });
   termsInput.value = existing?.payment_terms ?? '';
@@ -305,17 +309,28 @@ export async function renderQuotationFormPage(container, { id }, context) {
       { withPrice: showPrices }
     );
     if (errorMessage) return message.showError(errorMessage);
+    if (
+      showPrices &&
+      (![deposit, beforeDelivery, credit].every((control) => control.checkValidity()) ||
+        Number(deposit.value) + Number(beforeDelivery.value) > 100)
+    ) {
+      return message.showError(
+        'ตรวจยอดมัดจำ งวดก่อนส่ง และเครดิต ยอดสองงวดแรกรวมกันต้องไม่เกิน 100%'
+      );
+    }
     setBusy(saveButton, true);
-    const result = await dataService.rpc('save_sales_document', {
-      document_kind: documentKind.value,
-      target_quotation_id: id ?? null,
-      customer_id: customerSelect.value,
-      valid_until: validUntil.value,
-      items,
-      requested_delivery_date: deliveryDate.value || null,
-      vat_percent: Number(vatInput.value || 0),
-      payment_terms: termsInput.value,
-      notes: notesInput.value,
+    const result = await dataService.rpc('save_quotation_payment_details', {
+      target_id: id ?? null,
+      customer_ref: customerSelect.value,
+      valid_through: validUntil.value,
+      line_items: items,
+      planned_delivery: deliveryDate.value || null,
+      vat: Number(vatInput.value || 0),
+      payment_note: termsInput.value,
+      document_note: notesInput.value,
+      deposit: showPrices ? Number(deposit.value) : null,
+      before_delivery: showPrices ? Number(beforeDelivery.value) : null,
+      credit: showPrices ? Number(credit.value) : null,
     });
     setBusy(saveButton, false);
     if (!result.ok) return message.showError(result.errorMessage);
@@ -335,15 +350,25 @@ export async function renderQuotationFormPage(container, { id }, context) {
           element('section', { className: 'card form record-editor' }, [
             element('h2', { className: 'card-section-title', text: 'ข้อมูลเอกสาร' }),
             element('div', { className: 'field-grid' }, [
-              field('ประเภทเอกสาร', documentKind),
               field('ลูกค้า', customerSelect),
               field('ยืนราคาถึง', validUntil),
               field('กำหนดส่ง', deliveryDate),
               showPrices ? field('VAT (%)', vatInput) : null,
             ]),
-            showPrices ? field('เงื่อนไขการชำระเงิน', termsInput) : null,
+
             field('หมายเหตุ', notesInput),
           ]),
+          showPrices
+            ? element('section', { className: 'card form record-editor quotation-payment' }, [
+                element('h2', { className: 'card-section-title', text: 'เงื่อนไขการชำระเงิน' }),
+                element('div', { className: 'quotation-payment-grid' }, [
+                  field('มัดจำ (%)', deposit),
+                  field('งวดก่อนส่ง (%)', beforeDelivery),
+                  field('เครดิตส่วนที่เหลือ (วัน)', credit),
+                ]),
+                field('รายละเอียดการชำระเพิ่มเติม', termsInput),
+              ])
+            : null,
           element('section', { className: 'card record-editor' }, [
             element('div', { className: 'sales-line-heading' }, [
               element('h2', { className: 'card-section-title', text: 'รายการสินค้า' }),

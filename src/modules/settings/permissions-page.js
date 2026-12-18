@@ -160,7 +160,7 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
     message.clear();
     if (!container.isConnected) return;
     const ok = element('button', {
-      className: 'button is-primary',
+      className: 'button is-primary is-compact',
       text: 'ตกลง',
       on: { click: () => dialog.close() },
     });
@@ -181,7 +181,6 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
           text: 'บันทึกสิทธิ์สำเร็จแล้ว',
           attributes: { id: 'permissions-saved-title' },
         }),
-        element('p', { text: POSITION_NAMES_TH[position] }),
         ok,
       ]
     );

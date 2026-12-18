@@ -37,8 +37,8 @@ export async function renderCustomerPoListPage(container, _params, context) {
 
   container.append(
     subHeader({
-      title: 'PO ลูกค้า',
-      eyebrow: 'ลูกค้า',
+      title: 'PO / SO ลูกค้า',
+      eyebrow: 'เอกสารการขาย',
       backHref: '#/production-orders',
       actions: [addButton],
     }),

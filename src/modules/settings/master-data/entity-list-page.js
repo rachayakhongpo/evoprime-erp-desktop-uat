@@ -59,9 +59,9 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
   const pageSize = 10;
   const pageButton = (text, step) =>
     element('button', {
-      className: 'button is-compact',
-      text,
-      attributes: { type: 'button' },
+      className: 'quiet-icon-action pagination-arrow',
+      iconHtml: step < 0 ? ICONS.chevronLeft : ICONS.chevronRight,
+      attributes: { type: 'button', title: text, 'aria-label': text },
       on: {
         click: () => {
           page += step;
@@ -87,9 +87,9 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     }),
     pageBody([
       element('section', { className: 'card records-panel' }, [
-        customerList ? null : element('div', { className: 'records-toolbar' }, [countText]),
+        explicitActions ? null : element('div', { className: 'records-toolbar' }, [countText]),
         listElement,
-        customerList ? pagination : null,
+        explicitActions ? pagination : null,
       ]),
     ])
   );
@@ -106,7 +106,7 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
       matchesSearch(entity.searchText(row), searchInput.value)
     );
     const pageCount = Math.max(1, Math.ceil(visibleRows.length / pageSize));
-    if (customerList) {
+    if (explicitActions) {
       pagination.hidden = false;
       previous.disabled = page === 0;
       next.disabled = page >= pageCount - 1;
@@ -122,57 +122,58 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     }
     replaceChildren(
       listElement,
-      (customerList ? visibleRows.slice(page * pageSize, (page + 1) * pageSize) : visibleRows).map(
-        (row) => {
-          const item = entity.listItem(row);
-          const href = entity.itemHref(row);
-          const details = element('div', { className: 'list-item-main' }, [
-            element('span', { className: 'list-item-title', text: item.title }),
-            item.meta ? element('span', { className: 'list-item-meta', text: item.meta }) : null,
+      (explicitActions
+        ? visibleRows.slice(page * pageSize, (page + 1) * pageSize)
+        : visibleRows
+      ).map((row) => {
+        const item = entity.listItem(row);
+        const href = entity.itemHref(row);
+        const details = element('div', { className: 'list-item-main' }, [
+          element('span', { className: 'list-item-title', text: item.title }),
+          item.meta ? element('span', { className: 'list-item-meta', text: item.meta }) : null,
+        ]);
+        const chips = (item.chips ?? []).map((chip) => statusChip(chip.text, chip.tone));
+        if (explicitActions) {
+          return element('div', { className: 'records-row customer-record' }, [
+            details,
+            element('div', { className: 'customer-record-actions' }, [
+              ...chips,
+              element('a', {
+                className: 'quiet-icon-action',
+                iconHtml: ICONS.eye,
+                attributes: {
+                  href: customerList ? `${href}/view` : href,
+                  title: 'ดูข้อมูล',
+                  'aria-label': `ดูข้อมูล ${item.title}`,
+                },
+              }),
+              canEditRecord ? editIcon(`#${entityPath}/${row.id}`, `แก้ไข ${item.title}`) : null,
+            ]),
           ]);
-          const chips = (item.chips ?? []).map((chip) => statusChip(chip.text, chip.tone));
-          if (explicitActions) {
-            return element('div', { className: 'records-row customer-record' }, [
-              details,
-              element('div', { className: 'customer-record-actions' }, [
-                ...chips,
-                element('a', {
-                  className: 'quiet-icon-action',
-                  iconHtml: ICONS.eye,
-                  attributes: {
-                    href: customerList ? `${href}/view` : href,
-                    title: 'ดูข้อมูล',
-                    'aria-label': `ดูข้อมูล ${item.title}`,
-                  },
-                }),
-                canEditRecord ? editIcon(`#${entityPath}/${row.id}`, `แก้ไข ${item.title}`) : null,
-              ]),
-            ]);
-          }
-          const editable = writable && entity.key !== 'skus';
-          return element(
-            'a',
-            {
-              className: 'records-row',
-              attributes: {
-                href,
-                'aria-label': editable ? `แก้ไข ${item.title}` : undefined,
-              },
-            },
-            [
-              element('div', { className: 'card-row' }, [
-                details,
-                ...chips,
-                element('span', {
-                  className: 'records-open',
-                  text: editable ? undefined : 'เปิด',
-                  iconHtml: editable ? ICONS.pencil : ICONS.chevronRight,
-                }),
-              ]),
-            ]
-          );
         }
-      )
+        const editable = writable && entity.key !== 'skus';
+        return element(
+          'a',
+          {
+            className: 'records-row',
+            attributes: {
+              href,
+              'aria-label': editable ? `แก้ไข ${item.title}` : undefined,
+            },
+          },
+          [
+            element('div', { className: 'card-row' }, [
+              details,
+              ...chips,
+              element('span', {
+                className: 'records-open',
+                text: editable ? undefined : 'เปิด',
+                iconHtml: editable ? ICONS.pencil : ICONS.chevronRight,
+              }),
+            ]),
+          ]
+        );
+      })
     );
   };
   searchInput.addEventListener('input', () => {

@@ -13,7 +13,7 @@ import { createField, createMessage, setBusy } from '../../shared/ui/form-helper
 export function renderResetPasswordPage(container, _params, context, { inAccount = false } = {}) {
   const firstLogin = context.sessionStore.getState().profile?.mustChangePassword;
   const form = document.createElement('form');
-  form.className = 'form';
+  form.className = inAccount ? 'form password-change-form' : 'form';
   const newPasswordField = createField({
     label: 'รหัสผ่านใหม่',
     type: 'password',

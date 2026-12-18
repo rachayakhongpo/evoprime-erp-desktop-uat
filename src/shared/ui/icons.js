@@ -28,6 +28,7 @@ export const ICONS = Object.freeze({
   ),
   box: svg('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"></path><path d="M3 8l9 5 9-5M12 13v8"></path>'),
   menu: svg('<path d="M3 6h18M3 12h18M3 18h18"></path>'),
+  chevronLeft: svg('<path d="M15 18l-6-6 6-6"></path>', 18),
   chevronRight: svg('<path d="M9 18l6-6-6-6"></path>', 18),
   plus: svg('<path d="M12 5v14M5 12h14"></path>', 18),
   search: svg('<circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path>'),

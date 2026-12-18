@@ -32,6 +32,22 @@ import {
   quotationActions,
 } from './quotation-helpers.js';
 
+function paymentDescription(quote) {
+  const fields = [
+    [quote.deposit_percent, 'มัดจำ', '%'],
+    [quote.pre_delivery_percent, 'งวดก่อนส่ง', '%'],
+    [quote.credit_days, 'เครดิตส่วนที่เหลือ', ' วัน'],
+  ];
+  return [
+    ...fields
+      .filter(([value]) => value !== null && value !== undefined)
+      .map(([value, label, unit]) => `${label} ${value}${unit}`),
+    quote.payment_terms,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 const deviceText = () => navigator.userAgent;
 
 async function loadQuotation(dataService, id) {
@@ -359,55 +375,59 @@ export async function renderQuotationDetailPage(container, { id }, context) {
   });
   const canReply =
     followupResult.ok && actions.confirm && quotation.price_approval_status === 'approved';
-  const nextActions = element('section', { className: 'card workflow-next' }, [
-    element('h2', { className: 'card-section-title', text: 'ขั้นตอนถัดไป' }),
-    nextStep ? element('p', { text: nextStep }) : null,
-    followup?.revision_note
-      ? element('p', {
-          className: 'commercial-multiline',
-          text: `ลูกค้าขอแก้ไข: ${followup.revision_note}`,
-        })
-      : null,
-    message.element,
-    !followupResult.ok
-      ? element('p', {
-          text: 'โหลดขั้นตอนหลังเสนอราคาไม่ได้ กรุณาตรวจว่าใช้ SQL ของ Build 26 แล้ว',
-        })
-      : null,
-    canReply && followup?.accepted_at
-      ? salesDocumentUpload({
-          context,
-          targetId: id,
-          kind: 'quotation',
-          label: 'บันทึกใบเสนอราคาที่เซ็นและสร้างรายการรอ PO',
-          reload,
-        })
-      : null,
-    followup?.signed_quote_path
-      ? salesFileLink(context, followup.signed_quote_path, 'เปิดใบเสนอราคาที่ลูกค้าเซ็น')
-      : null,
-    canReply
-      ? element('details', { className: 'sales-revision' }, [
-          element('summary', { text: 'ลูกค้าขอแก้ไข' }),
-          revisionForm,
-        ])
-      : null,
-    element('div', { className: 'workflow-actions quotation-action-bar' }, [
-      canReply && !followup?.accepted_at
-        ? actionButton('ลูกค้าอนุมัติ', true, (button) =>
-            run(button, 'record_quotation_customer_reply', { target_id: id, decision: 'accept' })
-          )
-        : null,
-      ...buttons,
-      !actions.decidePrice && quotation.customer_po_id
-        ? element('a', {
-            className: 'button is-primary',
-            text: `เปิด PO ${quotation.customer_po_number ?? 'ลูกค้า'}`,
-            attributes: { href: `#/customer-pos/${quotation.customer_po_id}` },
+  const nextActions = element(
+    'section',
+    { className: 'card workflow-next quotation-workflow-card' },
+    [
+      element('h2', { className: 'card-section-title', text: 'ขั้นตอนถัดไป' }),
+      nextStep ? element('p', { text: nextStep }) : null,
+      followup?.revision_note
+        ? element('p', {
+            className: 'commercial-multiline',
+            text: `ลูกค้าขอแก้ไข: ${followup.revision_note}`,
           })
         : null,
-    ]),
-  ]);
+      message.element,
+      !followupResult.ok
+        ? element('p', {
+            text: 'โหลดขั้นตอนหลังเสนอราคาไม่ได้ กรุณาตรวจว่าใช้ SQL ของ Build 26 แล้ว',
+          })
+        : null,
+      canReply && followup?.accepted_at
+        ? salesDocumentUpload({
+            context,
+            targetId: id,
+            kind: 'quotation',
+            label: 'บันทึกใบเสนอราคาที่เซ็นและสร้างรายการรอ PO',
+            reload,
+          })
+        : null,
+      followup?.signed_quote_path
+        ? salesFileLink(context, followup.signed_quote_path, 'เปิดใบเสนอราคาที่ลูกค้าเซ็น')
+        : null,
+      canReply
+        ? element('details', { className: 'sales-revision' }, [
+            element('summary', { text: 'ลูกค้าขอแก้ไข' }),
+            revisionForm,
+          ])
+        : null,
+      element('div', { className: 'workflow-actions quotation-action-bar' }, [
+        canReply && !followup?.accepted_at
+          ? actionButton('ลูกค้าอนุมัติ', true, (button) =>
+              run(button, 'record_quotation_customer_reply', { target_id: id, decision: 'accept' })
+            )
+          : null,
+        ...buttons,
+        !actions.decidePrice && quotation.customer_po_id
+          ? element('a', {
+              className: 'button is-primary',
+              text: `เปิด PO ${quotation.customer_po_number ?? 'ลูกค้า'}`,
+              attributes: { href: `#/customer-pos/${quotation.customer_po_id}` },
+            })
+          : null,
+      ]),
+    ]
+  );
 
   const meta = (label, value) =>
     value
@@ -424,49 +444,53 @@ export async function renderQuotationDetailPage(container, { id }, context) {
       backHref: '#/quotations',
     }),
     pageBody([
-      nextActions,
-      element('section', { className: 'card' }, [
-        element('div', { className: 'card-row' }, [
-          element('div', { className: 'card-title', text: quotation.customer_name }),
-          statusChip(status.label, status.tone),
+      element('div', { className: 'quotation-detail-overview' }, [
+        nextActions,
+        element('section', { className: 'card quotation-context-card' }, [
+          element('div', { className: 'card-row' }, [
+            element('div', { className: 'card-title', text: quotation.customer_name }),
+            statusChip(status.label, status.tone),
+          ]),
+          approval
+            ? element('div', { className: 'quotation-approval-summary' }, [
+                statusChip(approval.label, approval.tone),
+                quotation.price_approval_status === 'rejected' && quotation.price_decision_note
+                  ? element('span', {
+                      className: 'quotation-rejection-reason',
+                      text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
+                    })
+                  : null,
+              ])
+            : null,
+          meta('วันที่เสนอ', formatThaiShortDate(quotation.quoted_on)),
+          meta('ยืนราคาถึง', formatThaiShortDate(quotation.valid_until)),
+          meta(
+            'กำหนดส่ง',
+            quotation.requested_delivery_date
+              ? formatThaiShortDate(quotation.requested_delivery_date)
+              : null
+          ),
+          showPrices ? commercialTerms(paymentDescription(quotation)) : null,
+          quotation.notes
+            ? element('p', { className: 'commercial-multiline', text: quotation.notes })
+            : null,
+          meta(
+            quotation.price_approval_status === 'approved'
+              ? 'ผู้บริหารที่อนุมัติ'
+              : 'ผู้บริหารที่พิจารณา',
+            quotation.price_decided_at
+              ? `${quotation.price_decided_by_name ?? '-'} · ${formatThaiDateTime(new Date(quotation.price_decided_at))}${quotation.price_approval_status !== 'rejected' && quotation.price_decision_note ? ` · ${quotation.price_decision_note}` : ''}`
+              : null
+          ),
+          meta('เหตุผลยกเลิก', quotation.cancel_reason),
+          !actions.decidePrice && quotation.customer_po_id
+            ? element('a', {
+                className: 'card-row menu-link',
+                text: `PO ลูกค้า ${quotation.customer_po_number}${quotation.customer_reference ? ` (PO ลูกค้า ${quotation.customer_reference})` : ''} →`,
+                attributes: { href: `#/customer-pos/${quotation.customer_po_id}` },
+              })
+            : null,
         ]),
-        approval
-          ? element('div', { className: 'quotation-approval-summary' }, [
-              statusChip(approval.label, approval.tone),
-              quotation.price_approval_status === 'rejected' && quotation.price_decision_note
-                ? element('span', {
-                    className: 'quotation-rejection-reason',
-                    text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
-                  })
-                : null,
-            ])
-          : null,
-        meta('วันที่เสนอ', formatThaiShortDate(quotation.quoted_on)),
-        meta('ยืนราคาถึง', formatThaiShortDate(quotation.valid_until)),
-        meta(
-          'กำหนดส่ง',
-          quotation.requested_delivery_date
-            ? formatThaiShortDate(quotation.requested_delivery_date)
-            : null
-        ),
-        showPrices ? commercialTerms(quotation.payment_terms) : null,
-        quotation.notes
-          ? element('p', { className: 'commercial-multiline', text: quotation.notes })
-          : null,
-        meta(
-          'อนุมัติราคา',
-          quotation.price_decided_at
-            ? `${quotation.price_decided_by_name ?? '-'} · ${formatThaiDateTime(new Date(quotation.price_decided_at))}${quotation.price_approval_status !== 'rejected' && quotation.price_decision_note ? ` · ${quotation.price_decision_note}` : ''}`
-            : null
-        ),
-        meta('เหตุผลยกเลิก', quotation.cancel_reason),
-        !actions.decidePrice && quotation.customer_po_id
-          ? element('a', {
-              className: 'card-row menu-link',
-              text: `PO ลูกค้า ${quotation.customer_po_number}${quotation.customer_reference ? ` (PO ลูกค้า ${quotation.customer_reference})` : ''} →`,
-              attributes: { href: `#/customer-pos/${quotation.customer_po_id}` },
-            })
-          : null,
       ]),
       element('section', { className: 'card' }, [
         itemTable(items, { showAgreed: true, showPrices }),
@@ -535,6 +559,12 @@ export async function renderQuotationPrintPage(container, { id }, context, appro
       actions: approvalView?.actions ?? [printButton],
     }),
     pageBody([
+      approvalView
+        ? element('div', { className: 'quotation-review-banner no-print' }, [
+            statusChip('รอผู้บริหารอนุมัติ', 'gold'),
+            element('span', { text: 'ตรวจรายละเอียดในพรีวิวก่อนเลือกผลอนุมัติ' }),
+          ])
+        : null,
       approvalView?.message ?? null,
       element('article', { className: 'a4-document quotation-paper' }, [
         documentHeader(
@@ -571,7 +601,7 @@ export async function renderQuotationPrintPage(container, { id }, context, appro
                 ? formatThaiShortDate(quotation.requested_delivery_date)
                 : null
             ),
-            showPrices ? meta('เงื่อนไขชำระ', quotation.payment_terms) : null,
+            showPrices ? meta('เงื่อนไขชำระ', paymentDescription(quotation)) : null,
           ]),
         ]),
         itemTable(items, { showAgreed: false, showPrices }),

@@ -1,6 +1,5 @@
 import {
   customerPoDocumentStatus,
-  downloadSalesOrder,
   salesDocumentUpload,
   salesFileLink,
 } from '../sales/sales-documents.js';
@@ -198,7 +197,7 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
   ]);
 
   container.append(
-    subHeader({ title: po.document_number, eyebrow: 'PO ลูกค้า', backHref: '#/customer-pos' }),
+    subHeader({ title: po.document_number, eyebrow: 'PO / SO ลูกค้า', backHref: '#/customer-pos' }),
     pageBody([
       headerCard,
       !followupResult.ok
@@ -224,11 +223,10 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
               ? salesFileLink(context, followup.customer_po_path, 'เปิด PO ของลูกค้า')
               : null,
             canManageDocuments && followup.so_snapshot
-              ? element('button', {
-                  className: 'button is-compact',
-                  text: 'ดาวน์โหลด SO',
-                  attributes: { type: 'button' },
-                  on: { click: () => downloadSalesOrder(followup.so_snapshot) },
+              ? element('a', {
+                  className: 'button is-primary is-compact',
+                  text: 'เปิดใบสั่งขาย (SO)',
+                  attributes: { href: `#/customer-pos/${id}/so` },
                 })
               : null,
             canManageDocuments && followup.so_snapshot && !followup.signed_so_path
@@ -245,14 +243,20 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
               : null,
           ])
         : null,
-      !waitingForPo ? billingSection : null,
-      ...itemCards,
-      writable && !waitingForPo && po.status === 'open'
-        ? renderAddItems(po, skuOptions, context, reload)
-        : null,
-      ordersCard,
-      writable && !waitingForPo && po.status === 'open'
-        ? renderPoStatusActions(po, context, reload)
+      element('details', { className: 'card po-support', attributes: { open: !followup } }, [
+        element('summary', { text: `รายการสินค้า (${items.length})` }),
+        ...itemCards,
+        writable && !waitingForPo && po.status === 'open'
+          ? renderAddItems(po, skuOptions, context, reload)
+          : null,
+      ]),
+      !waitingForPo
+        ? element('details', { className: 'card po-support' }, [
+            element('summary', { text: 'บัญชีและการผลิต' }),
+            billingSection,
+            ordersCard,
+            writable && po.status === 'open' ? renderPoStatusActions(po, context, reload) : null,
+          ])
         : null,
       // ไทม์ไลน์ปิดอัตโนมัติ/เปิดกลับ (ชุด 12)
       (eventResult.data ?? []).length

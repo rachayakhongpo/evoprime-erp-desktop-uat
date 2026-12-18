@@ -7,7 +7,10 @@ import { ATTACHMENT_BUCKET } from '../api/attachments.js';
 import { element } from './dom.js';
 
 export async function loadCompanyProfile(dataService) {
-  const result = await dataService.list('company_profile');
+  const result = await dataService.list('company_profile', {
+    filters: [['singleton', 'eq', true]],
+    limit: 1,
+  });
   const company = result.data?.[0] ?? { name: 'Evoprime' };
   let logoUrl = null;
   if (company.logo_path) {

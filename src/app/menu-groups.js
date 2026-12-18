@@ -7,7 +7,7 @@ export const menuGroups = [
       ['ลูกค้า', '/settings/data/customers'],
       ['SKU สินค้า', '/settings/data/skus'],
       ['ใบเสนอราคา', '/quotations'],
-      ['PO ลูกค้า', '/customer-pos'],
+      ['PO / SO ลูกค้า', '/customer-pos'],
     ],
   ],
   [

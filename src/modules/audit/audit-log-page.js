@@ -169,10 +169,7 @@ export async function renderAuditLogPage(container, _params, context) {
     ]);
   };
 
-  const load = async (append = false) => {
-    const version = ++requestVersion;
-    message.clear();
-    if (!append) offset = 0;
+  const currentFilters = () => {
     const filters = [];
     if (tableSelect.value) filters.push(['table_name', 'eq', tableSelect.value]);
     if (actionSelect.value) filters.push(['action', 'eq', actionSelect.value]);
@@ -181,6 +178,72 @@ export async function renderAuditLogPage(container, _params, context) {
     if (toInput.value) filters.push(['changed_at', 'lte', `${toInput.value}T23:59:59+07:00`]);
     const text = searchInput.value.trim().replace(/[%,()]/g, ' ');
     if (text) filters.push(['search_text', 'ilike', `%${text}%`]);
+    return filters;
+  };
+  const exportButton = element('button', {
+    className: 'button is-primary is-compact',
+    text: 'ส่งออก CSV',
+    attributes: { type: 'button' },
+  });
+  exportButton.addEventListener('click', async () => {
+    const filters = currentFilters();
+    const csv = (value) => {
+      const text = String(value ?? '');
+      const safe = /^[\s]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text) ? "'" + text : text;
+      return '"' + safe.replaceAll('"', '""') + '"';
+    };
+    const chunks = [
+      'เวลาบันทึก,ผู้ดำเนินการ,การกระทำ,ข้อมูล,เลขเอกสาร,รหัสอ้างอิง,ก่อนแก้ไข,หลังแก้ไข,อุปกรณ์,IP',
+    ];
+    setBusy(exportButton, true, 'กำลังส่งออก…');
+    try {
+      const limit = 500;
+      for (let offset = 0; ; offset += limit) {
+        const result = await dataService.list('v_audit_log', {
+          filters,
+          order: [
+            ['changed_at', false],
+            ['id', false],
+          ],
+          limit,
+          offset,
+        });
+        if (!result.ok) return message.showError(result.errorMessage);
+        for (const log of result.data) {
+          chunks.push(
+            [
+              log.changed_at,
+              log.changed_by_name,
+              ACTION_LABELS[log.action]?.[0] ?? log.action,
+              log.table_name,
+              log.document_number,
+              log.record_id ?? log.record_key,
+              JSON.stringify(log.old_data ?? ''),
+              JSON.stringify(log.new_data ?? ''),
+              describeDevice(log.device),
+              log.ip_address,
+            ]
+              .map(csv)
+              .join(',')
+          );
+        }
+        if (result.data.length < limit) break;
+      }
+      const url = URL.createObjectURL(
+        new Blob(['\ufeff', chunks.join('\r\n')], { type: 'text/csv;charset=utf-8' })
+      );
+      element('a', { attributes: { href: url, download: 'audit-log.csv' } }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } finally {
+      setBusy(exportButton, false);
+    }
+  });
+
+  const load = async (append = false) => {
+    const version = ++requestVersion;
+    message.clear();
+    if (!append) offset = 0;
+    const filters = currentFilters();
     setBusy(moreButton, true, 'กำลังโหลด…');
     const result = await dataService.list('v_audit_log', {
       filters,
@@ -222,12 +285,13 @@ export async function renderAuditLogPage(container, _params, context) {
   container.append(
     subHeader({
       search: searchInput,
+      actions: [exportButton],
       title: 'ประวัติการแก้ไข',
       eyebrow: 'Audit Log',
       backHref: '#/settings',
     }),
     pageBody([
-      element('section', { className: 'card workspace-filters' }, [
+      element('section', { className: 'card workspace-filters audit-filters' }, [
         element('div', { className: 'workspace-filter-grid' }, [
           field('ตาราง', tableSelect),
           field('การกระทำ', actionSelect),
@@ -237,7 +301,7 @@ export async function renderAuditLogPage(container, _params, context) {
         ]),
       ]),
       message.element,
-      element('section', { className: 'card activity-panel' }, [
+      element('section', { className: 'card activity-panel audit-panel' }, [
         element('div', { className: 'activity-panel-heading' }, [
           element('h2', { className: 'card-section-title', text: 'รายการเปลี่ยนแปลง' }),
           resultCount,

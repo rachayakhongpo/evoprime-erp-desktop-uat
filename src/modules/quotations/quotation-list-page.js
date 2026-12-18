@@ -41,11 +41,18 @@ export function quotationCard(quotation, editable = false) {
               .join(' · '),
           }),
         ]),
-        statusChip(status.label, status.tone),
+        quotation.price_approval_status === 'pending'
+          ? statusChip('รอผู้บริหารอนุมัติ', 'gold')
+          : statusChip(status.label, status.tone),
       ]),
       approval
         ? element('div', { className: 'quotation-approval-summary' }, [
-            statusChip(approval.label, approval.tone),
+            quotation.price_approval_status === 'pending'
+              ? null
+              : statusChip(approval.label, approval.tone),
+            quotation.price_approval_status === 'approved' && quotation.price_decided_by_name
+              ? element('span', { text: `อนุมัติโดย ${quotation.price_decided_by_name}` })
+              : null,
             quotation.price_approval_status === 'rejected' && quotation.price_decision_note
               ? element('span', {
                   className: 'quotation-rejection-reason',
@@ -56,12 +63,21 @@ export function quotationCard(quotation, editable = false) {
         : null,
     ]
   );
-  return element('article', { className: 'card list-item quotation-list-record' }, [
-    detail,
-    editable
-      ? editIcon(`#/quotations/${quotation.id}/edit`, `แก้ไข ${quotation.document_number}`)
-      : null,
-  ]);
+  return element(
+    'article',
+    {
+      className:
+        quotation.price_approval_status === 'pending'
+          ? 'card list-item quotation-list-record quotation-list-pending'
+          : 'card list-item quotation-list-record',
+    },
+    [
+      detail,
+      editable
+        ? editIcon(`#/quotations/${quotation.id}/edit`, `แก้ไข ${quotation.document_number}`)
+        : null,
+    ]
+  );
 }
 
 export async function renderQuotationListPage(container, { tab: tabParam }, context) {

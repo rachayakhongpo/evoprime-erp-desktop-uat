@@ -14,6 +14,24 @@ export const SKUS_ENTITY = defineTableEntity({
   listSelect: '*, customers(name)',
   listOrder: [['code', true]],
   searchPlaceholder: 'ค้นหารหัส/ชื่อสินค้า/ลูกค้า',
+  async loadList({ dataService }) {
+    const data = [];
+    const limit = 200;
+    for (let offset = 0; ; offset += limit) {
+      const result = await dataService.list('skus', {
+        select: this.listSelect,
+        order: [
+          ['code', true],
+          ['id', true],
+        ],
+        limit,
+        offset,
+      });
+      if (!result.ok) return result;
+      data.push(...result.data);
+      if (result.data.length < limit) return { ok: true, data };
+    }
+  },
   itemHref: (row) => `#/settings/skus/${row.id}`,
   afterSaveHref: (row) => `#/settings/skus/${row.id}`,
   listItem: (row) => ({

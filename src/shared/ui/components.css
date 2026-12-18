@@ -1800,3 +1800,108 @@ details[open] > summary {
     grid-column: 1 / -1;
   }
 }
+
+.customer-view-dialog.record-edit-dialog {
+  width: min(52rem, calc(100vw - 2rem));
+  overflow: hidden;
+}
+.customer-view-dialog .record-edit-content {
+  max-height: calc(100dvh - 8rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cfc4e2 transparent;
+  overscroll-behavior: contain;
+}
+.customer-view-dialog .record-edit-content .page-body {
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
+.pagination-arrow {
+  min-width: 2rem;
+  min-height: 2rem;
+}
+.pagination-arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.permissions-saved-dialog .button {
+  width: auto;
+  min-height: 2.25rem;
+  padding: 0.35rem 1rem;
+}
+.password-change-dialog.record-edit-dialog {
+  width: min(28rem, calc(100vw - 2rem));
+}
+.record-edit-dialog .password-change-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 24rem;
+  margin-inline: auto;
+  gap: 1rem;
+}
+.password-change-form > .button {
+  align-self: end;
+}
+.audit-filters {
+  border-top: 3px solid #b4a0d6;
+}
+.audit-panel .activity-panel-heading {
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.audit-panel .activity-summary:focus-visible {
+  outline: 2px solid #8053b3;
+  outline-offset: -2px;
+}
+.quotation-payment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.8rem;
+}
+.quotation-workflow-card {
+  border-top: 3px solid #916bbf;
+}
+.quotation-review-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #fff6dd;
+  color: #654b14;
+  margin-bottom: 1rem;
+}
+.po-support > summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.po-support[open] > summary {
+  margin-bottom: 0.8rem;
+}
+.sales-order-tools {
+  max-width: 50rem;
+  margin: 0 auto 1rem;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.quotation-list-pending {
+  border-inline-start: 3px solid #c89530;
+}
+.quotation-detail-overview {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+.quotation-context-card .card-row {
+  gap: 0.65rem;
+}
+.quotation-context-card .card-row + .card-row {
+  margin-top: 0.35rem;
+}
+@media (min-width: 1200px) {
+  .quotation-detail-overview {
+    grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.4fr);
+  }
+}

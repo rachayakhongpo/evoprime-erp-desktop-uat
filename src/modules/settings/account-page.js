@@ -1,4 +1,3 @@
-import { createSignOutButton } from '../../app/auth/no-access-page.js';
 import { element } from '../../shared/ui/dom.js';
 import { createField, createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
@@ -87,16 +86,8 @@ export function renderAccountPage(container, _params, context) {
         ]),
         element('section', { className: 'card' }, [element('h3', { text: 'ข้อมูลส่วนตัว' }), form]),
         element('section', { className: 'card' }, [
-          element('h3', { text: 'ลายเซ็นผู้เสนอราคา' }),
+          element('h3', { text: 'ลายเซ็น' }),
           signatureForm,
-        ]),
-        element('section', { className: 'card account-actions' }, [
-          element('a', {
-            className: 'button',
-            text: 'เปลี่ยนรหัสผ่าน',
-            attributes: { href: '#/settings/change-password' },
-          }),
-          createSignOutButton(context),
         ]),
       ]),
     ])

@@ -36,7 +36,13 @@ export function openEditDialog(container, link, { route, params }, context, refr
   const dialog = element(
     'dialog',
     {
-      className: 'record-edit-dialog',
+      className: [
+        'record-edit-dialog',
+        viewOnly && 'customer-view-dialog',
+        route.pattern === '/settings/change-password' && 'password-change-dialog',
+      ]
+        .filter(Boolean)
+        .join(' '),
       attributes: { 'aria-label': dialogLabel },
     },
     [

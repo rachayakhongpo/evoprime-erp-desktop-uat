@@ -1,3 +1,4 @@
+import { salesDocumentUpload, salesFileLink } from '../sales/sales-documents.js';
 import { createField } from '../../shared/ui/form-helpers.js';
 import { salesDocumentTitle } from './quotation-helpers.js';
 /**
@@ -136,7 +137,14 @@ function totalsBlock(quotation) {
 
 export async function renderQuotationDetailPage(container, { id }, context) {
   const { dataService } = context;
-  const { quotation, items, errorMessage } = await loadQuotation(dataService, id);
+  const [{ quotation, items, errorMessage }, followupResult] = await Promise.all([
+    loadQuotation(dataService, id),
+    dataService.list('sales_document_followups', {
+      filters: [['quotation_id', 'eq', id]],
+      limit: 1,
+    }),
+  ]);
+  const followup = followupResult.data?.[0];
   if (!quotation) {
     container.append(
       subHeader({ title: 'ใบเสนอราคา', backHref: '#/quotations' }),
@@ -186,26 +194,11 @@ export async function renderQuotationDetailPage(container, { id }, context) {
       on: { click: (event) => handler(event.currentTarget) },
     });
 
-  // ลูกค้ายืนยัน → PO ลูกค้า · ผู้บริหารถาม "อัปเดตราคาตกลง?" ใช่/ไม่ (ไม่อัตโนมัติ)
-  const confirmQuotation = async (button, reference) => {
-    message.clear();
-    setBusy(button, true);
-    const result = await dataService.rpc('confirm_quotation', {
-      target_quotation_id: id,
-      customer_reference: reference,
-      device: deviceText(),
-    });
-    setBusy(button, false);
-    if (!result.ok) return message.showError(result.errorMessage);
-    window.alert('สร้าง PO ลูกค้าแล้ว (ราคา/จำนวน/กำหนดส่งดึงจากใบเสนอราคา)');
-    if (isExecutive && window.confirm(APPLY_PRICE_QUESTION)) await applyPrices();
-    reload();
-  };
   const hasMissingPrices = Number(quotation.missing_price_count) > 0;
   const buttons = [
     (actions.submit || actions.send) && !hasMissingPrices
       ? actionButton(
-          actions.submit ? 'ส่งผู้บริหารอนุมัติ' : 'ส่งใบเสนอราคาให้ลูกค้า',
+          actions.submit ? 'ส่งผู้บริหารอนุมัติ' : 'บันทึกว่าเสนอลูกค้าแล้ว',
           true,
           (button) =>
             run(
@@ -284,13 +277,6 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           dialog.showModal();
         })
       : null,
-    actions.confirm
-      ? actionButton('ลูกค้ายืนยัน → สร้าง PO ลูกค้า', true, (button) => {
-          const reference = window.prompt('เลข PO ของลูกค้า (ถ้ามี)', '');
-          if (reference === null) return;
-          confirmQuotation(button, reference);
-        })
-      : null,
     actions.applyPrices
       ? actionButton('อัปเดตราคาตกลง SKU = ราคาในใบ', false, async (button) => {
           if (!window.confirm(APPLY_PRICE_QUESTION)) return;
@@ -340,19 +326,78 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           pending: actions.decidePrice
             ? 'ตรวจรายละเอียดและเลือกผลพิจารณา'
             : 'ส่งให้ผู้บริหารแล้ว ระบบจะแจ้งผลให้ผู้ส่งคำขอ',
-          approved: 'ตรวจพรีวิวและกดส่งใบเสนอราคาให้ลูกค้า',
+          approved: 'ยังไม่เสนอลูกค้า · เปิดพรีวิวเพื่อส่งเอกสาร แล้วบันทึกว่าเสนอลูกค้าแล้ว',
           rejected: 'อ่านเหตุผลด้านล่าง แก้ไขร่าง แล้วส่งผู้บริหารอนุมัติอีกครั้ง',
         }[quotation.price_approval_status],
-        sent: 'บันทึกการยืนยันเมื่อได้รับคำตอบจากลูกค้า',
-        confirmed: 'เปิด PO ลูกค้าเพื่อทำรายการต่อ',
+        sent: followup?.accepted_at
+          ? 'ลูกค้าอนุมัติแล้ว · รอใบเสนอราคาที่ลูกค้าเซ็น'
+          : 'เสนอลูกค้าแล้ว · รอการแจ้งกลับจากลูกค้า',
+        confirmed: followup?.signed_quote_path
+          ? 'ได้รับใบเสนอราคาที่เซ็นแล้ว · ติดตามเอกสารที่หน้า PO ลูกค้า'
+          : 'เปิด PO ลูกค้าเพื่อทำรายการต่อ',
         expired: 'คัดลอกเป็นใบใหม่เพื่อเสนออีกครั้ง',
         cancelled: 'เอกสารถูกยกเลิกแล้ว',
       }[quotation.effective_status ?? quotation.status];
+  const revisionText = element('textarea', { attributes: { maxlength: '3000', required: true } });
+  const revisionButton = element('button', {
+    className: 'button',
+    text: 'บันทึกและกลับไปแก้ใบเสนอราคา',
+    attributes: { type: 'submit' },
+  });
+  const revisionForm = element('form', { className: 'form' }, [
+    element('label', { className: 'field' }, ['ลูกค้าขอแก้ไขส่วนใด', revisionText]),
+    revisionButton,
+  ]);
+  revisionForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!revisionText.value.trim()) return message.showError('กรุณาระบุสิ่งที่ลูกค้าขอแก้ไข');
+    run(revisionButton, 'record_quotation_customer_reply', {
+      target_id: id,
+      decision: 'revise',
+      revision_text: revisionText.value,
+    });
+  });
+  const canReply =
+    followupResult.ok && actions.confirm && quotation.price_approval_status === 'approved';
   const nextActions = element('section', { className: 'card workflow-next' }, [
     element('h2', { className: 'card-section-title', text: 'ขั้นตอนถัดไป' }),
     nextStep ? element('p', { text: nextStep }) : null,
+    followup?.revision_note
+      ? element('p', {
+          className: 'commercial-multiline',
+          text: `ลูกค้าขอแก้ไข: ${followup.revision_note}`,
+        })
+      : null,
     message.element,
+    !followupResult.ok
+      ? element('p', {
+          text: 'โหลดขั้นตอนหลังเสนอราคาไม่ได้ กรุณาตรวจว่าใช้ SQL ของ Build 26 แล้ว',
+        })
+      : null,
+    canReply && followup?.accepted_at
+      ? salesDocumentUpload({
+          context,
+          targetId: id,
+          kind: 'quotation',
+          label: 'บันทึกใบเสนอราคาที่เซ็นและสร้างรายการรอ PO',
+          reload,
+        })
+      : null,
+    followup?.signed_quote_path
+      ? salesFileLink(context, followup.signed_quote_path, 'เปิดใบเสนอราคาที่ลูกค้าเซ็น')
+      : null,
+    canReply
+      ? element('details', { className: 'sales-revision' }, [
+          element('summary', { text: 'ลูกค้าขอแก้ไข' }),
+          revisionForm,
+        ])
+      : null,
     element('div', { className: 'workflow-actions quotation-action-bar' }, [
+      canReply && !followup?.accepted_at
+        ? actionButton('ลูกค้าอนุมัติ', true, (button) =>
+            run(button, 'record_quotation_customer_reply', { target_id: id, decision: 'accept' })
+          )
+        : null,
       ...buttons,
       !actions.decidePrice && quotation.customer_po_id
         ? element('a', {

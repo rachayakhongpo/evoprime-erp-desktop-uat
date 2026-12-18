@@ -71,23 +71,33 @@ export function renderAccountPage(container, _params, context) {
   container.append(
     subHeader({ title: 'บัญชีของฉัน', backHref: '#/', search: false }),
     pageBody([
-      element('section', { className: 'card' }, [
-        element('p', {
-          text: [profile.realPositionName, session.user.email].filter(Boolean).join(' · '),
-        }),
-        form,
-      ]),
-      element('section', { className: 'card' }, [
-        element('h2', { text: 'ลายเซ็นผู้เสนอราคา' }),
-        signatureForm,
-      ]),
-      element('section', { className: 'card account-actions' }, [
-        element('a', {
-          className: 'button',
-          text: 'เปลี่ยนรหัสผ่าน',
-          attributes: { href: '#/settings/change-password' },
-        }),
-        createSignOutButton(context),
+      element('div', { className: 'account-workspace' }, [
+        element('header', { className: 'account-identity' }, [
+          element('span', {
+            className: 'account-avatar',
+            text: Array.from(profile.fullName?.trim() || 'E')[0],
+            attributes: { 'aria-hidden': 'true' },
+          }),
+          element('div', {}, [
+            element('h2', { text: profile.fullName ?? 'บัญชีของฉัน' }),
+            element('p', {
+              text: [profile.realPositionName, session.user.email].filter(Boolean).join(' · '),
+            }),
+          ]),
+        ]),
+        element('section', { className: 'card' }, [element('h3', { text: 'ข้อมูลส่วนตัว' }), form]),
+        element('section', { className: 'card' }, [
+          element('h3', { text: 'ลายเซ็นผู้เสนอราคา' }),
+          signatureForm,
+        ]),
+        element('section', { className: 'card account-actions' }, [
+          element('a', {
+            className: 'button',
+            text: 'เปลี่ยนรหัสผ่าน',
+            attributes: { href: '#/settings/change-password' },
+          }),
+          createSignOutButton(context),
+        ]),
       ]),
     ])
   );

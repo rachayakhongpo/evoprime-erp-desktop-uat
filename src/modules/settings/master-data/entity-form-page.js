@@ -58,10 +58,26 @@ export async function renderEntityFormPage(
     'form',
     { className: 'form record-form', attributes: { novalidate: true } },
     definitions.map((definition) =>
-      createFormField(
-        definition,
-        values[definition.name] ?? (isNew ? definition.defaultValue : undefined)
-      )
+      viewOnly
+        ? element('div', { className: 'field record-static-field' }, [
+            element('span', { className: 'field-label', text: definition.label }),
+            element('div', {
+              text:
+                definition.type === 'checkbox'
+                  ? values[definition.name]
+                    ? 'ใช้งาน'
+                    : 'ปิดใช้งาน'
+                  : (definition.options?.find(
+                      (option) => String(option.value) === String(values[definition.name])
+                    )?.label ??
+                    values[definition.name] ??
+                    '—'),
+            }),
+          ])
+        : createFormField(
+            definition,
+            values[definition.name] ?? (isNew ? definition.defaultValue : undefined)
+          )
     )
   );
   const message = createMessage();
@@ -79,20 +95,27 @@ export async function renderEntityFormPage(
       backHref: listHref,
     }),
     pageBody([
-      element('section', { className: 'card record-editor' }, [
-        element('h2', {
-          className: 'card-section-title',
-          text: `ข้อมูล${space}${entity.titleSingular}`,
-        }),
-        !writable
-          ? element('p', {
-              className: 'muted',
-              text: viewOnly ? 'ดูข้อมูลลูกค้า' : 'ตำแหน่งของคุณดูได้อย่างเดียว',
-            })
-          : null,
-        form,
-        message.element,
-      ]),
+      element(
+        'section',
+        {
+          className:
+            entity.key === 'skus' ? 'card record-editor sku-record-editor' : 'card record-editor',
+        },
+        [
+          element('h2', {
+            className: 'card-section-title',
+            text: `ข้อมูล${space}${entity.titleSingular}`,
+          }),
+          !writable
+            ? element('p', {
+                className: 'muted',
+                text: viewOnly ? 'ดูข้อมูลลูกค้า' : 'ตำแหน่งของคุณดูได้อย่างเดียว',
+              })
+            : null,
+          form,
+          message.element,
+        ]
+      ),
       !viewOnly && !isNew && entity.renderExtraSections
         ? element('div', { className: 'list' }, await entity.renderExtraSections(values, context))
         : null,

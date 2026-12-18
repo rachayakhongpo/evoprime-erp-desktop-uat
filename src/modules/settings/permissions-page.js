@@ -157,7 +157,36 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
     setBusy(save, false);
     if (!result.ok) return message.showError(result.errorMessage);
     settings.set(position, rules);
-    message.showSuccess('บันทึกสิทธิ์แล้ว');
+    message.clear();
+    if (!container.isConnected) return;
+    const ok = element('button', {
+      className: 'button is-primary',
+      text: 'ตกลง',
+      on: { click: () => dialog.close() },
+    });
+    const dialog = element(
+      'dialog',
+      {
+        className: 'permissions-saved-dialog',
+        attributes: { 'aria-labelledby': 'permissions-saved-title' },
+        on: {
+          close: () => {
+            dialog.remove();
+            save.focus();
+          },
+        },
+      },
+      [
+        element('h2', {
+          text: 'บันทึกสิทธิ์สำเร็จแล้ว',
+          attributes: { id: 'permissions-saved-title' },
+        }),
+        element('p', { text: POSITION_NAMES_TH[position] }),
+        ok,
+      ]
+    );
+    container.append(dialog);
+    dialog.showModal();
   });
   draw();
   container.append(

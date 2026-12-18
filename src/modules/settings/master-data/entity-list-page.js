@@ -30,9 +30,11 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
 
   const space = entity.key === 'suppliers' ? ' ' : '';
   const customerList = entity.key === 'customers';
-  const canEditCustomer = writable && roleMenuAllows(profile, '/settings/data/customers', 'edit');
+  const explicitActions = customerList || entity.key === 'skus';
+  const entityPath = `/settings/data/${entity.key}`;
+  const canEditRecord = writable && roleMenuAllows(profile, entityPath, 'edit');
   const addButton =
-    writable && (!customerList || roleMenuAllows(profile, '/settings/data/customers', 'add'))
+    writable && (!explicitActions || roleMenuAllows(profile, entityPath, 'add'))
       ? element(
           'a',
           {
@@ -53,6 +55,28 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
   const listElement = element('div', { className: 'records-list' }, [emptyState('กำลังโหลด...')]);
   const countText = element('span', { className: 'section-heading-meta' });
 
+  let page = 0;
+  const pageSize = 10;
+  const pageButton = (text, step) =>
+    element('button', {
+      className: 'button is-compact',
+      text,
+      attributes: { type: 'button' },
+      on: {
+        click: () => {
+          page += step;
+          renderRows();
+        },
+      },
+    });
+  const previous = pageButton('ก่อนหน้า', -1);
+  const next = pageButton('ถัดไป', 1);
+  const pagination = element(
+    'div',
+    { className: 'customer-pagination', attributes: { hidden: true } },
+    [countText, previous, next]
+  );
+
   container.append(
     subHeader({
       title: entity.titlePlural,
@@ -63,8 +87,9 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     }),
     pageBody([
       element('section', { className: 'card records-panel' }, [
-        element('div', { className: 'records-toolbar' }, [countText]),
+        customerList ? null : element('div', { className: 'records-toolbar' }, [countText]),
         listElement,
+        customerList ? pagination : null,
       ]),
     ])
   );
@@ -80,7 +105,13 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     const visibleRows = rows.filter((row) =>
       matchesSearch(entity.searchText(row), searchInput.value)
     );
-    countText.textContent = `${visibleRows.length} รายการ`;
+    const pageCount = Math.max(1, Math.ceil(visibleRows.length / pageSize));
+    if (customerList) {
+      pagination.hidden = false;
+      previous.disabled = page === 0;
+      next.disabled = page >= pageCount - 1;
+      countText.textContent = `ทั้งหมด ${visibleRows.length} รายการ · หน้า ${page + 1}/${pageCount}`;
+    } else countText.textContent = `${visibleRows.length} รายการ`;
     if (visibleRows.length === 0) {
       replaceChildren(listElement, [
         emptyState(
@@ -91,57 +122,62 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     }
     replaceChildren(
       listElement,
-      visibleRows.map((row) => {
-        const item = entity.listItem(row);
-        const href = entity.itemHref(row);
-        const details = element('div', { className: 'list-item-main' }, [
-          element('span', { className: 'list-item-title', text: item.title }),
-          item.meta ? element('span', { className: 'list-item-meta', text: item.meta }) : null,
-        ]);
-        const chips = (item.chips ?? []).map((chip) => statusChip(chip.text, chip.tone));
-        if (customerList) {
-          return element('div', { className: 'records-row customer-record' }, [
-            details,
-            element('div', { className: 'customer-record-actions' }, [
-              ...chips,
-              element('a', {
-                className: 'quiet-icon-action',
-                iconHtml: ICONS.eye,
-                attributes: {
-                  href: `${href}/view`,
-                  title: 'ดูข้อมูลลูกค้า',
-                  'aria-label': `ดูข้อมูล ${item.title}`,
-                },
-              }),
-              canEditCustomer ? editIcon(href, `แก้ไข ${item.title}`) : null,
-            ]),
+      (customerList ? visibleRows.slice(page * pageSize, (page + 1) * pageSize) : visibleRows).map(
+        (row) => {
+          const item = entity.listItem(row);
+          const href = entity.itemHref(row);
+          const details = element('div', { className: 'list-item-main' }, [
+            element('span', { className: 'list-item-title', text: item.title }),
+            item.meta ? element('span', { className: 'list-item-meta', text: item.meta }) : null,
           ]);
-        }
-        const editable = writable && entity.key !== 'skus';
-        return element(
-          'a',
-          {
-            className: 'records-row',
-            attributes: {
-              href,
-              'aria-label': editable ? `แก้ไข ${item.title}` : undefined,
-            },
-          },
-          [
-            element('div', { className: 'card-row' }, [
+          const chips = (item.chips ?? []).map((chip) => statusChip(chip.text, chip.tone));
+          if (explicitActions) {
+            return element('div', { className: 'records-row customer-record' }, [
               details,
-              ...chips,
-              element('span', {
-                className: 'records-open',
-                text: editable ? undefined : 'เปิด',
-                iconHtml: editable ? ICONS.pencil : ICONS.chevronRight,
-              }),
-            ]),
-          ]
-        );
-      })
+              element('div', { className: 'customer-record-actions' }, [
+                ...chips,
+                element('a', {
+                  className: 'quiet-icon-action',
+                  iconHtml: ICONS.eye,
+                  attributes: {
+                    href: customerList ? `${href}/view` : href,
+                    title: 'ดูข้อมูล',
+                    'aria-label': `ดูข้อมูล ${item.title}`,
+                  },
+                }),
+                canEditRecord ? editIcon(`#${entityPath}/${row.id}`, `แก้ไข ${item.title}`) : null,
+              ]),
+            ]);
+          }
+          const editable = writable && entity.key !== 'skus';
+          return element(
+            'a',
+            {
+              className: 'records-row',
+              attributes: {
+                href,
+                'aria-label': editable ? `แก้ไข ${item.title}` : undefined,
+              },
+            },
+            [
+              element('div', { className: 'card-row' }, [
+                details,
+                ...chips,
+                element('span', {
+                  className: 'records-open',
+                  text: editable ? undefined : 'เปิด',
+                  iconHtml: editable ? ICONS.pencil : ICONS.chevronRight,
+                }),
+              ]),
+            ]
+          );
+        }
+      )
     );
   };
-  searchInput.addEventListener('input', renderRows);
+  searchInput.addEventListener('input', () => {
+    page = 0;
+    renderRows();
+  });
   renderRows();
 }

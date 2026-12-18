@@ -16,6 +16,7 @@ it('points to price entry before suggesting that a draft be sent', async () => {
   const sessionStore = { getState: () => ({ profile: { positionCode: 'executive' } }) };
   const dataService = {
     getById: async () => ({ ok: true, data: quotation }),
+    list: async () => ({ ok: true, data: [] }),
     rpc: async () => ({ ok: true, data: [] }),
   };
 
@@ -39,6 +40,7 @@ it('shows permitted document operations without an expandable menu', async () =>
   const sessionStore = { getState: () => ({ profile: { positionCode: 'executive' } }) };
   const dataService = {
     getById: async () => ({ ok: true, data: quotation }),
+    list: async () => ({ ok: true, data: [] }),
     rpc: async () => ({ ok: true, data: [] }),
   };
   await renderQuotationDetailPage(container, { id: 'quote' }, { sessionStore, dataService });

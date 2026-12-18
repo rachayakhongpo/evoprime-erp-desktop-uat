@@ -15,6 +15,41 @@ import { formatThaiDateTime } from '../../shared/utils/thai-format.js';
 import { ACTION_LABELS, changedFields, describeActor, describeDevice } from './audit-helpers.js';
 
 const PAGE_SIZE = 50;
+const fieldNames = {
+  name: 'ชื่อ',
+  full_name: 'ชื่อ–นามสกุล',
+  document_number: 'เลขเอกสาร',
+  contact_code: 'รหัสลูกค้า',
+  code: 'รหัส',
+  status: 'สถานะ',
+  is_active: 'เปิดใช้งาน',
+  price_approval_status: 'ผลอนุมัติราคา',
+  unit_price: 'ราคาต่อหน่วย',
+  quantity: 'จำนวน',
+  notes: 'หมายเหตุ',
+  email: 'อีเมล',
+  phone: 'เบอร์โทร',
+  requested_delivery_date: 'กำหนดส่ง',
+  valid_until: 'วันยืนราคา',
+  payment_terms: 'เงื่อนไขชำระเงิน',
+  customer_id: 'รหัสอ้างอิงลูกค้า',
+  sku_id: 'รหัสอ้างอิงสินค้า',
+};
+const readableValue = (value) =>
+  ({
+    '—': 'ไม่มีข้อมูล',
+    true: 'ใช่',
+    false: 'ไม่ใช่',
+    draft: 'ร่าง',
+    sent: 'ส่งแล้ว',
+    approved: 'อนุมัติแล้ว',
+    confirmed: 'ยืนยันแล้ว',
+    pending: 'รอดำเนินการ',
+    rejected: 'ไม่อนุมัติ',
+    cancelled: 'ยกเลิก',
+    open: 'เปิดอยู่',
+    completed: 'เสร็จแล้ว',
+  })[value] ?? value;
 
 export async function renderAuditLogPage(container, _params, context) {
   const { dataService } = context;
@@ -97,7 +132,12 @@ export async function renderAuditLogPage(container, _params, context) {
             .filter(Boolean)
             .join(' · '),
         }),
-        log.device ? element('p', { className: 'muted', text: log.device }) : null,
+        element('p', {
+          className: 'audit-change-summary',
+          text: changes.length
+            ? `${actor} · ${label} · ${changes.length} ช่องข้อมูล`
+            : 'ไม่มีค่าที่เปลี่ยนแปลงให้แสดง',
+        }),
         changes.length
           ? element('table', { className: 'activity-diff' }, [
               element('thead', {}, [
@@ -114,9 +154,12 @@ export async function renderAuditLogPage(container, _params, context) {
                 {},
                 changes.map(({ field, before, after }) =>
                   element('tr', {}, [
-                    element('th', { text: field, attributes: { scope: 'row' } }),
-                    element('td', { text: before }),
-                    element('td', { text: after }),
+                    element('th', {
+                      text: fieldNames[field] ?? field.replaceAll('_', ' '),
+                      attributes: { scope: 'row' },
+                    }),
+                    element('td', { text: readableValue(before) }),
+                    element('td', { text: readableValue(after) }),
                   ])
                 )
               ),

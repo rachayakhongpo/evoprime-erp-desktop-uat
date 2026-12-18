@@ -434,11 +434,12 @@
 
 @media screen and (min-width: 780px) {
   .activity-summary {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(140px, 0.8fr) auto 18px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(140px, 0.8fr) 9rem 18px;
     padding: 14px 12px;
   }
 
   .activity-summary > .chip {
+    justify-self: start;
     grid-column: auto;
     grid-row: auto;
   }

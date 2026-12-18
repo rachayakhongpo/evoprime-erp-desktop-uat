@@ -74,6 +74,24 @@ export const CUSTOMERS_ENTITY = defineTableEntity({
     ...activeField(isNew),
   ],
 
+  async loadList({ dataService }) {
+    const data = [];
+    const limit = 200;
+    for (let offset = 0; ; offset += limit) {
+      const result = await dataService.list('customers', {
+        order: [
+          ['name', true],
+          ['id', true],
+        ],
+        limit,
+        offset,
+      });
+      if (!result.ok) return result;
+      data.push(...result.data);
+      if (result.data.length < limit) return { ok: true, data };
+    }
+  },
+
   async loadOne(id, context) {
     const customer = await context.dataService.getById('customers', id);
     if (!customer.ok || !customer.data || !isFinanceViewer(context)) return customer;

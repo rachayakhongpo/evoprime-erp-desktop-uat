@@ -1,3 +1,9 @@
+import {
+  customerPoDocumentStatus,
+  downloadSalesOrder,
+  salesDocumentUpload,
+  salesFileLink,
+} from '../sales/sales-documents.js';
 /**
  * รายละเอียด PO ลูกค้า: หัว · รายการ + ความคืบหน้า (สั่ง vs มีใบสั่งผลิตแล้ว) · ใบสั่งผลิตที่ผูก · ปิด/ยกเลิก PO
  * route: #/customer-pos/:id
@@ -29,20 +35,25 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
     container.replaceChildren();
     renderCustomerPoDetailPage(container, { id }, context);
   };
-  const [poResult, itemResult, progressResult, skuOptions, eventResult] = await Promise.all([
-    dataService.getById('customer_purchase_orders', id, '*, customers(name)'),
-    dataService.list('customer_po_items', {
-      select: '*, skus(code, name)',
-      filters: [['customer_po_id', 'eq', id]],
-      order: [['sort_order', true]],
-    }),
-    dataService.list('v_customer_po_item_progress', { filters: [['customer_po_id', 'eq', id]] }),
-    loadSkuOptions(context),
-    dataService.list('v_customer_po_events', {
-      filters: [['customer_po_id', 'eq', id]],
-      order: [['created_at', true]],
-    }),
-  ]);
+  const [poResult, itemResult, progressResult, skuOptions, eventResult, followupResult] =
+    await Promise.all([
+      dataService.getById('customer_purchase_orders', id, '*, customers(name)'),
+      dataService.list('customer_po_items', {
+        select: '*, skus(code, name)',
+        filters: [['customer_po_id', 'eq', id]],
+        order: [['sort_order', true]],
+      }),
+      dataService.list('v_customer_po_item_progress', { filters: [['customer_po_id', 'eq', id]] }),
+      loadSkuOptions(context),
+      dataService.list('v_customer_po_events', {
+        filters: [['customer_po_id', 'eq', id]],
+        order: [['created_at', true]],
+      }),
+      dataService.list('sales_document_followups', {
+        filters: [['customer_po_id', 'eq', id]],
+        limit: 1,
+      }),
+    ]);
   const itemIdList = (itemResult.data ?? []).map((item) => item.id);
   // ราคาขาย (ชุด 11) — ตารางลับ เห็นเฉพาะผู้บริหาร/การเงิน (RLS) ตำแหน่งอื่นไม่โหลด
   const showPrices = canSeeBilling(context.sessionStore.getState().profile.positionCode);
@@ -70,13 +81,25 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
     return;
   }
   const writable = canWrite(position, 'customer_purchase_orders');
-  const canCreateOrders = canWrite(position, 'production_orders') && po.status === 'open';
+  const followup = followupResult.data?.[0];
+  const waitingForPo = followup && !followup.customer_po_path;
+  const canCreateOrders =
+    followupResult.ok &&
+    !waitingForPo &&
+    canWrite(position, 'production_orders') &&
+    po.status === 'open';
+  const { session } = context.sessionStore.getState();
+  const canManageDocuments =
+    followup?.quotation_created_by === session?.user?.id ||
+    po.created_by === session?.user?.id ||
+    ['executive', 'chief_accountant', 'planner'].includes(position);
   const progressByItem = Object.fromEntries(
     (progressResult.data ?? []).map((row) => [row.customer_po_item_id, row])
   );
   const items = itemResult.data ?? [];
   const orders = orderResult.data ?? [];
-  const status = CUSTOMER_PO_STATUSES[po.status];
+  const status =
+    (po.status === 'open' && customerPoDocumentStatus(followup)) || CUSTOMER_PO_STATUSES[po.status];
   // เงื่อนไขชำระ/มัดจำ/ยอดค้าง (ชุด 26) — ตำแหน่งอื่นเห็นแค่แถบมัดจำยังไม่เข้า
   const billingSection = await customerPoBillingSection(po, context, reload);
 
@@ -178,11 +201,59 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
     subHeader({ title: po.document_number, eyebrow: 'PO ลูกค้า', backHref: '#/customer-pos' }),
     pageBody([
       headerCard,
-      billingSection,
+      !followupResult.ok
+        ? element('p', { text: 'โหลดขั้นตอนเอกสาร PO ไม่ได้ กรุณาตรวจ SQL Build 26' })
+        : null,
+      followup
+        ? element('section', { className: 'card sales-document-panel' }, [
+            element('h2', { className: 'card-section-title', text: 'เอกสาร PO / ใบสั่งขาย' }),
+            statusChip(
+              customerPoDocumentStatus(followup).label,
+              customerPoDocumentStatus(followup).tone
+            ),
+            canManageDocuments && waitingForPo && po.status === 'open'
+              ? salesDocumentUpload({
+                  context,
+                  targetId: id,
+                  kind: 'po',
+                  label: 'แนบ PO ลูกค้าและสร้าง SO',
+                  reload,
+                })
+              : null,
+            canManageDocuments && followup.customer_po_path
+              ? salesFileLink(context, followup.customer_po_path, 'เปิด PO ของลูกค้า')
+              : null,
+            canManageDocuments && followup.so_snapshot
+              ? element('button', {
+                  className: 'button is-compact',
+                  text: 'ดาวน์โหลด SO',
+                  attributes: { type: 'button' },
+                  on: { click: () => downloadSalesOrder(followup.so_snapshot) },
+                })
+              : null,
+            canManageDocuments && followup.so_snapshot && !followup.signed_so_path
+              ? salesDocumentUpload({
+                  context,
+                  targetId: id,
+                  kind: 'so',
+                  label: 'บันทึก SO ที่ลูกค้าเซ็น',
+                  reload,
+                })
+              : null,
+            canManageDocuments && followup.signed_so_path
+              ? salesFileLink(context, followup.signed_so_path, 'เปิด SO ที่ลูกค้าเซ็น')
+              : null,
+          ])
+        : null,
+      !waitingForPo ? billingSection : null,
       ...itemCards,
-      writable && po.status === 'open' ? renderAddItems(po, skuOptions, context, reload) : null,
+      writable && !waitingForPo && po.status === 'open'
+        ? renderAddItems(po, skuOptions, context, reload)
+        : null,
       ordersCard,
-      writable && po.status === 'open' ? renderPoStatusActions(po, context, reload) : null,
+      writable && !waitingForPo && po.status === 'open'
+        ? renderPoStatusActions(po, context, reload)
+        : null,
       // ไทม์ไลน์ปิดอัตโนมัติ/เปิดกลับ (ชุด 12)
       (eventResult.data ?? []).length
         ? element('section', { className: 'card' }, [

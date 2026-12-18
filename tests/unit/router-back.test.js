@@ -26,3 +26,34 @@ it('returns to the actual previous workspace and uses a safe fallback on direct 
   contentElement.querySelector('[data-route-back]').click();
   expect(window.location.hash).toBe('#/');
 });
+
+it.each(['resolve', 'reject'])(
+  'keeps the active page when an earlier menu load finishes with %s',
+  async (outcome) => {
+    const contentElement = document.createElement('main');
+    const pendingPo = Promise.withResolvers();
+    const routes = [
+      {
+        pattern: '/customer-pos',
+        async render(page) {
+          await pendingPo.promise;
+          page.append('PO ลูกค้า');
+        },
+      },
+      {
+        pattern: '/quotations',
+        render(page) {
+          page.append('ใบเสนอราคา');
+        },
+      },
+    ];
+    window.history.replaceState(null, '', '#/customer-pos');
+    const router = startRouter({ routes, notFoundRoute: routes[1], contentElement });
+    window.history.replaceState(null, '', '#/quotations');
+    await router.rerender();
+    if (outcome === 'resolve') pendingPo.resolve();
+    else pendingPo.reject(new Error('PO request failed'));
+    await pendingPo.promise.catch(() => {});
+    expect(contentElement.textContent).toBe('ใบเสนอราคา');
+  }
+);

@@ -100,16 +100,20 @@ export function startRouter({
       );
     }
 
-    contentElement.innerHTML = '';
+    // Each render owns its DOM even if data from an earlier route arrives later.
+    const page = document.createElement('div');
+    page.className = 'route-content';
+    contentElement.replaceChildren(page);
     document.documentElement.scrollTop = 0;
     afterRender(route, currentPath);
     try {
-      await route.render(contentElement, match ? match.params : {}, context);
+      await route.render(page, match ? match.params : {}, context);
     } catch (error) {
+      if (page.parentNode !== contentElement) return false;
       console.error(error);
-      contentElement.textContent =
-        'เกิดข้อผิดพลาดในการเปิดหน้านี้ กรุณาลองใหม่ หรือแจ้งผู้ดูแลระบบ';
+      page.textContent = 'เกิดข้อผิดพลาดในการเปิดหน้านี้ กรุณาลองใหม่ หรือแจ้งผู้ดูแลระบบ';
     }
+    return page.parentNode === contentElement;
   };
   const eventRoot = contentElement.closest('.app-shell') ?? contentElement;
   eventRoot.addEventListener('click', (event) => {
@@ -139,8 +143,8 @@ export function startRouter({
         const input = contentElement.querySelector('.sub-header input[type="search"]');
         const search = input && !input.hidden ? input.value : null;
         const scroll = document.documentElement.scrollTop;
-        await renderCurrentRoute();
-        if (hash !== window.location.hash) return;
+        const active = await renderCurrentRoute();
+        if (!active || hash !== window.location.hash) return;
         const restored = contentElement.querySelector('.sub-header input[type="search"]');
         if (search !== null && restored) {
           if (restored.hidden) restored.nextElementSibling?.click();

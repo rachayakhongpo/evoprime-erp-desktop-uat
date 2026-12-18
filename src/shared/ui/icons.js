@@ -7,6 +7,10 @@ const svg = (paths, size = 22) =>
 
 export const ICONS = Object.freeze({
   arrowLeft: svg('<path d="M19 12H5m6-6-6 6 6 6"></path>', 18),
+  eye: svg(
+    '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle>',
+    18
+  ),
   pencil: svg('<path d="M17 3l4 4L8 20l-5 1 1-5L17 3zM14.5 5.5l4 4"></path>', 18),
   cross: svg('<path d="M6 6l12 12M18 6L6 18"></path>', 20),
   back: svg('<path d="M15 18l-6-6 6-6"></path>'),

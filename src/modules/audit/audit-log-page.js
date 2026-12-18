@@ -49,7 +49,7 @@ export async function renderAuditLogPage(container, _params, context) {
     attributes: {
       type: 'search',
       'aria-label': 'ค้นข้อความ',
-      placeholder: 'ค้น เช่น PO-2026-0003 หรือค่าในข้อมูล',
+      placeholder: 'ค้นหา เช่น PO-2026-0003 หรือค่าในข้อมูล',
     },
   });
   const list = element('div', { className: 'activity-list' });

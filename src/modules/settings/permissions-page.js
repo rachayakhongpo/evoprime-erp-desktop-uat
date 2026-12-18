@@ -18,14 +18,13 @@ const operations = [
 
 export async function renderPermissionsPage(container, _params, { sessionStore, dataService }) {
   if (sessionStore.getState().profile?.realPositionCode !== 'developer') return;
-  const header = subHeader({ title: 'จัดการสิทธิ์', search: false });
   const [results, masterResults] = await Promise.all([
     dataService.list('uat_role_menu_settings'),
     dataService.list('uat_role_master_permissions'),
   ]);
   if (!results.ok || !masterResults.ok) {
     container.append(
-      header,
+      subHeader({ title: 'จัดการสิทธิ์', search: false }),
       pageBody([emptyState('โหลดการตั้งค่าสิทธิ์ไม่ได้ กรุณาตรวจ SQL ของ Build 21')])
     );
     return;
@@ -44,7 +43,7 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
   const positionField = element('div', { className: 'field permission-position-picker' }, [
     element('label', {
       className: 'field-label',
-      text: 'ตั้งค่าสิทธิ์ของตำแหน่ง',
+      text: 'ตำแหน่ง',
       attributes: { for: 'permission-position' },
     }),
     element('div', { className: 'permission-position-control' }, [positionPicker]),
@@ -54,13 +53,16 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
   const save = element('button', {
     className: 'button is-primary',
     text: 'บันทึกสิทธิ์',
-    attributes: { type: 'submit' },
+    attributes: { type: 'submit', form: 'role-permissions-form' },
   });
-  const form = element('form', { className: 'form' }, [
-    element('div', { className: 'card permission-toolbar' }, [positionField, save]),
-    message.element,
-    sections,
-  ]);
+  const form = element(
+    'form',
+    {
+      className: 'form',
+      attributes: { id: 'role-permissions-form' },
+    },
+    [message.element, sections]
+  );
 
   function checkbox(name, label, checked) {
     const input = element('input', { attributes: { type: 'checkbox', name, 'aria-label': label } });
@@ -71,52 +73,48 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
     const rules = settings.get(selectedRole) ?? {};
     sections.replaceChildren(
       ...menuGroups.map(([title, subtitle, , items], group) =>
-        element(
-          'details',
-          { className: 'card permission-group', attributes: { open: group === 0 } },
-          [
-            element('summary', { className: 'permission-summary' }, [
-              element('strong', { text: title }),
-              element('span', { className: 'muted', text: subtitle }),
-            ]),
-            element('label', { className: 'permission-switch' }, [
-              checkbox('group:' + group, 'แสดงหมวด ' + title, rules['group:' + group] !== false),
-              'แสดงหมวดนี้',
-            ]),
-            element('table', { className: 'permission-table' }, [
-              element('thead', {}, [
-                element(
-                  'tr',
-                  {},
-                  ['เมนู', ...operations.map(([, label]) => label)].map((text) =>
-                    element('th', { text })
-                  )
-                ),
-              ]),
+        element('section', { className: 'card permission-group' }, [
+          element('header', { className: 'permission-summary' }, [
+            element('h2', { text: title }),
+            element('span', { className: 'muted', text: subtitle }),
+          ]),
+          element('label', { className: 'permission-switch' }, [
+            checkbox('group:' + group, 'แสดงหมวด ' + title, rules['group:' + group] !== false),
+            'แสดงหมวดนี้',
+          ]),
+          element('table', { className: 'permission-table' }, [
+            element('thead', {}, [
               element(
-                'tbody',
+                'tr',
                 {},
-                items
-                  .filter(([, path]) => path !== '/settings/permissions')
-                  .map(([label, path]) => {
-                    const old = masterRows.get(selectedRole + ':' + master[path]);
-                    return element('tr', {}, [
-                      element('th', { text: label, attributes: { scope: 'row' } }),
-                      ...operations.map(([operation, caption]) =>
-                        element('td', {}, [
-                          checkbox(
-                            path + ':' + operation,
-                            caption + ' ' + label,
-                            (rules[path]?.[operation] ?? old?.['can_' + operation]) !== false
-                          ),
-                        ])
-                      ),
-                    ]);
-                  })
+                ['เมนู', ...operations.map(([, label]) => label)].map((text) =>
+                  element('th', { text, attributes: { scope: 'col' } })
+                )
               ),
             ]),
-          ]
-        )
+            element(
+              'tbody',
+              {},
+              items
+                .filter(([, path]) => path !== '/settings/permissions')
+                .map(([label, path]) => {
+                  const old = masterRows.get(selectedRole + ':' + master[path]);
+                  return element('tr', {}, [
+                    element('th', { text: label, attributes: { scope: 'row' } }),
+                    ...operations.map(([operation, caption]) =>
+                      element('td', {}, [
+                        checkbox(
+                          path + ':' + operation,
+                          caption + ' ' + label,
+                          (rules[path]?.[operation] ?? old?.['can_' + operation]) !== false
+                        ),
+                      ])
+                    ),
+                  ]);
+                })
+            ),
+          ]),
+        ])
       )
     );
   }
@@ -162,5 +160,12 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
     message.showSuccess('บันทึกสิทธิ์แล้ว');
   });
   draw();
-  container.append(header, pageBody([form]));
+  container.append(
+    subHeader({
+      title: 'จัดการสิทธิ์',
+      search: false,
+      actions: [element('div', { className: 'permission-header-actions' }, [positionField, save])],
+    }),
+    pageBody([form])
+  );
 }

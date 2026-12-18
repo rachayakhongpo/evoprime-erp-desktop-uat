@@ -33,7 +33,7 @@ describe('startRouter + beforeRender', () => {
 
     expect(window.location.hash).toBe('#/login');
     expect(renderSettings).not.toHaveBeenCalled();
-    expect(renderLogin).toHaveBeenCalledWith(contentElement, {}, { name: 'context' });
+    expect(renderLogin).toHaveBeenCalledWith(expect.any(HTMLElement), {}, { name: 'context' });
     expect(contentElement.textContent).toBe('login');
   });
 });

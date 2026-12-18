@@ -105,9 +105,13 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
             element('div', { className: 'customer-record-actions' }, [
               ...chips,
               element('a', {
-                className: 'button is-compact',
-                text: 'ดูข้อมูล',
-                attributes: { href: `${href}/view`, 'aria-label': `ดูข้อมูล ${item.title}` },
+                className: 'quiet-icon-action',
+                iconHtml: ICONS.eye,
+                attributes: {
+                  href: `${href}/view`,
+                  title: 'ดูข้อมูลลูกค้า',
+                  'aria-label': `ดูข้อมูล ${item.title}`,
+                },
               }),
               canEditCustomer ? editIcon(href, `แก้ไข ${item.title}`) : null,
             ]),

@@ -38,10 +38,18 @@ export async function renderSalesOrderPage(container, { id }, context) {
   }
   const mode = new URLSearchParams(window.location.hash.split('?')[1]);
   const canEdit = !mode.has('view') && !followup.signed_so_path && po.status === 'open';
+  const editing = canEdit && mode.has('edit');
+  const viewHref = `${backHref}/so`;
   const field = (tag, label, value, attributes = {}) => {
     const control = element(tag, { attributes });
     control.value = value ?? '';
-    return [control, element('label', { className: 'field' }, [label, control])];
+    return [
+      control,
+      element('label', { className: 'field' }, [
+        element('span', { className: 'field-label', text: label }),
+        control,
+      ]),
+    ];
   };
   const [address, addressField] = field('textarea', 'ที่อยู่ลูกค้าบน SO', snapshot.address, {
     maxlength: '2000',
@@ -61,12 +69,22 @@ export async function renderSalesOrderPage(container, { id }, context) {
     text: 'บันทึก SO',
     attributes: { type: 'submit' },
   });
-  const form = element('form', { className: 'form sales-order-editor' }, [
-    addressField,
-    deliveryField,
-    noteField,
+  const form = element('form', { className: 'card form commercial-editor' }, [
+    element('h2', { className: 'card-section-title', text: 'ข้อมูลบนใบสั่งขาย' }),
+    element('div', { className: 'commercial-editor-fields' }, [
+      deliveryField,
+      addressField,
+      noteField,
+    ]),
     message.element,
-    save,
+    element('div', { className: 'commercial-editor-actions' }, [
+      element('a', {
+        className: 'button is-compact',
+        text: 'ยกเลิก',
+        attributes: { href: viewHref },
+      }),
+      save,
+    ]),
   ]);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -80,11 +98,26 @@ export async function renderSalesOrderPage(container, { id }, context) {
     });
     setBusy(save, false);
     if (!result.ok) return message.showError(result.errorMessage);
-    if (container.isConnected) {
-      container.replaceChildren();
-      await renderSalesOrderPage(container, { id }, context);
-    }
+    if (container.isConnected) window.location.hash = viewHref;
   });
+  if (editing) {
+    container.append(
+      subHeader({
+        title: 'แก้ไขใบสั่งขาย',
+        eyebrow: snapshot.number,
+        backHref: viewHref,
+        search: false,
+      }),
+      pageBody([
+        element('section', { className: 'card po-editor-handoff' }, [
+          element('strong', { text: snapshot.customer ?? '—' }),
+          element('span', { className: 'muted', text: `PO ลูกค้า ${snapshot.reference || '—'}` }),
+        ]),
+        form,
+      ])
+    );
+    return;
+  }
   const print = element('button', {
     className: 'button is-compact',
     text: 'พิมพ์ / บันทึก PDF',
@@ -110,11 +143,11 @@ export async function renderSalesOrderPage(container, { id }, context) {
           'purple'
         ),
         canEdit
-          ? element(
-              'details',
-              { className: 'card po-support', attributes: { open: mode.has('edit') } },
-              [element('summary', { text: 'แก้ไขรายละเอียด SO' }), form]
-            )
+          ? element('a', {
+              className: 'button is-compact',
+              text: 'แก้ไขรายละเอียด SO',
+              attributes: { href: `${viewHref}?edit=1` },
+            })
           : null,
       ]),
       element('article', { className: 'a4-document quotation-paper' }, [

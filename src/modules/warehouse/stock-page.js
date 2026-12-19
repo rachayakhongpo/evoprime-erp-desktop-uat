@@ -1,3 +1,4 @@
+import { createListPagination, listAllRows } from '../../shared/ui/list-pagination.js';
 import { roleMenuAllows } from '../../app/menu-groups.js';
 /** คลังกลางโรงงาน: ทะเบียน RM / Packaging และยอดคงเหลือแยกตามล็อตและพื้นที่ */
 import { canWrite } from '../../shared/constants/write-permissions.js';
@@ -30,7 +31,12 @@ export async function renderStockPage(container, params, context) {
   const position = context.sessionStore.getState().profile.positionCode;
   const [stockResult, lotResult, locationResult, fgResult, levelResult, groupsResult] =
     await Promise.all([
-      dataService.list('v_material_stock', { order: [['material_code', true]] }),
+      listAllRows(dataService, 'v_material_stock', {
+        order: [
+          ['material_code', true],
+          ['material_id', true],
+        ],
+      }),
       dataService.list('v_stock_lots', { order: [['received_at', true]] }),
       dataService.list('storage_locations', {
         filters: [['is_active', 'eq', true]],
@@ -57,7 +63,7 @@ export async function renderStockPage(container, params, context) {
 
   const tabs = STOCK_TABS.filter(({ key }) => key !== 'other');
   const tabButtons = tabs.map(() => element('button', { attributes: { type: 'button' } }));
-  const locationRow = element('div', { className: 'chip-scroll' });
+  const locationRow = element('select', { attributes: { 'aria-label': 'พื้นที่จัดเก็บ' } });
   const searchInput = element('input', {
     attributes: {
       type: 'search',
@@ -70,12 +76,12 @@ export async function renderStockPage(container, params, context) {
     text: 'สแกน QR',
     attributes: { type: 'button', hidden: !canScanQr() },
   });
-  const rangeButtons = RANGE_OPTIONS.map((option) =>
-    element('button', {
-      className: 'chip-choice',
-      text: option.label,
-      attributes: { type: 'button' },
-    })
+  const rangeSelect = element(
+    'select',
+    { attributes: { 'aria-label': 'วันที่รับเข้าคลัง' } },
+    RANGE_OPTIONS.map(({ kind, label }) =>
+      element('option', { text: label, attributes: { value: kind } })
+    )
   );
   const fromInput = element('input', {
     attributes: { type: 'date', 'aria-label': 'ตั้งแต่วันที่' },
@@ -85,16 +91,15 @@ export async function renderStockPage(container, params, context) {
     fromInput,
     toInput,
   ]);
-  const activeFilters = element('div', { className: 'chip-choices' });
+  const pagination = createListPagination(() => renderMaterials());
   const statsRow = element('div', { className: 'stat-grid' });
   const countLine = element('div', { className: 'muted' });
   const listElement = element('div', { className: 'list' });
 
-  const materialFilterBlock = element('div', { className: 'form' }, [
-    element('div', { className: 'field' }, [
-      element('span', { className: 'field-label', text: 'ของที่เข้ามาช่วง' }),
-      element('div', { className: 'chip-scroll' }, rangeButtons),
-      customRange,
+  const materialFilterBlock = element('div', { className: 'stock-date-filter' }, [
+    element('label', { className: 'field' }, [
+      element('span', { className: 'field-label', text: 'วันที่รับเข้าคลัง' }),
+      rangeSelect,
     ]),
   ]);
 
@@ -109,13 +114,10 @@ export async function renderStockPage(container, params, context) {
       button.textContent = `${tab.label} ${count}`;
       button.setAttribute('aria-pressed', String(tab.key === state.tab));
     });
-    rangeButtons.forEach((button, index) =>
-      button.setAttribute('aria-pressed', String(RANGE_OPTIONS[index].kind === state.range.kind))
-    );
-    customRange.hidden = state.range.kind !== 'custom';
+    rangeSelect.value = state.range.kind;
+    customRange.hidden = state.range.kind !== 'custom' || state.tab === 'fg';
     materialFilterBlock.hidden = state.tab === 'fg';
-    renderLocationChips();
-    renderActiveFilters();
+    locationRow.value = state.locationId ?? '';
     if (state.tab === 'fg') return renderFg();
     renderMaterials();
   };
@@ -128,66 +130,6 @@ export async function renderStockPage(container, params, context) {
     return tabForCategory(lot.category_code) === tab;
   };
   const tabLots = () => lots.filter((lot) => matchesTab(lot, state.tab));
-
-  const renderLocationChips = () => {
-    const counts = {};
-    for (const lot of tabLots()) counts[lot.location_id] = (counts[lot.location_id] ?? 0) + 1;
-    const locations = (locationResult.data ?? []).filter(
-      (location) => counts[location.id] || location.id === state.locationId
-    );
-    const chip = (label, id) =>
-      element('button', {
-        className: 'chip-choice',
-        text: label,
-        attributes: { type: 'button', 'aria-pressed': String(state.locationId === id) },
-        on: {
-          click: () => {
-            state.locationId = id;
-            render();
-          },
-        },
-      });
-    replaceChildren(locationRow, [
-      chip('ทุกห้อง', null),
-      ...locations.map((location) =>
-        chip(
-          `${location.location_type === 'wip' ? location.code : location.name}${location.location_type === 'quarantine' ? ` (${counts[location.id] ?? 0})` : ''}`,
-          location.id
-        )
-      ),
-    ]);
-  };
-
-  const renderActiveFilters = () => {
-    const chips = [];
-    const remove = (label, onRemove) =>
-      element('button', {
-        className: 'chip-choice',
-        text: `${label} ✕`,
-        attributes: { type: 'button', 'aria-pressed': 'true' },
-        on: { click: onRemove },
-      });
-    if (state.locationId) {
-      const location = locationResult.data?.find(({ id }) => id === state.locationId);
-      chips.push(
-        remove(location?.name ?? 'พื้นที่จัดเก็บ', () => {
-          state.locationId = null;
-          render();
-        })
-      );
-    }
-    if (state.range.kind !== 'all' && state.tab !== 'fg')
-      chips.push(
-        remove(
-          `เข้ามา ${RANGE_OPTIONS.find((option) => option.kind === state.range.kind).label}`,
-          () => {
-            state.range = { kind: 'all' };
-            render();
-          }
-        )
-      );
-    replaceChildren(activeFilters, chips);
-  };
 
   const renderMaterials = () => {
     const withinRange = receivedWithin(
@@ -236,11 +178,12 @@ export async function renderStockPage(container, params, context) {
             ),
           ]
     );
+    const displayed = state.tab === 'raw_material' ? pagination.slice(visible) : visible;
     countLine.textContent = `แสดง ${visible.length} จาก ${inTab.length} รายการ`;
     replaceChildren(
       listElement,
-      visible.length
-        ? visible.map((material) =>
+      displayed.length
+        ? displayed.map((material) =>
             renderMaterialCard(material, lotsByMaterial[material.material_id] ?? [])
           )
         : [emptyState(stockResult.ok ? 'ไม่พบสารตามตัวกรอง' : stockResult.errorMessage)]
@@ -471,16 +414,35 @@ export async function renderStockPage(container, params, context) {
       render();
     })
   );
-  rangeButtons.forEach((button, index) =>
-    button.addEventListener('click', () => {
-      state.range = { kind: RANGE_OPTIONS[index].kind };
-      render();
-    })
+  const applyFilters = () => {
+    pagination.reset();
+    render();
+  };
+  const occupiedLocations = new Set(
+    lots
+      .filter(
+        (lot) => matchesTab(lot, state.tab) || (state.tab === 'fg' && lot.lot_kind === 'wip_fg')
+      )
+      .map((lot) => lot.location_id)
   );
-  [fromInput, toInput].forEach((input) => input.addEventListener('change', render));
+  locationRow.append(
+    element('option', { text: 'ทุกพื้นที่', attributes: { value: '' } }),
+    ...(locationResult.data ?? [])
+      .filter(({ id }) => occupiedLocations.has(id))
+      .map(({ id, name }) => element('option', { text: name, attributes: { value: id } }))
+  );
+  locationRow.addEventListener('change', () => {
+    state.locationId = locationRow.value || null;
+    applyFilters();
+  });
+  rangeSelect.addEventListener('change', () => {
+    state.range = { kind: rangeSelect.value };
+    applyFilters();
+  });
+  [fromInput, toInput].forEach((input) => input.addEventListener('change', applyFilters));
   searchInput.addEventListener('input', () => {
     state.search = searchInput.value;
-    render();
+    applyFilters();
   });
   scanButton.addEventListener('click', async () => {
     const code = await scanQrCode().catch(() => null);
@@ -492,7 +454,7 @@ export async function renderStockPage(container, params, context) {
     else {
       searchInput.value = code;
       state.search = code;
-      render();
+      applyFilters();
     }
   });
 
@@ -538,18 +500,38 @@ export async function renderStockPage(container, params, context) {
     }),
     pageBody([
       statsRow,
-      element('details', { className: 'card stock-filters' }, [
-        element('summary', { text: 'ตัวกรองสต็อก' }),
-        element('div', { className: 'stock-filter-content' }, [
-          element('span', { className: 'field-label', text: 'พื้นที่จัดเก็บ' }),
-          locationRow,
+      element(
+        'section',
+        { className: 'card stock-filter-bar', attributes: { 'aria-label': 'ตัวกรองสต็อก' } },
+        [
+          element('label', { className: 'field' }, [
+            element('span', { className: 'field-label', text: 'พื้นที่จัดเก็บ' }),
+            locationRow,
+          ]),
           materialFilterBlock,
-          scanButton,
-        ]),
-      ]),
-      activeFilters,
-      countLine,
+          element('div', { className: 'stock-filter-actions' }, [
+            scanButton,
+            element('button', {
+              className: 'button is-compact',
+              text: 'ล้างตัวกรอง',
+              attributes: { type: 'button' },
+              on: {
+                click: () => {
+                  state.locationId = null;
+                  state.range = { kind: 'all' };
+                  fromInput.value = '';
+                  toInput.value = '';
+                  applyFilters();
+                },
+              },
+            }),
+          ]),
+          customRange,
+        ]
+      ),
+      state.tab === 'raw_material' ? null : countLine,
       listElement,
+      state.tab === 'raw_material' ? pagination.footer : null,
     ])
   );
   render();

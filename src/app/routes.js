@@ -174,6 +174,15 @@ export const ROUTES = [
     render: (container, params, context) =>
       renderEntityFormPage(container, { ...params, entity: 'customers', viewOnly: true }, context),
   },
+  {
+    pattern: '/settings/data/material-groups/:id/view',
+    render: (container, params, context) =>
+      renderEntityFormPage(
+        container,
+        { ...params, entity: 'material-groups', viewOnly: true },
+        context
+      ),
+  },
   { pattern: '/settings/data/:entity/:id', render: renderEntityFormPage },
   { pattern: '/settings/skus/:id', render: renderSkuDetailPage },
   {

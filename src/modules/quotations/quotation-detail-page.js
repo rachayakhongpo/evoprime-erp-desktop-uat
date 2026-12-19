@@ -410,7 +410,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     controls.some(Boolean)
       ? element('div', { className: 'quotation-workflow-step' }, [
           element('h3', { text: title }),
-          ...controls,
+          element('div', { className: 'quotation-step-controls' }, controls),
         ])
       : null;
   const nextActions = element('section', { className: 'card quotation-workflow-card' }, [

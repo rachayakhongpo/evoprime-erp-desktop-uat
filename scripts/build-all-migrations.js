@@ -330,6 +330,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202612281000',
     nextStep: 'Deploy create-employee แล้วทดสอบโดยใช้บัญชีฝ่ายขายและผู้บริหารคนละบัญชี',
   },
+  {
+    outputFile: 'MIGRATIONS-35-rm-supplier-price.sql',
+    title: 'MIGRATIONS-35 — เพิ่มสาร RM พร้อม Supplier และราคาต่อหน่วย',
+    firstVersion: '202612291000',
+    lastVersion: '202612291000',
+    nextStep: 'ทดสอบสร้างสาร RM พร้อม Supplier และราคาต่อหน่วยใน Sandbox',
+  },
 ];
 
 export function listMigrations() {

@@ -32,8 +32,7 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
   const space = entity.key === 'suppliers' ? ' ' : '';
   const customerList = entity.key === 'customers';
   const skuList = entity.key === 'skus';
-  const paged = customerList || skuList || entity.key === 'material-groups';
-  const explicitActions = customerList || skuList;
+  const explicitActions = customerList || skuList || entity.key === 'material-groups';
   const entityPath = `/settings/data/${entity.key}`;
   const canEditRecord = writable && roleMenuAllows(profile, entityPath, 'edit');
   const addButton =
@@ -75,10 +74,9 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
         ? [listElement, pagination.footer]
         : [
             element('section', { className: 'card records-panel' }, [
-              paged ? null : element('div', { className: 'records-toolbar' }, [countText]),
+              element('div', { className: 'records-toolbar' }, [countText]),
               listElement,
             ]),
-            paged ? pagination.footer : null,
           ]
     )
   );
@@ -94,8 +92,8 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     const visibleRows = rows.filter((row) =>
       matchesSearch(entity.searchText(row), searchInput.value)
     );
-    const displayedRows = paged ? pagination.slice(visibleRows) : visibleRows;
-    if (!paged) countText.textContent = `${visibleRows.length} รายการ`;
+    const displayedRows = explicitActions ? pagination.slice(visibleRows) : visibleRows;
+    if (!explicitActions) countText.textContent = `${visibleRows.length} รายการ`;
     if (visibleRows.length === 0) {
       replaceChildren(listElement, [
         emptyState(

@@ -79,6 +79,14 @@ export const MATERIALS_ENTITY = defineTableEntity({
         order: [['name', true]],
       }),
     ]);
+    const canSetRmPrice = stockTab === 'raw_material' && canWrite(position, 'material_prices');
+    const suppliers = canSetRmPrice
+      ? await context.dataService.list('suppliers', {
+          select: 'id,name',
+          filters: [['is_active', 'eq', true]],
+          order: [['name', true]],
+        })
+      : null;
     return [
       ...(isNew ? [] : [{ name: 'code', label: 'Code (ระบบออกให้ แก้ไม่ได้)', readOnly: true }]),
       ...(showSecrets
@@ -108,6 +116,28 @@ export const MATERIALS_ENTITY = defineTableEntity({
         required: true,
         options: STOCK_UNIT_OPTIONS,
       },
+      ...(canSetRmPrice
+        ? [
+            {
+              name: 'supplier_id',
+              label: 'Supplier',
+              type: 'select',
+              required: true,
+              options: (suppliers.data ?? []).map(({ id, name }) => ({ value: id, label: name })),
+              hint: suppliers.ok
+                ? 'เลือกจากทะเบียน Supplier'
+                : 'โหลดรายชื่อ Supplier ไม่สำเร็จ กรุณาเปิดฟอร์มใหม่',
+            },
+            {
+              name: 'unit_price',
+              label: 'ราคา (บาทต่อหน่วยนับที่เลือก)',
+              type: 'number',
+              min: 0,
+              required: true,
+              hint: 'เช่น เลือก kg และกรอก 120 หมายถึง 120 บาท/กิโลกรัม',
+            },
+          ]
+        : []),
       {
         name: 'reorder_point',
         label: 'จุดสั่งซื้อ (หน่วยสต็อก)',
@@ -160,7 +190,18 @@ export const MATERIALS_ENTITY = defineTableEntity({
       : view;
   },
 
-  async save(values, { id, isNew, context }) {
+  async save(values, { id, isNew, context, stockTab }) {
+    if (isNew && stockTab === 'raw_material' && canWrite(positionOf(context), 'material_prices')) {
+      return context.dataService.rpc('create_rm_with_supplier_price', {
+        material_name: values.material_name,
+        unit: values.stock_unit,
+        group_id: values.material_group_id ?? null,
+        secret_notes: values.secret_notes ?? null,
+        reorder_point: values.reorder_point ?? null,
+        supplier_id: values.supplier_id,
+        unit_price: values.unit_price,
+      });
+    }
     if (isNew) {
       // เพิ่มสาร + ชื่อจริงในคำสั่งเดียว (ล้มทั้งคู่ถ้าส่วนใดผิด) → ได้ Code ใหม่
       return context.dataService.rpc('create_material_with_owner', {

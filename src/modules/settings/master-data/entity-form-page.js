@@ -164,7 +164,7 @@ export async function renderEntityFormPage(
           !writable
             ? element('p', {
                 className: 'muted',
-                text: viewOnly ? 'ดูข้อมูลลูกค้า' : 'ตำแหน่งของคุณดูได้อย่างเดียว',
+                text: viewOnly ? `ดูข้อมูล${titleSingular}` : 'ตำแหน่งของคุณดูได้อย่างเดียว',
               })
             : null,
           form,
@@ -208,7 +208,13 @@ export async function renderEntityFormPage(
       return;
     }
     setBusy(saveButton, true);
-    const result = await entity.save(formValues, { id, isNew, context, previous: values });
+    const result = await entity.save(formValues, {
+      id,
+      isNew,
+      context,
+      previous: values,
+      stockTab,
+    });
     setBusy(saveButton, false);
     if (!result.ok) {
       message.showError(result.errorMessage);

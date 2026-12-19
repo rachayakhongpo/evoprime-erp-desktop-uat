@@ -206,15 +206,23 @@ export async function renderCustomerPoDetailPage(
     pageBody([
       headerCard,
       edit && !canManageDocuments ? emptyState('บัญชีนี้ไม่มีสิทธิ์แก้ไข PO') : null,
-      edit && canManageDocuments && followup?.customer_po_path && followup.so_snapshot
-        ? element('a', {
-            className: 'button is-primary is-compact',
-            text: 'ไปที่ฟอร์มแก้ไข SO',
-            attributes: { href: `#/customer-pos/${id}/so?edit=1` },
-          })
+      edit &&
+      canManageDocuments &&
+      po.status === 'open' &&
+      followup?.customer_po_path &&
+      followup.so_snapshot &&
+      !followup.signed_so_path
+        ? element('section', { className: 'card po-editor-handoff' }, [
+            element('h2', { className: 'card-section-title', text: 'ใบสั่งขาย (SO)' }),
+            element('a', {
+              className: 'button is-compact',
+              text: 'แก้ไขข้อมูล SO',
+              attributes: { href: `#/customer-pos/${id}/so?edit=1` },
+            }),
+          ])
         : null,
       edit && canManageDocuments && po.status === 'open' && !followup?.customer_po_path
-        ? renderPoMetadataEditor(po, context, reload)
+        ? renderPoMetadataEditor(po, context)
         : null,
       !followupResult.ok
         ? element('p', { text: 'โหลดเอกสารไม่ได้ กรุณาลองเปิดหน้าอีกครั้ง' })
@@ -430,27 +438,39 @@ function priceEditor(item, currentPrice, context) {
   ]);
 }
 
-function renderPoMetadataEditor(po, { dataService }, reload) {
+function renderPoMetadataEditor(po, { dataService }) {
   const message = createMessage();
   const setup = (label, name, value, type) => {
     const control = element(type === 'textarea' ? 'textarea' : 'input', {
       attributes: { name, type: type === 'textarea' ? undefined : type },
     });
     control.value = value ?? '';
-    return element('label', { className: 'field' }, [label, control]);
+    return element('label', { className: 'field' }, [
+      element('span', { className: 'field-label', text: label }),
+      control,
+    ]);
   };
   const save = element('button', {
     className: 'button is-primary is-compact',
     text: 'บันทึกข้อมูล PO',
     attributes: { type: 'submit' },
   });
-  const form = element('form', { className: 'card form' }, [
+  const form = element('form', { className: 'card form commercial-editor' }, [
     element('h2', { className: 'card-section-title', text: 'แก้ไขข้อมูล PO' }),
-    setup('เลข PO ของลูกค้า', 'reference', po.customer_reference, 'text'),
-    setup('กำหนดส่ง', 'delivery', po.requested_delivery_date, 'date'),
-    setup('หมายเหตุ', 'notes', po.notes, 'textarea'),
+    element('div', { className: 'commercial-editor-fields' }, [
+      setup('เลข PO ของลูกค้า', 'reference', po.customer_reference, 'text'),
+      setup('กำหนดส่ง', 'delivery', po.requested_delivery_date, 'date'),
+      setup('หมายเหตุ', 'notes', po.notes, 'textarea'),
+    ]),
     message.element,
-    save,
+    element('div', { className: 'commercial-editor-actions' }, [
+      element('a', {
+        className: 'button is-compact',
+        text: 'ยกเลิก',
+        attributes: { href: `#/customer-pos/${po.id}/view` },
+      }),
+      save,
+    ]),
   ]);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -463,7 +483,7 @@ function renderPoMetadataEditor(po, { dataService }, reload) {
     });
     setBusy(save, false);
     if (!result.ok) return message.showError(result.errorMessage);
-    reload();
+    window.location.hash = `#/customer-pos/${po.id}/view`;
   });
   return form;
 }

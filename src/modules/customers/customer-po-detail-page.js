@@ -10,7 +10,6 @@ import {
  *              + ส่วนเงื่อนไขชำระ/มัดจำ (finance/customer-po-billing-section.js ชุด 26)
  * กติกาสำคัญ: ปุ่ม "สร้างใบสั่งผลิต" ขึ้นเมื่อรายการยังมียอดเหลือ และ PO ยังเปิด · ยกเลิกต้องใส่เหตุผล
  */
-import { createTagEditor } from '../../shared/ui/tag-editor.js';
 import { PRODUCTION_ORDER_STATUSES } from '../../shared/constants/production-order-status.js';
 import { canSeeBilling } from '../../shared/constants/formula-visibility.js';
 import { reopenForm } from '../../shared/ui/reopen-form.js';
@@ -18,11 +17,7 @@ import { canWrite } from '../../shared/constants/write-permissions.js';
 import { element, emptyState, statusChip } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
-import {
-  formatNumber,
-  formatThaiDateTime,
-  formatDocumentDate,
-} from '../../shared/utils/thai-format.js';
+import { formatNumber, formatDocumentDate } from '../../shared/utils/thai-format.js';
 import { CUSTOMER_PO_STATUSES, describeQuantity } from './customer-po-helpers.js';
 import { createPoItemRows, loadSkuOptions } from './customer-po-item-rows.js';
 import { customerPoBillingSection } from '../finance/customer-po-billing-section.js';
@@ -38,25 +33,20 @@ export async function renderCustomerPoDetailPage(
     container.replaceChildren();
     renderCustomerPoDetailPage(container, { id, viewOnly, edit }, context);
   };
-  const [poResult, itemResult, progressResult, skuOptions, eventResult, followupResult] =
-    await Promise.all([
-      dataService.getById('customer_purchase_orders', id, '*, customers(name)'),
-      dataService.list('customer_po_items', {
-        select: '*, skus(code, name)',
-        filters: [['customer_po_id', 'eq', id]],
-        order: [['sort_order', true]],
-      }),
-      dataService.list('v_customer_po_item_progress', { filters: [['customer_po_id', 'eq', id]] }),
-      loadSkuOptions(context),
-      dataService.list('v_customer_po_events', {
-        filters: [['customer_po_id', 'eq', id]],
-        order: [['created_at', true]],
-      }),
-      dataService.list('sales_document_followups', {
-        filters: [['customer_po_id', 'eq', id]],
-        limit: 1,
-      }),
-    ]);
+  const [poResult, itemResult, progressResult, skuOptions, followupResult] = await Promise.all([
+    dataService.getById('customer_purchase_orders', id, '*, customers(name)'),
+    dataService.list('customer_po_items', {
+      select: '*, skus(code, name)',
+      filters: [['customer_po_id', 'eq', id]],
+      order: [['sort_order', true]],
+    }),
+    dataService.list('v_customer_po_item_progress', { filters: [['customer_po_id', 'eq', id]] }),
+    loadSkuOptions(context),
+    dataService.list('sales_document_followups', {
+      filters: [['customer_po_id', 'eq', id]],
+      limit: 1,
+    }),
+  ]);
   const itemIdList = (itemResult.data ?? []).map((item) => item.id);
   // ราคาขาย (ชุด 11) — ตารางลับ เห็นเฉพาะผู้บริหาร/การเงิน (RLS) ตำแหน่งอื่นไม่โหลด
   const showPrices = canSeeBilling(context.sessionStore.getState().profile.positionCode);
@@ -227,66 +217,56 @@ export async function renderCustomerPoDetailPage(
         ? renderPoMetadataEditor(po, context, reload)
         : null,
       !followupResult.ok
-        ? element('p', { text: 'โหลดขั้นตอนเอกสาร PO ไม่ได้ กรุณาตรวจ SQL Build 26' })
+        ? element('p', { text: 'โหลดเอกสารไม่ได้ กรุณาลองเปิดหน้าอีกครั้ง' })
         : null,
       followup
-        ? element('section', { className: 'card sales-document-panel' }, [
-            element('h2', { className: 'card-section-title', text: 'เอกสาร PO / ใบสั่งขาย' }),
-            element(
-              'ol',
-              { className: 'po-stages', attributes: { 'aria-label': 'ความคืบหน้า PO / SO' } },
-              [
-                ['รับ PO ลูกค้า', followup.customer_po_path],
-                ['ออกใบสั่งขาย', followup.so_snapshot],
-                ['รับ SO ที่ลูกค้าเซ็น', followup.signed_so_path],
-              ].map(([label, done], index, stages) => {
-                const current = stages.findIndex(([, completed]) => !completed) === index;
-                return element(
-                  'li',
-                  {
-                    className: done ? 'is-complete' : current ? 'is-current' : '',
-                    attributes: { 'aria-current': current ? 'step' : undefined },
-                  },
-                  [
-                    element('strong', { text: label }),
-                    element('span', {
-                      text: done ? 'เรียบร้อย' : current ? 'กำลังดำเนินการ' : 'รอขั้นตอนก่อนหน้า',
-                    }),
-                  ]
-                );
-              })
+        ? element('section', { className: 'card po-document-workspace' }, [
+            element('h2', { className: 'card-section-title', text: 'เอกสารลูกค้า' }),
+            poDocumentRow(
+              'PO จากลูกค้า',
+              followup.customer_po_path ? 'ได้รับแล้ว' : 'รอรับไฟล์',
+              canManageDocuments && followup.customer_po_path
+                ? salesFileLink(context, followup.customer_po_path, 'เปิดไฟล์ PO')
+                : !viewOnly && canManageDocuments && waitingForPo && po.status === 'open'
+                  ? salesDocumentUpload({
+                      context,
+                      targetId: id,
+                      kind: 'po',
+                      label: 'บันทึก PO และสร้าง SO',
+                      reload,
+                    })
+                  : null
             ),
-            !viewOnly && canManageDocuments && waitingForPo && po.status === 'open'
-              ? salesDocumentUpload({
-                  context,
-                  targetId: id,
-                  kind: 'po',
-                  label: 'แนบ PO ลูกค้าและสร้าง SO',
-                  reload,
-                })
-              : null,
-            canManageDocuments && followup.customer_po_path
-              ? salesFileLink(context, followup.customer_po_path, 'เปิด PO ของลูกค้า')
-              : null,
-            canManageDocuments && followup.so_snapshot
-              ? element('a', {
-                  className: 'button is-primary is-compact',
-                  text: 'เปิดใบสั่งขาย (SO)',
-                  attributes: { href: `#/customer-pos/${id}/so${viewOnly ? '?view=1' : ''}` },
-                })
-              : null,
-            !viewOnly && canManageDocuments && followup.so_snapshot && !followup.signed_so_path
-              ? salesDocumentUpload({
-                  context,
-                  targetId: id,
-                  kind: 'so',
-                  label: 'บันทึก SO ที่ลูกค้าเซ็น',
-                  reload,
-                })
-              : null,
-            canManageDocuments && followup.signed_so_path
-              ? salesFileLink(context, followup.signed_so_path, 'เปิด SO ที่ลูกค้าเซ็น')
-              : null,
+            poDocumentRow(
+              'ใบสั่งขาย (SO)',
+              followup.so_snapshot ? followup.so_snapshot.number : 'รอรับ PO',
+              canManageDocuments && followup.so_snapshot
+                ? element('a', {
+                    className: 'button is-compact',
+                    text: 'เปิด SO',
+                    attributes: { href: `#/customer-pos/${id}/so${viewOnly ? '?view=1' : ''}` },
+                  })
+                : null
+            ),
+            poDocumentRow(
+              'SO ที่ลูกค้าเซ็น',
+              followup.signed_so_path
+                ? 'ได้รับแล้ว'
+                : followup.so_snapshot
+                  ? 'รอรับไฟล์'
+                  : 'รอออก SO',
+              canManageDocuments && followup.signed_so_path
+                ? salesFileLink(context, followup.signed_so_path, 'เปิดไฟล์ SO ที่เซ็น')
+                : !viewOnly && canManageDocuments && followup.so_snapshot
+                  ? salesDocumentUpload({
+                      context,
+                      targetId: id,
+                      kind: 'so',
+                      label: 'บันทึก SO ที่เซ็น',
+                      reload,
+                    })
+                  : null
+            ),
           ])
         : null,
       element('details', { className: 'card po-support', attributes: { open: !followup } }, [
@@ -304,18 +284,6 @@ export async function renderCustomerPoDetailPage(
             writable && po.status === 'open' ? renderPoStatusActions(po, context, reload) : null,
           ])
         : null,
-      // ไทม์ไลน์ปิดอัตโนมัติ/เปิดกลับ (ชุด 12)
-      showOperations && (eventResult.data ?? []).length
-        ? element('section', { className: 'card' }, [
-            element('h2', { className: 'card-section-title', text: 'ไทม์ไลน์ปิด/เปิด PO' }),
-            ...(eventResult.data ?? []).map((event) =>
-              element('div', {
-                className: 'card-subtitle',
-                text: `${formatThaiDateTime(event.created_at)} · ${event.event_type === 'auto_completed' ? 'ปิดอัตโนมัติ' : 'เปิดกลับ'} — ${event.note ?? ''} · ${event.created_by_name ?? 'ระบบ'}`,
-              })
-            ),
-          ])
-        : null,
       !viewOnly && po.status === 'completed' && position === 'executive'
         ? reopenForm({
             title: 'เปิด PO กลับ (ผู้บริหาร)',
@@ -326,16 +294,18 @@ export async function renderCustomerPoDetailPage(
             reload,
           })
         : null,
-      !viewOnly
-        ? createTagEditor({
-            dataService: context.dataService,
-            entityType: 'customer_po',
-            entityId: id,
-            profile: context.sessionStore.getState().profile,
-          })
-        : null,
     ])
   );
+}
+
+function poDocumentRow(title, status, action) {
+  return element('section', { className: 'po-document-row' }, [
+    element('div', { className: 'list-item-main' }, [
+      element('strong', { text: title }),
+      element('span', { className: 'list-item-meta', text: status }),
+    ]),
+    action,
+  ]);
 }
 
 function keyValue(label, value) {

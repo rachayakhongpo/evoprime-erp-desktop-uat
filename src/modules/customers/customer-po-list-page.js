@@ -107,7 +107,7 @@ export async function renderCustomerPoListPage(container, _params, context) {
                   element('div', {
                     className: 'card-subtitle',
                     text: [
-                      summarizePoItems(po.customer_po_items ?? []),
+                      `${po.customer_po_items?.length ?? 0} รายการสินค้า`,
                       po.customer_reference ? `อ้างอิง ${po.customer_reference}` : null,
                       po.requested_delivery_date
                         ? `กำหนดส่ง ${formatDocumentDate(po.requested_delivery_date)}`

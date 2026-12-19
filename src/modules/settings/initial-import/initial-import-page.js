@@ -1,3 +1,4 @@
+import { createFileChooser } from '../../../shared/ui/file-chooser.js';
 /**
  * นำเข้าข้อมูลตั้งต้นจาก Excel (ผู้บริหารเท่านั้น) — แม่แบบ v2 · migration ชุด 23 · กติกา docs/import/README.md
  * route: #/settings/import
@@ -118,13 +119,11 @@ export async function renderInitialImportPage(container, _params, context) {
     text: `⬇ ดาวน์โหลดแม่แบบ (${TEMPLATE_FILE_NAME})`,
     attributes: { href: templateUrl, download: TEMPLATE_FILE_NAME },
   });
-  const fileInput = element('input', {
-    attributes: {
-      type: 'file',
-      accept: `.xlsx,${XLSX_TYPE}`,
-      'aria-label': 'เลือกไฟล์ Excel ที่กรอกแล้ว',
-    },
+  const chooser = createFileChooser({
+    label: 'เลือกไฟล์ Excel ที่กรอกแล้ว',
+    accept: `.xlsx,${XLSX_TYPE}`,
   });
+  const fileInput = chooser.input;
   const importButton = element('button', {
     className: 'button is-primary',
     text: 'นำเข้า',
@@ -300,17 +299,7 @@ export async function renderInitialImportPage(container, _params, context) {
         }),
         templateLink,
       ]),
-      element('section', { className: 'card' }, [
-        element('label', { className: 'field' }, [
-          element('span', {
-            className: 'field-label',
-            text: 'เลือกไฟล์ที่กรอกแล้ว (ระบบตรวจทันที)',
-          }),
-          fileInput,
-        ]),
-        message.element,
-        importButton,
-      ]),
+      element('section', { className: 'card' }, [chooser.element, message.element, importButton]),
       result,
       element('h2', { className: 'section-heading-title', text: 'ประวัติการนำเข้า' }),
       history,

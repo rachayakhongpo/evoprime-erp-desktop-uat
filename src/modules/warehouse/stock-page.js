@@ -1,3 +1,4 @@
+import { roleMenuAllows } from '../../app/menu-groups.js';
 /**
  * สต็อกคลัง / WIP / FG (mockup 11)
  * route: #/stock · #/stock/fg (เปิดแท็บ FG)
@@ -38,33 +39,45 @@ const RANGE_OPTIONS = [
 export async function renderStockPage(container, params, context) {
   const { dataService } = context;
   const position = context.sessionStore.getState().profile.positionCode;
-  const [stockResult, lotResult, locationResult, arrivalResult, skuResult, fgResult, levelResult] =
-    await Promise.all([
-      dataService.list('v_material_stock', { order: [['material_code', true]] }),
-      dataService.list('v_stock_lots', { order: [['received_at', true]] }),
-      dataService.list('storage_locations', {
-        filters: [['is_active', 'eq', true]],
-        order: [['sort_order', true]],
-      }),
-      dataService.list('v_material_arrivals', {
-        filters: [['status', 'eq', 'scheduled']],
-        order: [['expected_at', true]],
-      }),
-      dataService.list('skus', {
-        select: 'id, code, name, customers(name)',
-        filters: [['is_active', 'eq', true]],
-        order: [['code', true]],
-      }),
-      dataService.list('v_fg_stock_summary', { order: [['sku_code', true]] }),
-      dataService.list('sku_packaging_levels'),
-    ]);
+  const [
+    stockResult,
+    lotResult,
+    locationResult,
+    arrivalResult,
+    skuResult,
+    fgResult,
+    levelResult,
+    groupsResult,
+  ] = await Promise.all([
+    dataService.list('v_material_stock', { order: [['material_code', true]] }),
+    dataService.list('v_stock_lots', { order: [['received_at', true]] }),
+    dataService.list('storage_locations', {
+      filters: [['is_active', 'eq', true]],
+      order: [['sort_order', true]],
+    }),
+    dataService.list('v_material_arrivals', {
+      filters: [['status', 'eq', 'scheduled']],
+      order: [['expected_at', true]],
+    }),
+    dataService.list('skus', {
+      select: 'id, code, name, customers(name)',
+      filters: [['is_active', 'eq', true]],
+      order: [['code', true]],
+    }),
+    dataService.list('v_fg_stock_summary', { order: [['sku_code', true]] }),
+    dataService.list('sku_packaging_levels'),
+    dataService.list('v_materials', { select: 'id, material_group_name' }),
+  ]);
   const materials = stockResult.data ?? [];
   const lots = lotResult.data ?? [];
+  const groupNames = new Map(
+    (groupsResult.data ?? []).map((row) => [row.id, row.material_group_name])
+  );
   const levelsBySku = {};
   for (const row of levelResult.data ?? []) (levelsBySku[row.sku_id] ??= []).push(row);
 
   const state = {
-    tab: ['fg', 'packaging'].includes(params.tab) ? params.tab : 'raw_material',
+    tab: ['fg', 'packaging', 'wip'].includes(params.tab) ? params.tab : 'raw_material',
     locationId: null,
     search: '',
     skuId: '',
@@ -141,10 +154,8 @@ export async function renderStockPage(container, params, context) {
       const count =
         tab.key === 'fg'
           ? (fgResult.data ?? []).filter((row) => row.current_quantity > 0).length
-          : materials.filter(
-              (material) =>
-                tabForCategory(material.category_code) === tab.key && material.lot_count > 0
-            ).length;
+          : new Set(lots.filter((lot) => matchesTab(lot, tab.key)).map((lot) => lot.material_id))
+              .size;
       button.textContent = `${tab.label} ${count}`;
       button.setAttribute('aria-pressed', String(tab.key === state.tab));
     });
@@ -152,19 +163,21 @@ export async function renderStockPage(container, params, context) {
       button.setAttribute('aria-pressed', String(RANGE_OPTIONS[index].kind === state.range.kind))
     );
     customRange.hidden = state.range.kind !== 'custom';
-    materialFilterBlock.hidden = state.tab === 'fg';
+    materialFilterBlock.hidden = state.tab === 'fg' || state.tab === 'wip';
     renderLocationChips();
     renderActiveFilters();
     if (state.tab === 'fg') return renderFg();
     renderMaterials();
   };
 
-  const tabLots = () =>
-    lots.filter((lot) =>
-      state.tab === 'fg'
-        ? lot.lot_kind === 'fg'
-        : lot.lot_kind === 'material' && tabForCategory(lot.category_code) === state.tab
-    );
+  const matchesTab = (lot, tab) => {
+    if (tab === 'fg') return lot.lot_kind === 'fg';
+    if (lot.lot_kind !== 'material') return false;
+    if (tab === 'wip') return lot.category_code === 'raw_material' && lot.location_type === 'wip';
+    if (tab === 'raw_material' && lot.location_type === 'wip') return false;
+    return tabForCategory(lot.category_code) === tab;
+  };
+  const tabLots = () => lots.filter((lot) => matchesTab(lot, state.tab));
 
   const renderLocationChips = () => {
     const counts = {};
@@ -240,9 +253,10 @@ export async function renderStockPage(container, params, context) {
       (lotsByMaterial[lot.material_id] ??= []).push(lot);
     }
     const inTab = materials.filter((material) =>
-      bomMaterialIds
-        ? bomMaterialIds.has(material.material_id)
-        : tabForCategory(material.category_code) === state.tab
+      state.tab === 'wip'
+        ? Boolean(lotsByMaterial[material.material_id]?.length)
+        : tabForCategory(material.category_code) === state.tab &&
+          (!bomMaterialIds || bomMaterialIds.has(material.material_id))
     );
     const visible = inTab.filter((material) => {
       const materialLots = lotsByMaterial[material.material_id] ?? [];
@@ -255,26 +269,37 @@ export async function renderStockPage(container, params, context) {
         !(material.committed_quantity > 0)
       )
         return false;
-      return matchesStockSearch(state.search, material, materialLots);
+      return (
+        matchesStockSearch(state.search, material, materialLots) ||
+        Boolean(
+          state.search &&
+          groupNames.get(material.material_id)?.toLowerCase().includes(state.search.toLowerCase())
+        )
+      );
     });
-    replaceChildren(statsRow, [
-      statTile(
-        'สารในคลัง',
-        inTab.filter((material) => material.lot_count > 0).length,
-        'var(--color-teal)'
-      ),
-      statTile(
-        'ต่ำกว่าจุดสั่ง',
-        inTab.filter((material) => material.is_below_reorder).length,
-        'var(--color-red)'
-      ),
-      statTile(
-        'ใกล้หมดอายุ',
-        inTab.filter((material) => material.is_near_expiry).length,
-        'var(--color-gold)'
-      ),
-    ]);
-    if (state.skuId) {
+    replaceChildren(
+      statsRow,
+      state.tab === 'wip'
+        ? [statTile('สารใน WIP', visible.length, 'var(--color-purple)')]
+        : [
+            statTile(
+              'สารในคลัง',
+              inTab.filter((material) => material.lot_count > 0).length,
+              'var(--color-teal)'
+            ),
+            statTile(
+              'ต่ำกว่าจุดสั่ง',
+              inTab.filter((material) => material.is_below_reorder).length,
+              'var(--color-red)'
+            ),
+            statTile(
+              'ใกล้หมดอายุ',
+              inTab.filter((material) => material.is_near_expiry).length,
+              'var(--color-gold)'
+            ),
+          ]
+    );
+    if (state.skuId && state.tab !== 'wip') {
       const available = Object.fromEntries(
         materials.map((material) => [material.material_id, Number(material.available_quantity)])
       );
@@ -304,12 +329,13 @@ export async function renderStockPage(container, params, context) {
         String(first.received_at).localeCompare(String(second.received_at))
     );
     const chips = [];
-    if (material.is_below_reorder) chips.push(statusChip('ต่ำกว่าจุดสั่ง', 'red'));
+    const wip = state.tab === 'wip';
+    if (!wip && material.is_below_reorder) chips.push(statusChip('ต่ำกว่าจุดสั่ง', 'red'));
     if (material.is_near_expiry)
       chips.push(
         statusChip(`หมดอายุ ${formatThaiShortDate(material.nearest_expiry_date)}`, 'gold')
       );
-    if (!chips.length) chips.push(statusChip('ปกติ', 'teal'));
+    if (!chips.length) chips.push(statusChip(wip ? 'WIP' : 'ปกติ', wip ? 'purple' : 'teal'));
     const arrival = (arrivalResult.data ?? []).find((row) =>
       (row.material_codes ?? '').split(', ').includes(material.material_code)
     );
@@ -330,13 +356,24 @@ export async function renderStockPage(container, params, context) {
                 ? `${material.material_code} · ${material.material_name}`
                 : material.material_code,
             }),
+            groupNames.get(material.material_id)
+              ? element('span', {
+                  className: 'list-item-meta',
+                  text: `กลุ่มสาร: ${groupNames.get(material.material_id)}`,
+                })
+              : null,
             element('span', {
               className: 'list-item-meta',
-              text: `รวม ${quantityText(material.available_quantity, material.stock_unit)} · จองแล้ว ${formatNumber(material.committed_quantity, 4)} · ${
-                short
-                  ? `ขาด ${quantityText(-material.free_quantity, material.stock_unit)}`
-                  : `ว่าง ${quantityText(material.free_quantity, material.stock_unit)}`
-              } · ${material.lot_count} Lot`,
+              text: wip
+                ? `อยู่ใน WIP ${quantityText(
+                    sortedLots.reduce((total, lot) => total + Number(lot.quantity), 0),
+                    material.stock_unit
+                  )}`
+                : `รวม ${quantityText(material.available_quantity, material.stock_unit)} · จองแล้ว ${formatNumber(material.committed_quantity, 4)} · ${
+                    short
+                      ? `ขาด ${quantityText(-material.free_quantity, material.stock_unit)}`
+                      : `ว่าง ${quantityText(material.free_quantity, material.stock_unit)}`
+                  } · ${material.lot_count} Lot`,
               style: short ? { color: 'var(--color-red)', 'font-weight': '700' } : {},
             }),
           ]),
@@ -347,7 +384,7 @@ export async function renderStockPage(container, params, context) {
           ),
         ]),
         ...sortedLots.map((lot) => lotRow(lot, material.stock_unit)),
-        material.is_below_reorder && arrival
+        !wip && material.is_below_reorder && arrival
           ? element('div', {
               className: 'muted',
               text: `${arrival.purchase_order_number} นัดของเข้า ${formatThaiShortDate(arrival.expected_date)}`,
@@ -529,7 +566,18 @@ export async function renderStockPage(container, params, context) {
 
   tabButtons.forEach((button, index) =>
     button.addEventListener('click', () => {
-      state.tab = STOCK_TABS[index].key;
+      const tab = STOCK_TABS[index].key;
+      const path = {
+        raw_material: '/stock',
+        packaging: '/stock/packaging',
+        wip: '/stock/wip',
+        fg: '/stock/fg',
+      }[tab];
+      if (path && tab !== state.tab) {
+        window.location.hash = '#' + path;
+        return;
+      }
+      state.tab = tab;
       state.locationId = null;
       render();
     })
@@ -563,16 +611,26 @@ export async function renderStockPage(container, params, context) {
   container.append(
     subHeader({
       search: searchInput,
-      title: 'สต็อกคลัง / WIP',
+      title:
+        {
+          raw_material: 'สต็อกสาร RM',
+          wip: 'สต็อกสาร WIP',
+          packaging: 'สต็อก Packaging',
+          fg: 'สต็อก FG',
+        }[state.tab] ?? 'สต็อกคลัง',
       eyebrow: 'คลังสินค้า',
       backHref: '#/',
       actions: [
         statusChip('คำนวณสด', 'solid-teal'),
-        element('a', {
-          className: 'button is-compact',
-          text: 'ตัดสต็อค BOM',
-          attributes: { href: '#/stock/deductions' },
-        }),
+        ['raw_material', 'packaging'].includes(state.tab) &&
+        canWrite(position, 'materials') &&
+        roleMenuAllows(context.sessionStore.getState().profile, '/settings/data/materials')
+          ? element('a', {
+              className: 'button is-compact',
+              text: 'จัดการทะเบียน',
+              attributes: { href: '#/settings/data/materials' },
+            })
+          : null,
       ],
       below: [
         element(
@@ -600,16 +658,6 @@ export async function renderStockPage(container, params, context) {
       listElement,
       canWrite(position, 'stock_operations')
         ? element('div', { className: 'button-row' }, [
-            element('a', {
-              className: 'button',
-              text: 'รับของเข้า',
-              attributes: { href: '#/warehouse/receiving' },
-            }),
-            element('a', {
-              className: 'button',
-              text: 'จ่ายของตามใบเบิก',
-              attributes: { href: '#/requisitions' },
-            }),
             element('a', {
               className: 'button',
               text: 'คืนของ / ปรับยอด',

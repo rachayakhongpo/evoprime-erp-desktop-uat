@@ -260,6 +260,10 @@ export const ROUTES = [
   },
   { pattern: '/stock', render: renderStockPage },
   {
+    pattern: '/stock/wip',
+    render: (container, _params, context) => renderStockPage(container, { tab: 'wip' }, context),
+  },
+  {
     pattern: '/stock/packaging',
     render: (container, _params, context) =>
       renderStockPage(container, { tab: 'packaging' }, context),

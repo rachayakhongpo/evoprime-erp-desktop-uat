@@ -10,7 +10,8 @@ import { thaiDateKey } from '../../shared/utils/thai-format.js';
 export const RECEIPT_TOLERANCE_PERCENT = 2;
 
 export const STOCK_TABS = [
-  { key: 'raw_material', label: 'วัตถุดิบ', categories: ['raw_material'] },
+  { key: 'raw_material', label: 'RM', categories: ['raw_material'] },
+  { key: 'wip', label: 'WIP', categories: [] },
   { key: 'packaging', label: 'บรรจุภัณฑ์', categories: ['packaging', 'label', 'desiccant'] },
   { key: 'fg', label: 'สินค้า FG', categories: [] },
   { key: 'other', label: 'อื่น ๆ', categories: null }, // ประเภทที่เหลือทั้งหมด

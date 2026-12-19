@@ -16,7 +16,7 @@ export function createSessionStore({
   const state = { isReady: false, session: null, profile: null, profileErrorMessage: null };
   const listeners = new Set();
 
-  const notify = () => listeners.forEach((listener) => listener(state));
+  const notify = (change) => listeners.forEach((listener) => listener(state, change));
 
   let observedUserId = null;
   let revision = 0;
@@ -64,6 +64,12 @@ export function createSessionStore({
         });
       });
       notify();
+    },
+
+    updateProfileName(name, userId) {
+      if (!state.profile || !userId || state.session?.user.id !== userId) return;
+      state.profile = { ...state.profile, fullName: name };
+      notify('name');
     },
 
     async reloadProfile() {

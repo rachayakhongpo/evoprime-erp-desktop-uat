@@ -92,7 +92,14 @@ async function startApp() {
       });
     },
   });
-  context.sessionStore.subscribe(() => router.rerender());
+  context.sessionStore.subscribe(({ profile }, change) => {
+    if (change !== 'name') return router.rerender();
+    const label = document.querySelector('.desktop-profile');
+    if (label) {
+      label.textContent = profile.fullName;
+      label.title = profile.fullName;
+    }
+  });
 }
 
 startApp().catch((error) => {

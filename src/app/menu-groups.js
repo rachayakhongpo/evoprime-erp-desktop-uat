@@ -27,18 +27,13 @@ export const menuGroups = [
     'คลังสินค้าและสต็อก',
     'box',
     [
-      ['สต็อกสาร', '/stock'],
+      ['สต็อกสาร RM', '/stock'],
+      ['สต็อกสาร WIP', '/stock/wip'],
       ['สต็อก Packaging', '/stock/packaging'],
       ['สต็อก FG', '/stock/fg'],
-      ['BOM และการตั้งค่า Loss', '/warehouse/bom'],
-      ['สาร / วัสดุ', '/settings/data/materials'],
       ['กลุ่มสาร', '/settings/data/material-groups'],
-      ['รับสินค้า', '/warehouse/receiving'],
-      ['ใบเบิกวัตถุดิบ', '/requisitions'],
-      ['ตัดสต็อก BOM', '/stock/deductions'],
       ['SKU สินค้า', '/settings/data/skus'],
-      ['ห้องคลัง', '/settings/data/storage-locations'],
-      ['พิมพ์ป้าย QR', '/labels/qr'],
+      ['BOM และการตั้งค่า Loss', '/warehouse/bom'],
     ],
   ],
   [
@@ -102,15 +97,26 @@ export const menuGroups = [
   ],
 ];
 
+const warehouseGroup = menuGroups.findIndex(([label]) => label === 'Warehouse Management');
+const warehouseWorkflowRoutes = [
+  '/settings/data/materials',
+  '/warehouse/receiving',
+  '/requisitions',
+  '/stock/deductions',
+  '/settings/data/storage-locations',
+  '/labels/qr',
+].map((base) => ({ base, group: warehouseGroup }));
+
 export function roleMenuAllows(profile, path = '', operation = 'view') {
   if (!profile?.menuRules || profile.realPositionCode === 'developer') return true;
   const route = menuGroups
     .flatMap(([, , , items], group) => items.map(([, base]) => ({ base, group })))
+    .concat(warehouseWorkflowRoutes)
     .filter(({ base }) => path === base || path.startsWith(base + '/'))
     .sort((a, b) => b.base.length - a.base.length)[0];
   if (!route) return true;
   const rules = profile.menuRules;
-  const item = rules[route.base];
+  const item = rules[route.base] ?? (route.base === '/stock/wip' ? rules['/stock'] : undefined);
   return (
     rules['group:' + route.group] !== false && item?.view !== false && item?.[operation] !== false
   );

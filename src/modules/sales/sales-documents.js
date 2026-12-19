@@ -1,3 +1,4 @@
+import { createFileChooser } from '../../shared/ui/file-chooser.js';
 import { element } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 
@@ -5,9 +6,8 @@ const bucket = 'sales-documents';
 const extensions = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
 
 export function salesDocumentUpload({ context, targetId, kind, label, reload }) {
-  const input = element('input', {
-    attributes: { type: 'file', accept: Object.keys(extensions).join(','), required: true },
-  });
+  const chooser = createFileChooser({ label, accept: Object.keys(extensions).join(',') });
+  const input = chooser.input;
   const reference =
     kind === 'po' ? element('input', { attributes: { type: 'text', maxlength: '160' } }) : null;
   const message = createMessage();
@@ -20,7 +20,7 @@ export function salesDocumentUpload({ context, targetId, kind, label, reload }) 
     reference
       ? element('label', { className: 'field' }, ['เลข PO ที่ลูกค้าระบุ (ถ้ามี)', reference])
       : null,
-    element('label', { className: 'field' }, ['ไฟล์ PDF, JPG หรือ PNG ขนาดไม่เกิน 10 MB', input]),
+    chooser.element,
     message.element,
     save,
   ]);

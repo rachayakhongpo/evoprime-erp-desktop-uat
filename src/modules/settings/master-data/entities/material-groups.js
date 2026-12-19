@@ -19,7 +19,12 @@ export const MATERIAL_GROUPS_ENTITY = defineTableEntity({
   searchText: (row) => `${row.name} ${row.notes ?? ''}`,
   recordTitle: (values) => values.name,
   fields: (_context, { isNew }) => [
-    { name: 'name', label: 'ชื่อกลุ่มสาร (ลับ)', required: true },
+    {
+      name: 'name',
+      label: 'ชื่อกลุ่มสาร (ลับ)',
+      placeholder: 'เช่น สารช่วยไหล หรือสารให้ความหวาน',
+      required: true,
+    },
     { name: 'notes', label: 'หมายเหตุ', type: 'textarea' },
     ...activeField(isNew),
   ],

@@ -1,3 +1,4 @@
+import { createFileChooser } from '../../shared/ui/file-chooser.js';
 import { element } from '../../shared/ui/dom.js';
 import { createField, createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
@@ -24,13 +25,20 @@ export function renderAccountPage(container, _params, context) {
     });
     setBusy(save, false);
     if (!result.ok) return message.showError(result.errorMessage);
-    if (context.onEditSaved) await context.onEditSaved();
-    await context.sessionStore.reloadProfile();
+    const updated = typeof result.data === 'string' ? result.data : name.input.value.trim();
+    context.sessionStore.updateProfileName(updated, session.user.id);
+    if (!container.isConnected) return;
+    name.input.value = updated;
+    identityName.textContent = updated;
+    avatar.textContent = Array.from(updated)[0] ?? 'E';
+    confirmSaved(save);
   });
 
-  const image = element('input', {
-    attributes: { type: 'file', accept: 'image/png,image/webp', required: true },
+  const chooser = createFileChooser({
+    label: 'ไฟล์ลายเซ็น PNG หรือ WebP',
+    accept: 'image/png,image/webp',
   });
+  const image = chooser.input;
   const signatureStatus = createMessage();
   const signatureSave = element('button', {
     className: 'button is-primary',
@@ -38,7 +46,7 @@ export function renderAccountPage(container, _params, context) {
     attributes: { type: 'submit' },
   });
   const signatureForm = element('form', { className: 'form' }, [
-    element('label', { className: 'field' }, ['ไฟล์ลายเซ็น PNG หรือ WebP (ไม่เกิน 2 MB)', image]),
+    chooser.element,
     signatureStatus.element,
     signatureSave,
   ]);
@@ -61,24 +69,53 @@ export function renderAccountPage(container, _params, context) {
       const saved = await context.dataService.rpc('save_my_quote_signature', { path });
       if (!saved.ok) return signatureStatus.showError(saved.errorMessage);
       signatureForm.reset();
-      signatureStatus.showSuccess('บันทึกลายเซ็นแล้ว');
+      chooser.displaySelection([]);
+      if (container.isConnected) confirmSaved(signatureSave);
     } finally {
       setBusy(signatureSave, false);
     }
   });
+
+  const avatar = element('span', {
+    className: 'account-avatar',
+    text: Array.from(profile.fullName?.trim() || 'E')[0],
+    attributes: { 'aria-hidden': 'true' },
+  });
+  const identityName = element('h2', { text: profile.fullName ?? 'บัญชีของฉัน' });
+
+  function confirmSaved(trigger) {
+    const button = element('button', {
+      className: 'button is-primary is-compact',
+      text: 'ตกลง',
+      attributes: { type: 'button', autofocus: true },
+      on: { click: () => dialog.close() },
+    });
+    const dialog = element(
+      'dialog',
+      {
+        className: 'permissions-saved-dialog',
+        attributes: { 'aria-label': 'บันทึกสำเร็จ' },
+        on: {
+          close: () => {
+            dialog.remove();
+            trigger.focus();
+          },
+        },
+      },
+      [element('h2', { text: 'บันทึกสำเร็จ' }), button]
+    );
+    container.append(dialog);
+    dialog.showModal();
+  }
 
   container.append(
     subHeader({ title: 'บัญชีของฉัน', backHref: '#/', search: false }),
     pageBody([
       element('div', { className: 'account-workspace' }, [
         element('header', { className: 'account-identity' }, [
-          element('span', {
-            className: 'account-avatar',
-            text: Array.from(profile.fullName?.trim() || 'E')[0],
-            attributes: { 'aria-hidden': 'true' },
-          }),
+          avatar,
           element('div', {}, [
-            element('h2', { text: profile.fullName ?? 'บัญชีของฉัน' }),
+            identityName,
             element('p', {
               text: [profile.realPositionName, session.user.email].filter(Boolean).join(' · '),
             }),

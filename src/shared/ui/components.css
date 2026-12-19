@@ -2169,3 +2169,34 @@ details[open] > summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.file-chooser {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+}
+.file-chooser-field {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+.po-document-workspace {
+  display: grid;
+  gap: 0.25rem;
+}
+.po-document-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  gap: 0.5rem 1rem;
+  align-items: start;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--color-border);
+}
+.po-document-row .sales-document-upload {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .po-document-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -54,7 +54,7 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
       'aria-label': 'ค้นหา',
     },
   });
-  const listElement = element('div', { className: skuList ? 'list' : 'records-list' }, [
+  const listElement = element('div', { className: explicitActions ? 'list' : 'records-list' }, [
     emptyState('กำลังโหลด...'),
   ]);
   const countText = element('span', { className: 'section-heading-meta' });
@@ -64,21 +64,18 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
   container.append(
     subHeader({
       title: entity.titlePlural,
-      eyebrow: 'ข้อมูลหลัก',
+      eyebrow: skuList ? 'คลังสินค้าและสต็อก' : 'ข้อมูลหลัก',
       backHref: '#/settings',
       actions: [addButton],
       search: searchInput,
     }),
     pageBody(
-      skuList
+      explicitActions
         ? [listElement, pagination.footer]
         : [
             element('section', { className: 'card records-panel' }, [
-              explicitActions
-                ? null
-                : element('div', { className: 'records-toolbar' }, [countText]),
+              element('div', { className: 'records-toolbar' }, [countText]),
               listElement,
-              explicitActions ? pagination.footer : null,
             ]),
           ]
     )
@@ -119,9 +116,7 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
           return element(
             'div',
             {
-              className: skuList
-                ? 'card sales-list-record sku-list-record'
-                : 'records-row customer-record',
+              className: 'card sales-list-record sku-list-record',
             },
             [
               details,

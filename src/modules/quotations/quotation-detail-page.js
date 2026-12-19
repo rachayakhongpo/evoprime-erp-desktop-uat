@@ -447,53 +447,60 @@ export async function renderQuotationDetailPage(container, { id }, context) {
             ),
           ])
         : null,
-      element('div', { className: 'quotation-detail-overview' }, [
-        nextActions,
+      element('div', { className: 'quotation-detail-overview quotation-overview-clean' }, [
         element('section', { className: 'card quotation-context-card' }, [
-          element('div', { className: 'card-row' }, [
-            element('div', { className: 'card-title', text: quotation.customer_name }),
-            statusChip(status.label, status.tone),
+          element('div', { className: 'quotation-context-heading' }, [
+            element('h2', { className: 'card-section-title', text: quotation.customer_name }),
+            statusChip(
+              quotation.effective_status === 'draft' && approval ? approval.label : status.label,
+              quotation.effective_status === 'draft' && approval ? approval.tone : status.tone
+            ),
           ]),
-          approval
-            ? element('div', { className: 'quotation-approval-summary' }, [
-                statusChip(approval.label, approval.tone),
-                quotation.price_approval_status === 'rejected' && quotation.price_decision_note
-                  ? element('span', {
-                      className: 'quotation-rejection-reason',
-                      text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
-                    })
-                  : null,
-              ])
-            : null,
-          meta('วันที่เสนอ', formatDocumentDate(quotation.quoted_on)),
-          meta('ยืนราคาถึง', formatDocumentDate(quotation.valid_until)),
-          meta(
-            'กำหนดส่ง',
-            quotation.requested_delivery_date
-              ? formatDocumentDate(quotation.requested_delivery_date)
-              : null
+          element(
+            'dl',
+            { className: 'quotation-date-grid' },
+            [
+              ['วันที่เสนอ', formatDocumentDate(quotation.created_at ?? quotation.quoted_on)],
+              ['ยืนราคาถึง', formatDocumentDate(quotation.valid_until)],
+              [
+                'กำหนดส่ง',
+                quotation.requested_delivery_date
+                  ? formatDocumentDate(quotation.requested_delivery_date)
+                  : '—',
+              ],
+            ].map(([label, value]) =>
+              element('div', {}, [element('dt', { text: label }), element('dd', { text: value })])
+            )
           ),
-          showPrices ? commercialTerms(paymentDescription(quotation)) : null,
-          quotation.notes
-            ? element('p', { className: 'commercial-multiline', text: quotation.notes })
-            : null,
-          meta(
-            quotation.price_approval_status === 'approved'
-              ? 'ผู้บริหารที่อนุมัติ'
-              : 'ผู้บริหารที่พิจารณา',
-            quotation.price_decided_at
-              ? `${quotation.price_decided_by_name ?? '-'} · ${formatThaiDateTime(new Date(quotation.price_decided_at))}${quotation.price_approval_status !== 'rejected' && quotation.price_decision_note ? ` · ${quotation.price_decision_note}` : ''}`
-              : null
-          ),
-          meta('เหตุผลยกเลิก', quotation.cancel_reason),
-          !actions.decidePrice && quotation.customer_po_id
-            ? element('a', {
-                className: 'card-row menu-link',
-                text: `PO ลูกค้า ${quotation.customer_po_number}${quotation.customer_reference ? ` (PO ลูกค้า ${quotation.customer_reference})` : ''} →`,
-                attributes: { href: `#/customer-pos/${quotation.customer_po_id}` },
+          quotation.price_approval_status === 'rejected' && quotation.price_decision_note
+            ? element('p', {
+                className: 'quotation-rejection-reason',
+                text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
               })
             : null,
+          quotation.notes ||
+          quotation.price_decided_at ||
+          quotation.cancel_reason ||
+          (showPrices && paymentDescription(quotation))
+            ? element('details', { className: 'quotation-more-details' }, [
+                element('summary', { text: 'ข้อมูลเพิ่มเติม' }),
+                showPrices ? commercialTerms(paymentDescription(quotation)) : null,
+                quotation.notes
+                  ? element('p', { className: 'commercial-multiline', text: quotation.notes })
+                  : null,
+                meta(
+                  quotation.price_approval_status === 'approved'
+                    ? 'ผู้บริหารที่อนุมัติ'
+                    : 'ผู้บริหารที่พิจารณา',
+                  quotation.price_decided_at
+                    ? `${quotation.price_decided_by_name ?? '-'} · ${formatThaiDateTime(new Date(quotation.price_decided_at))}`
+                    : null
+                ),
+                meta('เหตุผลยกเลิก', quotation.cancel_reason),
+              ])
+            : null,
         ]),
+        nextActions,
       ]),
       element('section', { className: 'card' }, [
         itemTable(items, { showAgreed: true, showPrices }),
@@ -633,7 +640,7 @@ export async function renderQuotationPrintPage(container, { id }, context, appro
             ),
           ]),
           element('div', { className: 'quotation-paper-column' }, [
-            meta('วันที่', formatDocumentDate(quotation.quoted_on)),
+            meta('วันที่เสนอ', formatDocumentDate(quotation.created_at ?? quotation.quoted_on)),
             meta('ยืนราคาถึง', formatDocumentDate(quotation.valid_until)),
             meta(
               'กำหนดส่ง',

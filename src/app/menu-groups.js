@@ -5,7 +5,6 @@ export const menuGroups = [
     'users',
     [
       ['ลูกค้า', '/settings/data/customers'],
-      ['SKU สินค้า', '/settings/data/skus'],
       ['ใบเสนอราคา', '/quotations'],
       ['PO / SO ลูกค้า', '/customer-pos'],
     ],
@@ -35,6 +34,7 @@ export const menuGroups = [
       ['ใบเบิกวัตถุดิบ', '/requisitions'],
       ['ตัดสต็อก BOM', '/stock/deductions'],
       ['สินค้าสำเร็จรูป', '/stock/fg'],
+      ['SKU สินค้า', '/settings/data/skus'],
       ['ห้องคลัง', '/settings/data/storage-locations'],
       ['พิมพ์ป้าย QR', '/labels/qr'],
     ],

@@ -2053,3 +2053,43 @@ details[open] > summary {
     grid-row: 2;
   }
 }
+
+.quotation-context-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.quotation-date-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.7rem 0;
+}
+.quotation-date-grid > div {
+  background: #f7f5fb;
+  border-radius: 0.55rem;
+  padding: 0.65rem 0.8rem;
+}
+.quotation-date-grid dt {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+.quotation-date-grid dd {
+  margin: 0.2rem 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.quotation-more-details > summary {
+  cursor: pointer;
+  color: var(--color-text-secondary);
+}
+.quotation-more-details[open] > summary {
+  margin-bottom: 0.65rem;
+}
+@media (min-width: 1200px) {
+  .quotation-detail-overview.quotation-overview-clean {
+    grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 1fr);
+  }
+}

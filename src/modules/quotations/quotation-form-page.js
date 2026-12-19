@@ -12,17 +12,21 @@ import { element, emptyState } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { baseUnitsPerLevel } from '../../shared/utils/packaging-units.js';
-import { formatMoney, formatNumber } from '../../shared/utils/thai-format.js';
+import {
+  formatDocumentDate,
+  formatMoney,
+  formatNumber,
+  thaiDateKey,
+} from '../../shared/utils/thai-format.js';
 import { loadSkuOptions } from '../customers/customer-po-item-rows.js';
 import {
   checkPrice,
   defaultValidUntil,
+  DEFAULT_VALID_DAYS,
   lineTotals,
   quotationTotals,
   readQuotationRows,
 } from './quotation-helpers.js';
-
-const todayKey = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 
 function field(label, control, hint) {
   return element('label', { className: 'field' }, [
@@ -83,9 +87,38 @@ export async function renderQuotationFormPage(container, { id }, context) {
     node.value = value ?? '';
     return node;
   };
-  const validUntil = input('date', existing?.valid_until ?? defaultValidUntil(todayKey()), {
-    'aria-label': 'ยืนราคาถึง',
+  const creationDate = existing?.created_at
+    ? thaiDateKey(existing.created_at)
+    : existing?.quoted_on;
+  const startDate = () => creationDate ?? thaiDateKey(new Date());
+  const storedDays = existing?.valid_until
+    ? (Date.parse(existing.valid_until) - Date.parse(startDate())) / 86400000
+    : DEFAULT_VALID_DAYS;
+  const validityDays = input('number', Math.max(0, storedDays), {
+    min: '0',
+    step: '1',
+    required: true,
+    inputmode: 'numeric',
   });
+  const expiryPreview = element('output', {
+    className: 'field-hint',
+    attributes: { 'aria-live': 'polite' },
+  });
+  const readDays = () => {
+    const days = validityDays.valueAsNumber;
+    if (!validityDays.checkValidity() || !Number.isSafeInteger(days)) return null;
+    const result = new Date(Date.parse(startDate()) + days * 86400000);
+    return Number.isNaN(result.getTime()) || result.getUTCFullYear() > 9999 ? null : days;
+  };
+  const updateExpiry = () => {
+    const days = readDays();
+    expiryPreview.textContent =
+      days === null
+        ? 'กรุณากรอกจำนวนวันให้ถูกต้อง'
+        : `วันที่เสนอ ${formatDocumentDate(startDate())} · ยืนราคาถึง ${formatDocumentDate(defaultValidUntil(startDate(), days))}`;
+  };
+  validityDays.addEventListener('input', updateExpiry);
+  updateExpiry();
   const deliveryDate = input('date', existing?.requested_delivery_date, {
     'aria-label': 'กำหนดส่ง',
   });
@@ -296,7 +329,8 @@ export async function renderQuotationFormPage(container, { id }, context) {
   saveButton.addEventListener('click', async () => {
     message.clear();
     if (!customerSelect.value) return message.showError('เลือกลูกค้า');
-    if (!validUntil.value) return message.showError('กรอกวันยืนราคา');
+    const days = readDays();
+    if (days === null) return message.showError('กรอกจำนวนวันยืนราคาเป็นจำนวนเต็ม');
     const { items, errorMessage } = readQuotationRows(
       rows.map((row) => ({
         skuId: row.skuSelect.value,
@@ -319,23 +353,20 @@ export async function renderQuotationFormPage(container, { id }, context) {
       );
     }
     setBusy(saveButton, true);
-    const result = await dataService.rpc(
-      id ? 'revise_quotation_payment_details' : 'save_quotation_payment_details',
-      {
-        ...(id ? { expected_revision: existing.revision ?? 0 } : {}),
-        target_id: id ?? null,
-        customer_ref: customerSelect.value,
-        valid_through: validUntil.value,
-        line_items: items,
-        planned_delivery: deliveryDate.value || null,
-        vat: Number(vatInput.value || 0),
-        payment_note: termsInput.value,
-        document_note: notesInput.value,
-        deposit: showPrices ? Number(deposit.value) : null,
-        before_delivery: showPrices ? Number(beforeDelivery.value) : null,
-        credit: showPrices ? Number(credit.value) : null,
-      }
-    );
+    const result = await dataService.rpc('save_quotation_by_validity_days', {
+      expected_revision: id ? (existing.revision ?? 0) : null,
+      target_id: id ?? null,
+      customer_ref: customerSelect.value,
+      validity_days: days,
+      line_items: items,
+      planned_delivery: deliveryDate.value || null,
+      vat: Number(vatInput.value || 0),
+      payment_note: termsInput.value,
+      document_note: notesInput.value,
+      deposit: showPrices ? Number(deposit.value) : null,
+      before_delivery: showPrices ? Number(beforeDelivery.value) : null,
+      credit: showPrices ? Number(credit.value) : null,
+    });
     setBusy(saveButton, false);
     if (!result.ok) return message.showError(result.errorMessage);
     if (context.onEditSaved) return context.onEditSaved();
@@ -355,7 +386,10 @@ export async function renderQuotationFormPage(container, { id }, context) {
             element('h2', { className: 'card-section-title', text: 'ข้อมูลเอกสาร' }),
             element('div', { className: 'field-grid' }, [
               field('ลูกค้า', customerSelect),
-              field('ยืนราคาถึง', validUntil),
+              element('div', { className: 'field' }, [
+                field('ยืนราคา (วัน)', validityDays),
+                expiryPreview,
+              ]),
               field('กำหนดส่ง', deliveryDate),
               showPrices ? field('VAT (%)', vatInput) : null,
             ]),

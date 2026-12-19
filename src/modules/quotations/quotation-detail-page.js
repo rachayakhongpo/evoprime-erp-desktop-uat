@@ -500,53 +500,56 @@ export async function renderQuotationDetailPage(container, { id }, context) {
             ),
           ])
         : null,
-      element('section', { className: 'card quotation-context-card' }, [
-        element('div', { className: 'quotation-context-heading' }, [
-          element('h2', { className: 'card-section-title', text: quotation.customer_name }),
-          statusChip(
-            quotation.effective_status === 'draft' && approval ? approval.label : status.label,
-            quotation.effective_status === 'draft' && approval ? approval.tone : status.tone
-          ),
-        ]),
-        element(
-          'dl',
-          { className: 'quotation-date-grid' },
-          [
-            ['วันที่เสนอ', formatDocumentDate(quotation.created_at ?? quotation.quoted_on)],
-            ['ยืนราคาถึง', formatDocumentDate(quotation.valid_until)],
+      element('div', { className: 'quotation-action-layout' }, [
+        element('section', { className: 'card quotation-context-card' }, [
+          element('div', { className: 'quotation-context-heading' }, [
+            element('h2', { className: 'card-section-title', text: quotation.customer_name }),
+            statusChip(
+              quotation.effective_status === 'draft' && approval ? approval.label : status.label,
+              quotation.effective_status === 'draft' && approval ? approval.tone : status.tone
+            ),
+          ]),
+          element(
+            'dl',
+            { className: 'quotation-date-grid' },
             [
-              'กำหนดส่ง',
-              quotation.requested_delivery_date
-                ? formatDocumentDate(quotation.requested_delivery_date)
-                : '—',
-            ],
-          ].map(([label, value]) =>
-            element('div', {}, [element('dt', { text: label }), element('dd', { text: value })])
-          )
-        ),
-        quotation.price_approval_status === 'rejected' && quotation.price_decision_note
-          ? element('p', {
-              className: 'quotation-rejection-reason',
-              text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
-            })
-          : null,
-        quotation.price_decided_at
-          ? element('div', { className: 'quotation-approval-stamp' }, [
-              element('strong', {
-                text: quotation.price_approval_status === 'approved' ? 'ผู้อนุมัติ' : 'ผู้พิจารณา',
-              }),
-              element('span', { text: quotation.price_decided_by_name ?? '—' }),
-              element('time', {
-                text: `${formatDocumentDate(quotation.price_decided_at)} · ${approvalTime.format(new Date(quotation.price_decided_at))}`,
-                attributes: { datetime: quotation.price_decided_at },
-              }),
-            ])
-          : null,
-        showPrices ? commercialTerms(paymentDescription(quotation)) : null,
-        quotation.notes ? meta('หมายเหตุ', quotation.notes) : null,
-        meta('เหตุผลยกเลิก', quotation.cancel_reason),
+              ['วันที่เสนอ', formatDocumentDate(quotation.created_at ?? quotation.quoted_on)],
+              ['ยืนราคาถึง', formatDocumentDate(quotation.valid_until)],
+              [
+                'กำหนดส่ง',
+                quotation.requested_delivery_date
+                  ? formatDocumentDate(quotation.requested_delivery_date)
+                  : '—',
+              ],
+            ].map(([label, value]) =>
+              element('div', {}, [element('dt', { text: label }), element('dd', { text: value })])
+            )
+          ),
+          quotation.price_approval_status === 'rejected' && quotation.price_decision_note
+            ? element('p', {
+                className: 'quotation-rejection-reason',
+                text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
+              })
+            : null,
+          quotation.price_decided_at
+            ? element('div', { className: 'quotation-approval-stamp' }, [
+                element('strong', {
+                  text:
+                    quotation.price_approval_status === 'approved' ? 'ผู้อนุมัติ' : 'ผู้พิจารณา',
+                }),
+                element('span', { text: quotation.price_decided_by_name ?? '—' }),
+                element('time', {
+                  text: `${formatDocumentDate(quotation.price_decided_at)} · ${approvalTime.format(new Date(quotation.price_decided_at))}`,
+                  attributes: { datetime: quotation.price_decided_at },
+                }),
+              ])
+            : null,
+          showPrices ? commercialTerms(paymentDescription(quotation)) : null,
+          quotation.notes ? meta('หมายเหตุ', quotation.notes) : null,
+          meta('เหตุผลยกเลิก', quotation.cancel_reason),
+        ]),
+        nextActions,
       ]),
-      nextActions,
       element('section', { className: 'card' }, [
         itemTable(items, { showAgreed: true, showPrices }),
         showPrices ? totalsBlock(quotation) : null,

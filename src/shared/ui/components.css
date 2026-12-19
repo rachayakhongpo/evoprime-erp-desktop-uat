@@ -2345,3 +2345,69 @@ details[open] > summary {
     grid-template-columns: 1fr;
   }
 }
+
+.sales-edit-workspace {
+  display: grid;
+  gap: 0.85rem;
+  width: min(100%, 48rem);
+  margin-inline: auto;
+}
+.sales-edit-identity {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 0;
+}
+.sales-edit-identity strong {
+  font-size: 1.05rem;
+}
+.sales-edit-card .sales-document-upload {
+  margin-bottom: 0;
+}
+.so-edit-card .sales-edit-identity {
+  padding: 0 0 0.85rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.so-edit-reference,
+.so-edit-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  gap: 0.85rem;
+}
+.so-edit-notes textarea {
+  min-height: 7rem;
+}
+.quotation-action-layout {
+  display: grid;
+  gap: 0.9rem;
+  align-items: start;
+}
+@media (min-width: 950px) {
+  .quotation-action-layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr);
+  }
+}
+.quotation-action-layout .quotation-workflow-step {
+  grid-template-columns: 1fr;
+  gap: 0.35rem;
+}
+.quotation-action-layout .quotation-workflow-step h3 {
+  padding: 0;
+}
+.stock-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.6rem;
+  padding-block: 0.65rem;
+  border-block: 1px solid var(--color-border);
+}
+.stock-filter-bar > :is(.field, .stock-date-filter) {
+  flex: 0 1 14rem;
+}
+.stock-filter-bar > .field-grid {
+  flex-basis: 100%;
+}
+.stock-filter-actions {
+  margin-inline-start: auto;
+}

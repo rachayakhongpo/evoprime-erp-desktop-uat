@@ -161,7 +161,7 @@ export async function renderEntityFormPage(
             className: 'card-section-title',
             text: `ข้อมูล${space}${titleSingular}`,
           }),
-          !writable
+          !writable && !(viewOnly && entity.key === 'material-groups')
             ? element('p', {
                 className: 'muted',
                 text: viewOnly ? `ดูข้อมูล${titleSingular}` : 'ตำแหน่งของคุณดูได้อย่างเดียว',

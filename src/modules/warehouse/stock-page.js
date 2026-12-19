@@ -4,7 +4,6 @@ import { roleMenuAllows } from '../../app/menu-groups.js';
 import { canWrite } from '../../shared/constants/write-permissions.js';
 import { element, emptyState, replaceChildren, statusChip } from '../../shared/ui/dom.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
-import { canScanQr, scanQrCode } from '../../shared/ui/qr-code.js';
 import { formatNumber, formatThaiShortDate } from '../../shared/utils/thai-format.js';
 import {
   describeLotStatus,
@@ -12,10 +11,8 @@ import {
   matchesStockSearch,
   quantityText,
   receivedWithin,
-  STOCK_TABS,
   tabForCategory,
 } from './inventory-helpers.js';
-import { labelToLotNumber } from '../shipping/shipping-helpers.js';
 
 const LOCATION_ORDER = { main: 1, quarantine: 2, wip: 3, awaiting_packing: 4, fg: 5, scrap: 6 };
 const RANGE_OPTIONS = [
@@ -37,12 +34,23 @@ export async function renderStockPage(container, params, context) {
           ['material_id', true],
         ],
       }),
-      dataService.list('v_stock_lots', { order: [['received_at', true]] }),
+      listAllRows(dataService, 'v_stock_lots', {
+        order: [
+          ['received_at', true],
+          ['lot_id', true],
+          ['location_id', true],
+        ],
+      }),
       dataService.list('storage_locations', {
         filters: [['is_active', 'eq', true]],
         order: [['sort_order', true]],
       }),
-      dataService.list('v_fg_stock_summary', { order: [['sku_code', true]] }),
+      listAllRows(dataService, 'v_fg_stock_summary', {
+        order: [
+          ['sku_code', true],
+          ['sku_id', true],
+        ],
+      }),
       dataService.list('sku_packaging_levels'),
       dataService.list('v_materials', { select: 'id, material_group_name' }),
     ]);
@@ -61,8 +69,6 @@ export async function renderStockPage(container, params, context) {
     range: { kind: 'all' },
   };
 
-  const tabs = STOCK_TABS.filter(({ key }) => key !== 'other');
-  const tabButtons = tabs.map(() => element('button', { attributes: { type: 'button' } }));
   const locationRow = element('select', { attributes: { 'aria-label': 'พื้นที่จัดเก็บ' } });
   const searchInput = element('input', {
     attributes: {
@@ -70,11 +76,6 @@ export async function renderStockPage(container, params, context) {
       placeholder: 'ค้นหารหัส ชื่อ หรือเลข Lot',
       'aria-label': 'ค้นหาสต็อก',
     },
-  });
-  const scanButton = element('button', {
-    className: 'button is-compact',
-    text: 'สแกน QR',
-    attributes: { type: 'button', hidden: !canScanQr() },
   });
   const rangeSelect = element(
     'select',
@@ -91,9 +92,8 @@ export async function renderStockPage(container, params, context) {
     fromInput,
     toInput,
   ]);
-  const pagination = createListPagination(() => renderMaterials());
+  const pagination = createListPagination(() => render());
   const statsRow = element('div', { className: 'stat-grid' });
-  const countLine = element('div', { className: 'muted' });
   const listElement = element('div', { className: 'list' });
 
   const materialFilterBlock = element('div', { className: 'stock-date-filter' }, [
@@ -104,16 +104,6 @@ export async function renderStockPage(container, params, context) {
   ]);
 
   const render = () => {
-    tabButtons.forEach((button, index) => {
-      const tab = tabs[index];
-      const count =
-        tab.key === 'fg'
-          ? (fgResult.data ?? []).filter((row) => row.current_quantity > 0).length
-          : new Set(lots.filter((lot) => matchesTab(lot, tab.key)).map((lot) => lot.material_id))
-              .size;
-      button.textContent = `${tab.label} ${count}`;
-      button.setAttribute('aria-pressed', String(tab.key === state.tab));
-    });
     rangeSelect.value = state.range.kind;
     customRange.hidden = state.range.kind !== 'custom' || state.tab === 'fg';
     materialFilterBlock.hidden = state.tab === 'fg';
@@ -178,8 +168,7 @@ export async function renderStockPage(container, params, context) {
             ),
           ]
     );
-    const displayed = state.tab === 'raw_material' ? pagination.slice(visible) : visible;
-    countLine.textContent = `แสดง ${visible.length} จาก ${inTab.length} รายการ`;
+    const displayed = pagination.slice(visible);
     replaceChildren(
       listElement,
       displayed.length
@@ -329,11 +318,31 @@ export async function renderStockPage(container, params, context) {
       ),
       statTile('Lot FG', fgLots.length, 'var(--color-teal)'),
     ]);
-    countLine.textContent = `แสดง ${visible.length} จาก ${summaries.length} รายการ FG`;
+    const query = state.search.trim().toLowerCase();
+    const waitingLots = lots.filter(
+      (lot) =>
+        lot.lot_kind === 'wip_fg' &&
+        (!state.locationId || lot.location_id === state.locationId) &&
+        `${lot.lot_number} ${lot.sku_code}`.toLowerCase().includes(query)
+    );
+    const displayed = pagination.slice([
+      ...visible.map((row) => ({ row })),
+      ...waitingLots.map((lot) => ({ lot })),
+    ]);
     replaceChildren(
       listElement,
-      visible.length
-        ? visible.map((row) => {
+      displayed.length
+        ? displayed.map(({ row, lot }) => {
+            if (lot) {
+              return element('div', { className: 'card stock-record' }, [
+                statusChip('รอแพ็ค (WIP-FG)', 'purple'),
+                lotRow(
+                  lot,
+                  null,
+                  `${lot.sku_code} · ${formatFgQuantity(levelsBySku[lot.sku_id], lot.quantity)}`
+                ),
+              ]);
+            }
             const levels = levelsBySku[row.sku_id];
             const skuLots = fgLots.filter((lot) => lot.sku_id === row.sku_id);
             return element('div', { className: 'card stock-record' }, [
@@ -360,60 +369,10 @@ export async function renderStockPage(container, params, context) {
               ),
             ]);
           })
-        : [emptyState(fgResult.ok ? 'ยังไม่มีสินค้า FG ในคลัง' : fgResult.errorMessage)]
+        : [emptyState(fgResult.ok ? 'ไม่พบสินค้า FG ตามตัวกรอง' : fgResult.errorMessage)]
     );
-    // ผลผลิตจากปิด Batch (Lot WIP-FG) ในห้องรอแพ็ค — ยังไม่ใช่ FG (ชุด 10)
-    const query = state.search.trim().toLowerCase();
-    const waitingLots = lots.filter(
-      (lot) =>
-        lot.lot_kind === 'wip_fg' &&
-        (!state.locationId || lot.location_id === state.locationId) &&
-        `${lot.lot_number} ${lot.sku_code}`.toLowerCase().includes(query)
-    );
-    if (waitingLots.length) {
-      listElement.append(
-        element(
-          'div',
-          { className: 'card is-accent', style: { '--card-accent': 'var(--color-purple)' } },
-          [
-            element('div', { className: 'card-row' }, [
-              element('span', {
-                className: 'list-item-title',
-                text: `รอแพ็ค (WIP-FG) ${waitingLots.length} Lot`,
-              }),
-              statusChip('ยังไม่ใช่ FG', 'purple'),
-            ]),
-            ...waitingLots.map((lot) =>
-              lotRow(
-                lot,
-                null,
-                `${lot.sku_code} · ${formatFgQuantity(levelsBySku[lot.sku_id], lot.quantity)}`
-              )
-            ),
-          ]
-        )
-      );
-    }
   };
 
-  tabButtons.forEach((button, index) =>
-    button.addEventListener('click', () => {
-      const tab = tabs[index].key;
-      const path = {
-        raw_material: '/stock',
-        packaging: '/stock/packaging',
-        wip: '/stock/wip',
-        fg: '/stock/fg',
-      }[tab];
-      if (path && tab !== state.tab) {
-        window.location.hash = '#' + path;
-        return;
-      }
-      state.tab = tab;
-      state.locationId = null;
-      render();
-    })
-  );
   const applyFilters = () => {
     pagination.reset();
     render();
@@ -444,20 +403,6 @@ export async function renderStockPage(container, params, context) {
     state.search = searchInput.value;
     applyFilters();
   });
-  scanButton.addEventListener('click', async () => {
-    const code = await scanQrCode().catch(() => null);
-    if (!code) return;
-    // ป้าย FG ต่อลัง = "FG-2611-004-01#C12/66" → ตัดหลัง # เหลือเลข Lot
-    const lotNumber = labelToLotNumber(code);
-    const lot = lots.find((row) => row.lot_number === lotNumber);
-    if (lot) window.location.hash = `#/stock/lots/${lot.lot_id}`;
-    else {
-      searchInput.value = code;
-      state.search = code;
-      applyFilters();
-    }
-  });
-
   const profile = context.sessionStore.getState().profile;
   const stockPath = state.tab === 'packaging' ? '/stock/packaging' : '/stock';
   const addPath = state.tab === 'packaging' ? '/stock/packaging/new' : '/stock/rm/new';
@@ -487,22 +432,12 @@ export async function renderStockPage(container, params, context) {
             })
           : null,
       ],
-      below: [
-        element(
-          'div',
-          { className: 'chip-scroll stock-tabs' },
-          tabButtons.map((button) => {
-            button.className = 'chip-choice';
-            return button;
-          })
-        ),
-      ],
     }),
     pageBody([
       statsRow,
       element(
         'section',
-        { className: 'card stock-filter-bar', attributes: { 'aria-label': 'ตัวกรองสต็อก' } },
+        { className: 'stock-filter-bar', attributes: { 'aria-label': 'ตัวกรองสต็อก' } },
         [
           element('label', { className: 'field' }, [
             element('span', { className: 'field-label', text: 'พื้นที่จัดเก็บ' }),
@@ -510,7 +445,6 @@ export async function renderStockPage(container, params, context) {
           ]),
           materialFilterBlock,
           element('div', { className: 'stock-filter-actions' }, [
-            scanButton,
             element('button', {
               className: 'button is-compact',
               text: 'ล้างตัวกรอง',
@@ -529,9 +463,8 @@ export async function renderStockPage(container, params, context) {
           customRange,
         ]
       ),
-      state.tab === 'raw_material' ? null : countLine,
       listElement,
-      state.tab === 'raw_material' ? pagination.footer : null,
+      pagination.footer,
     ])
   );
   render();

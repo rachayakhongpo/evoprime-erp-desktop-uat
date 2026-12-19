@@ -51,16 +51,16 @@ export async function renderSalesOrderPage(container, { id }, context) {
       ]),
     ];
   };
-  const [address, addressField] = field('textarea', 'ที่อยู่ลูกค้าบน SO', snapshot.address, {
+  const [address, addressField] = field('textarea', 'ที่อยู่ลูกค้า', snapshot.address, {
     maxlength: '2000',
   });
   const [delivery, deliveryField] = field(
     'input',
-    'กำหนดส่งบน SO',
+    'กำหนดส่ง',
     Object.hasOwn(snapshot, 'document_delivery') ? snapshot.document_delivery : snapshot.delivery,
     { type: 'date' }
   );
-  const [note, noteField] = field('textarea', 'หมายเหตุบน SO', snapshot.note, {
+  const [note, noteField] = field('textarea', 'หมายเหตุ', snapshot.note, {
     maxlength: '3000',
   });
   const message = createMessage();
@@ -69,23 +69,33 @@ export async function renderSalesOrderPage(container, { id }, context) {
     text: 'บันทึก SO',
     attributes: { type: 'submit' },
   });
-  const form = element('form', { className: 'card form commercial-editor' }, [
-    element('h2', { className: 'card-section-title', text: 'ข้อมูลบนใบสั่งขาย' }),
-    element('div', { className: 'commercial-editor-fields' }, [
-      deliveryField,
-      addressField,
-      noteField,
-    ]),
-    message.element,
-    element('div', { className: 'commercial-editor-actions' }, [
-      element('a', {
-        className: 'button is-compact',
-        text: 'ยกเลิก',
-        attributes: { href: viewHref },
-      }),
-      save,
-    ]),
-  ]);
+  const form = element(
+    'form',
+    { className: 'card form commercial-editor sales-edit-card so-edit-card' },
+    [
+      element('header', { className: 'sales-edit-identity' }, [
+        element('span', { className: 'muted', text: 'ลูกค้า' }),
+        element('strong', { text: snapshot.customer || '—' }),
+      ]),
+      element('div', { className: 'so-edit-reference' }, [
+        element('div', { className: 'field' }, [
+          element('span', { className: 'field-label', text: 'เลข PO ลูกค้า' }),
+          element('strong', { text: snapshot.reference || '—' }),
+        ]),
+        deliveryField,
+      ]),
+      element('div', { className: 'so-edit-notes' }, [addressField, noteField]),
+      message.element,
+      element('div', { className: 'commercial-editor-actions' }, [
+        element('a', {
+          className: 'button is-compact',
+          text: 'ยกเลิก',
+          attributes: { href: viewHref },
+        }),
+        save,
+      ]),
+    ]
+  );
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     setBusy(save, true);
@@ -108,13 +118,7 @@ export async function renderSalesOrderPage(container, { id }, context) {
         backHref: viewHref,
         search: false,
       }),
-      pageBody([
-        element('section', { className: 'card po-editor-handoff' }, [
-          element('strong', { text: snapshot.customer ?? '—' }),
-          element('span', { className: 'muted', text: `PO ลูกค้า ${snapshot.reference || '—'}` }),
-        ]),
-        form,
-      ])
+      pageBody([element('div', { className: 'sales-edit-workspace' }, [form])])
     );
     return;
   }

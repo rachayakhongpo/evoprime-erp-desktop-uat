@@ -35,13 +35,19 @@ export async function renderCustomerPoDetailPage(
   };
   const [poResult, itemResult, progressResult, skuOptions, followupResult] = await Promise.all([
     dataService.getById('customer_purchase_orders', id, '*, customers(name)'),
-    dataService.list('customer_po_items', {
-      select: '*, skus(code, name)',
-      filters: [['customer_po_id', 'eq', id]],
-      order: [['sort_order', true]],
-    }),
-    dataService.list('v_customer_po_item_progress', { filters: [['customer_po_id', 'eq', id]] }),
-    loadSkuOptions(context),
+    edit
+      ? { data: [] }
+      : dataService.list('customer_po_items', {
+          select: '*, skus(code, name)',
+          filters: [['customer_po_id', 'eq', id]],
+          order: [['sort_order', true]],
+        }),
+    edit
+      ? { data: [] }
+      : dataService.list('v_customer_po_item_progress', {
+          filters: [['customer_po_id', 'eq', id]],
+        }),
+    edit ? null : loadSkuOptions(context),
     dataService.list('sales_document_followups', {
       filters: [['customer_po_id', 'eq', id]],
       limit: 1,
@@ -90,6 +96,65 @@ export async function renderCustomerPoDetailPage(
     (Boolean(session?.user?.id) && followup?.quotation_created_by === session.user.id) ||
     po.created_by === session?.user?.id ||
     ['executive', 'chief_accountant', 'planner'].includes(position);
+  if (edit) {
+    const viewHref = `#/customer-pos/${id}/view`;
+    const editable = followupResult.ok && canManageDocuments && po.status === 'open';
+    const attachment =
+      editable && waitingForPo
+        ? { kind: 'po', title: 'ไฟล์ PO จากลูกค้า', label: 'บันทึก PO และสร้าง SO' }
+        : editable && followup?.so_snapshot && !followup.signed_so_path
+          ? { kind: 'so', title: 'ไฟล์ SO ที่ลูกค้าเซ็น', label: 'บันทึก SO ที่เซ็น' }
+          : null;
+    container.append(
+      subHeader({
+        title: 'แก้ไข PO / SO ลูกค้า',
+        eyebrow: po.document_number,
+        backHref: viewHref,
+        search: false,
+        actions: [
+          editable && followup?.so_snapshot && !followup.signed_so_path
+            ? element('a', {
+                className: 'button is-compact',
+                text: 'แก้ไขใบสั่งขาย',
+                attributes: { href: `#/customer-pos/${id}/so?edit=1` },
+              })
+            : null,
+        ],
+      }),
+      pageBody([
+        element('div', { className: 'sales-edit-workspace' }, [
+          element('header', { className: 'sales-edit-identity' }, [
+            element('span', { className: 'muted', text: 'ลูกค้า' }),
+            element('strong', { text: po.customers?.name ?? '—' }),
+          ]),
+          editable && !followup?.customer_po_path ? renderPoMetadataEditor(po, context) : null,
+          attachment
+            ? element('section', { className: 'card sales-edit-card' }, [
+                element('h2', { className: 'card-section-title', text: attachment.title }),
+                salesDocumentUpload({
+                  context,
+                  targetId: id,
+                  kind: attachment.kind,
+                  label: attachment.label,
+                  reload,
+                }),
+              ])
+            : null,
+          !editable
+            ? emptyState(
+                followupResult.ok
+                  ? 'เอกสารนี้ไม่สามารถแก้ไขได้'
+                  : 'โหลดเอกสารไม่ได้ กรุณาลองอีกครั้ง'
+              )
+            : followup?.signed_so_path
+              ? emptyState('ได้รับ SO ที่เซ็นแล้ว เอกสารถูกล็อก')
+              : null,
+        ]),
+      ])
+    );
+    return;
+  }
+
   const progressByItem = Object.fromEntries(
     (progressResult.data ?? []).map((row) => [row.customer_po_item_id, row])
   );
@@ -205,25 +270,6 @@ export async function renderCustomerPoDetailPage(
     subHeader({ title: po.document_number, eyebrow: 'PO / SO ลูกค้า', backHref: '#/customer-pos' }),
     pageBody([
       headerCard,
-      edit && !canManageDocuments ? emptyState('บัญชีนี้ไม่มีสิทธิ์แก้ไข PO') : null,
-      edit &&
-      canManageDocuments &&
-      po.status === 'open' &&
-      followup?.customer_po_path &&
-      followup.so_snapshot &&
-      !followup.signed_so_path
-        ? element('section', { className: 'card po-editor-handoff' }, [
-            element('h2', { className: 'card-section-title', text: 'ใบสั่งขาย (SO)' }),
-            element('a', {
-              className: 'button is-compact',
-              text: 'แก้ไขข้อมูล SO',
-              attributes: { href: `#/customer-pos/${id}/so?edit=1` },
-            }),
-          ])
-        : null,
-      edit && canManageDocuments && po.status === 'open' && !followup?.customer_po_path
-        ? renderPoMetadataEditor(po, context)
-        : null,
       !followupResult.ok
         ? element('p', { text: 'โหลดเอกสารไม่ได้ กรุณาลองเปิดหน้าอีกครั้ง' })
         : null,
@@ -455,8 +501,8 @@ function renderPoMetadataEditor(po, { dataService }) {
     text: 'บันทึกข้อมูล PO',
     attributes: { type: 'submit' },
   });
-  const form = element('form', { className: 'card form commercial-editor' }, [
-    element('h2', { className: 'card-section-title', text: 'แก้ไขข้อมูล PO' }),
+  const form = element('form', { className: 'card form commercial-editor sales-edit-card' }, [
+    element('h2', { className: 'card-section-title', text: 'ข้อมูล PO' }),
     element('div', { className: 'commercial-editor-fields' }, [
       setup('เลข PO ของลูกค้า', 'reference', po.customer_reference, 'text'),
       setup('กำหนดส่ง', 'delivery', po.requested_delivery_date, 'date'),

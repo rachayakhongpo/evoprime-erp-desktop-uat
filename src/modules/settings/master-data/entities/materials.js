@@ -99,19 +99,33 @@ export const MATERIALS_ENTITY = defineTableEntity({
             },
           ]
         : []),
-      {
-        name: 'category_code',
-        label: 'ประเภท',
-        type: 'select',
-        required: true,
-        options: stockTab
-          ? categoryOptions.filter(({ value }) => tabForCategory(value) === stockTab)
-          : categoryOptions,
-        defaultValue: stockTab,
-      },
+      ...(stockTab === 'raw_material' && showSecrets
+        ? [
+            {
+              name: 'material_group_id',
+              label: 'กลุ่มสาร',
+              type: 'select',
+              options: groupOptions,
+            },
+          ]
+        : []),
+      ...(stockTab === 'raw_material'
+        ? []
+        : [
+            {
+              name: 'category_code',
+              label: 'ประเภท',
+              type: 'select',
+              required: true,
+              options: stockTab
+                ? categoryOptions.filter(({ value }) => tabForCategory(value) === stockTab)
+                : categoryOptions,
+              defaultValue: stockTab,
+            },
+          ]),
       {
         name: 'stock_unit',
-        label: 'หน่วยนับ/ราคา/BOM',
+        label: 'หน่วยนับในสต็อก',
         type: 'select',
         required: true,
         options: STOCK_UNIT_OPTIONS,
@@ -147,12 +161,16 @@ export const MATERIALS_ENTITY = defineTableEntity({
       },
       ...(showSecrets && stockTab !== 'packaging'
         ? [
-            {
-              name: 'material_group_id',
-              label: 'กลุ่มสาร (ลับ)',
-              type: 'select',
-              options: groupOptions,
-            },
+            ...(stockTab === 'raw_material'
+              ? []
+              : [
+                  {
+                    name: 'material_group_id',
+                    label: 'กลุ่มสาร (ลับ)',
+                    type: 'select',
+                    options: groupOptions,
+                  },
+                ]),
             { name: 'secret_notes', label: 'หมายเหตุ (ลับ)', type: 'textarea' },
           ]
         : []),
@@ -206,7 +224,7 @@ export const MATERIALS_ENTITY = defineTableEntity({
       // เพิ่มสาร + ชื่อจริงในคำสั่งเดียว (ล้มทั้งคู่ถ้าส่วนใดผิด) → ได้ Code ใหม่
       return context.dataService.rpc('create_material_with_owner', {
         material_name: values.material_name,
-        category: values.category_code,
+        category: stockTab === 'raw_material' ? 'raw_material' : values.category_code,
         unit: values.stock_unit,
         group_id: values.material_group_id ?? null,
         secret_notes: values.secret_notes ?? null,

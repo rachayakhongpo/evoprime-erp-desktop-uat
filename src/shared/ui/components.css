@@ -2200,3 +2200,78 @@ details[open] > summary {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.account-profile-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+}
+.account-profile-panel h3 {
+  margin: 0;
+}
+.account-profile-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+}
+.account-profile-form > .button {
+  align-self: end;
+  margin-top: auto;
+}
+.account-profile-form .file-chooser {
+  min-height: 2.6rem;
+  align-content: center;
+}
+.quotation-workflow-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.65rem;
+}
+.quotation-workflow-steps:empty {
+  display: none;
+}
+.quotation-workflow-step {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.7rem;
+  padding: 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+}
+.quotation-workflow-step h3 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+.quotation-workflow-step .sales-document-upload {
+  margin: 0;
+}
+.stock-tabs {
+  padding-bottom: 0.25rem;
+}
+.stock-filters > summary,
+.stock-lots > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.stock-filter-content {
+  display: grid;
+  gap: 0.65rem;
+  padding-top: 0.85rem;
+}
+.stock-filter-content > .button {
+  justify-self: start;
+}
+.stock-record {
+  display: grid;
+  gap: 0.65rem;
+}
+.stock-lots {
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.65rem;
+}
+.stock-lots .card-row {
+  padding-block: 0.6rem;
+}

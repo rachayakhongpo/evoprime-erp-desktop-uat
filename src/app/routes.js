@@ -177,6 +177,11 @@ export const ROUTES = [
   { pattern: '/settings/data/:entity/:id', render: renderEntityFormPage },
   { pattern: '/settings/skus/:id', render: renderSkuDetailPage },
   {
+    pattern: '/settings/data/skus/:id/view',
+    render: (container, params, context) =>
+      renderSkuDetailPage(container, { ...params, viewOnly: true }, context),
+  },
+  {
     pattern: '/settings/skus/:skuId/formula',
     render: renderBomFormulaEditorPage,
     allowedPositions: WRITE_PERMISSIONS.bom_formula,
@@ -268,6 +273,14 @@ export const ROUTES = [
     render: (container, _params, context) =>
       renderStockPage(container, { tab: 'packaging' }, context),
   },
+  ...[
+    ['/stock/rm/new', 'raw_material'],
+    ['/stock/packaging/new', 'packaging'],
+  ].map(([pattern, stockTab]) => ({
+    pattern,
+    render: (container, _params, context) =>
+      renderEntityFormPage(container, { entity: 'materials', stockTab }, context),
+  })),
   { pattern: '/warehouse/bom', render: renderWarehouseBomPage },
   {
     pattern: '/stock/fg',

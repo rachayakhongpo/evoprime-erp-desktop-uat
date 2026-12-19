@@ -28,7 +28,7 @@ export function nextBomVersion(boms) {
   return boms.reduce((highest, bom) => Math.max(highest, bom.version), 0) + 1;
 }
 
-export async function renderSkuDetailPage(container, { id }, context) {
+export async function renderSkuDetailPage(container, { id, viewOnly = false }, context) {
   const { dataService, sessionStore } = context;
   const position = sessionStore.getState().profile.positionCode;
   const reload = () => renderAgain(container, id, context);
@@ -62,7 +62,9 @@ export async function renderSkuDetailPage(container, { id }, context) {
         ? statusChip(`BOM v${activeBom.version} ใช้งาน`, 'teal')
         : statusChip('ยังไม่มี BOM ใช้งาน', 'red'),
     ]),
+    sku.is_active === false ? statusChip('ปิดใช้งาน', 'red') : null,
     sku.description ? element('div', { className: 'card-subtitle', text: sku.description }) : null,
+    !viewOnly &&
     canWrite(position, 'skus') &&
     roleMenuAllows(sessionStore.getState().profile, '/settings/data/skus', 'edit')
       ? editIcon(`#/settings/data/skus/${id}`, `แก้ข้อมูลสินค้า`)
@@ -81,10 +83,10 @@ export async function renderSkuDetailPage(container, { id }, context) {
           { className: 'list' },
           boms.map((bom) =>
             element(
-              'a',
+              viewOnly ? 'div' : 'a',
               {
                 className: 'card-row menu-link',
-                attributes: { href: `#/settings/boms/${bom.id}` },
+                attributes: viewOnly ? {} : { href: `#/settings/boms/${bom.id}` },
               },
               [
                 element('div', { className: 'list-item-main' }, [
@@ -103,7 +105,7 @@ export async function renderSkuDetailPage(container, { id }, context) {
           )
         ),
   ]);
-  if (canWrite(position, 'bom_formula')) {
+  if (!viewOnly && canWrite(position, 'bom_formula')) {
     bomSection.append(
       element('a', {
         className: 'button is-primary is-compact',
@@ -124,13 +126,13 @@ export async function renderSkuDetailPage(container, { id }, context) {
       renderPackagingSection({
         sku,
         levelRows: levelResult.data ?? [],
-        writable: canWrite(position, 'sku_packaging_levels'),
+        writable: !viewOnly && canWrite(position, 'sku_packaging_levels'),
         context,
         onSaved: reload,
       }),
       bomSection,
       canWrite(position, 'sku_prices')
-        ? await renderSalePriceSection(sku, levelResult.data ?? [], context, reload)
+        ? await renderSalePriceSection(sku, levelResult.data ?? [], context, reload, viewOnly)
         : null,
     ])
   );
@@ -141,7 +143,7 @@ function renderAgain(container, id, context) {
   return renderSkuDetailPage(container, { id }, context);
 }
 
-async function renderSalePriceSection(sku, levelRows, context, reload) {
+async function renderSalePriceSection(sku, levelRows, context, reload, viewOnly) {
   const prices = await context.dataService.list('sku_prices', {
     filters: [['sku_id', 'eq', sku.id]],
     order: [
@@ -200,8 +202,10 @@ async function renderSalePriceSection(sku, levelRows, context, reload) {
         ? `ล่าสุด ${formatNumber(latest.unit_price, 4)} บาท/${unitName(latest.packaging_level)} (ตั้งแต่ ${formatThaiShortDate(latest.effective_from)})`
         : 'ยังไม่ได้ตั้งราคาขาย',
     }),
-    levels.length === 0
-      ? element('div', { className: 'muted', text: 'ตั้งหน่วยบรรจุก่อนจึงตั้งราคาได้' })
-      : form,
+    viewOnly
+      ? null
+      : levels.length === 0
+        ? element('div', { className: 'muted', text: 'ตั้งหน่วยบรรจุก่อนจึงตั้งราคาได้' })
+        : form,
   ]);
 }

@@ -4,6 +4,7 @@
  * route: #/settings/data/:entity/new และ #/settings/data/:entity/:id
  * กติกาสำคัญ: ตำแหน่งที่แก้ไม่ได้ → เห็นฟอร์มแบบอ่านอย่างเดียว ไม่มีปุ่มบันทึก
  */
+import { roleMenuAllows } from '../../../app/menu-groups.js';
 import { createTagEditor } from '../../../shared/ui/tag-editor.js';
 import { canWrite } from '../../../shared/constants/write-permissions.js';
 import { element, emptyState } from '../../../shared/ui/dom.js';
@@ -22,7 +23,7 @@ const TAG_ENTITY_TYPES = { customers: 'customer', skus: 'sku' };
 
 export async function renderEntityFormPage(
   container,
-  { entity: entityKey, id, viewOnly = false },
+  { entity: entityKey, id, viewOnly = false, stockTab },
   context
 ) {
   const entity = findEntity(entityKey);
@@ -34,8 +35,27 @@ export async function renderEntityFormPage(
   const space = entity.key === 'suppliers' ? ' ' : '';
   const isNew = id === undefined;
   const { profile } = context.sessionStore.getState();
-  const writable = !viewOnly && canWrite(profile.positionCode, entity.permissionResource);
-  const listHref = `#/settings/data/${entity.key}`;
+  const entityPath = `/settings/data/${entity.key}`;
+  const operation = isNew ? 'add' : 'edit';
+  const writable =
+    !viewOnly &&
+    canWrite(profile.positionCode, entity.permissionResource) &&
+    roleMenuAllows(profile, entityPath, operation);
+  const listHref = stockTab
+    ? stockTab === 'packaging'
+      ? '#/stock/packaging'
+      : '#/stock'
+    : `#${entityPath}`;
+  const titleSingular =
+    stockTab === 'packaging'
+      ? 'บรรจุภัณฑ์'
+      : stockTab === 'raw_material'
+        ? 'สาร RM'
+        : entity.titleSingular;
+  if (stockTab && !writable) {
+    container.append(emptyState('ตำแหน่งของคุณไม่มีสิทธิ์เพิ่มรายการนี้'));
+    return;
+  }
 
   let values = {};
   if (!isNew) {
@@ -50,7 +70,7 @@ export async function renderEntityFormPage(
     values = loaded.data;
   }
 
-  const definitions = (await entity.fields(context, { isNew })).map((definition) => ({
+  const definitions = (await entity.fields(context, { isNew, stockTab })).map((definition) => ({
     ...definition,
     readOnly: definition.readOnly || !writable,
   }));
@@ -118,15 +138,15 @@ export async function renderEntityFormPage(
   const message = createMessage();
   const saveButton = element('button', {
     className: 'button is-primary',
-    text: isNew ? `บันทึก${entity.titleSingular}ใหม่` : 'บันทึกการแก้ไข',
+    text: isNew ? `บันทึก${titleSingular}ใหม่` : 'บันทึกการแก้ไข',
     attributes: { type: 'submit', form: `form-${entity.key}` },
   });
   form.id = `form-${entity.key}`;
 
   container.append(
     subHeader({
-      title: isNew ? `เพิ่ม${space}${entity.titleSingular}` : entity.recordTitle(values),
-      eyebrow: entity.titlePlural,
+      title: isNew ? `เพิ่ม${space}${titleSingular}` : entity.recordTitle(values),
+      eyebrow: stockTab ? 'คลังสินค้า' : entity.titlePlural,
       backHref: listHref,
     }),
     pageBody([
@@ -139,7 +159,7 @@ export async function renderEntityFormPage(
         [
           element('h2', {
             className: 'card-section-title',
-            text: `ข้อมูล${space}${entity.titleSingular}`,
+            text: `ข้อมูล${space}${titleSingular}`,
           }),
           !writable
             ? element('p', {

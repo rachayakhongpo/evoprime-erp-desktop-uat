@@ -5,6 +5,7 @@
  *   ตำแหน่งอื่นไม่มีเมนูนี้ และฐานข้อมูลไม่ส่งข้อมูลให้อยู่แล้ว (RLS)
  */
 import { canSeeMaterialNames } from '../../../../shared/constants/formula-visibility.js';
+import { listAllRows } from '../../../../shared/ui/list-pagination.js';
 import { activeField, defineTableEntity, inactiveChips } from '../entity-defaults.js';
 
 export const MATERIAL_GROUPS_ENTITY = defineTableEntity({
@@ -14,6 +15,14 @@ export const MATERIAL_GROUPS_ENTITY = defineTableEntity({
   titleSingular: 'กลุ่มสาร',
   permissionResource: 'material_groups',
   isVisibleTo: (positionCode) => canSeeMaterialNames(positionCode),
+  loadList(context) {
+    return listAllRows(context.dataService, 'material_groups', {
+      order: [
+        ['name', true],
+        ['id', true],
+      ],
+    });
+  },
   searchPlaceholder: 'ค้นหาชื่อกลุ่ม',
   listItem: (row) => ({ title: row.name, meta: row.notes, chips: inactiveChips(row) }),
   searchText: (row) => `${row.name} ${row.notes ?? ''}`,

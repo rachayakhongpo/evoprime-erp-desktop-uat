@@ -21,9 +21,11 @@ it('points to price entry before suggesting that a draft be sent', async () => {
   };
 
   await renderQuotationDetailPage(container, { id: 'quote' }, { sessionStore, dataService });
-  expect(container.querySelector('.workflow-next a.quiet-icon-action')).toBeNull();
-  expect(container.querySelector('.workflow-next').textContent).toContain('ใส่ราคา');
-  expect(container.querySelector('.workflow-next').textContent).not.toContain('ส่งใบเสนอราคา');
+  expect(container.querySelector('.quotation-workflow-card a.quiet-icon-action')).toBeNull();
+  expect(container.querySelector('.quotation-workflow-card').textContent).toContain('ใส่ราคา');
+  expect(container.querySelector('.quotation-workflow-card').textContent).not.toContain(
+    'ส่งใบเสนอราคา'
+  );
 });
 
 it('shows permitted document operations without an expandable menu', async () => {
@@ -36,6 +38,7 @@ it('shows permitted document operations without an expandable menu', async () =>
     quoted_on: '2026-12-06',
     valid_until: '2026-12-31',
     missing_price_count: 0,
+    price_approval_status: 'approved',
   };
   const sessionStore = { getState: () => ({ profile: { positionCode: 'executive' } }) };
   const dataService = {
@@ -44,8 +47,9 @@ it('shows permitted document operations without an expandable menu', async () =>
     rpc: async () => ({ ok: true, data: [] }),
   };
   await renderQuotationDetailPage(container, { id: 'quote' }, { sessionStore, dataService });
-  const toolbar = container.querySelector('.quotation-action-bar');
+  const toolbar = container.querySelector('.quotation-workflow-step');
   expect(toolbar.closest('details')).toBeNull();
+  expect(toolbar.textContent).toContain('บันทึกว่าเสนอลูกค้าแล้ว');
   expect(toolbar.textContent).not.toContain('คัดลอกเป็นใบใหม่');
   expect(container.querySelector('.sub-header').textContent).toContain('พรีวิว / พิมพ์ A4');
   expect(toolbar.textContent).not.toContain('ยกเลิกเอกสาร');

@@ -15,7 +15,11 @@ export function renderAccountPage(container, _params, context) {
     text: 'บันทึกชื่อ',
     attributes: { type: 'submit' },
   });
-  const form = element('form', { className: 'form' }, [name.wrapper, message.element, save]);
+  const form = element('form', { className: 'form account-profile-form' }, [
+    name.wrapper,
+    message.element,
+    save,
+  ]);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -45,8 +49,11 @@ export function renderAccountPage(container, _params, context) {
     text: 'บันทึกลายเซ็น',
     attributes: { type: 'submit' },
   });
-  const signatureForm = element('form', { className: 'form' }, [
-    chooser.element,
+  const signatureForm = element('form', { className: 'form account-profile-form' }, [
+    element('div', { className: 'field' }, [
+      element('span', { className: 'field-label', text: 'ไฟล์ลายเซ็น' }),
+      chooser.element,
+    ]),
     signatureStatus.element,
     signatureSave,
   ]);
@@ -121,8 +128,11 @@ export function renderAccountPage(container, _params, context) {
             }),
           ]),
         ]),
-        element('section', { className: 'card' }, [element('h3', { text: 'ข้อมูลส่วนตัว' }), form]),
-        element('section', { className: 'card' }, [
+        element('section', { className: 'card account-profile-panel' }, [
+          element('h3', { text: 'ข้อมูลส่วนตัว' }),
+          form,
+        ]),
+        element('section', { className: 'card account-profile-panel' }, [
           element('h3', { text: 'ลายเซ็น' }),
           signatureForm,
         ]),

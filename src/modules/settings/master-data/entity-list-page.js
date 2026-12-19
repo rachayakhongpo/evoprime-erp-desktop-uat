@@ -32,6 +32,7 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
   const space = entity.key === 'suppliers' ? ' ' : '';
   const customerList = entity.key === 'customers';
   const skuList = entity.key === 'skus';
+  const paged = customerList || skuList || entity.key === 'material-groups';
   const explicitActions = customerList || skuList;
   const entityPath = `/settings/data/${entity.key}`;
   const canEditRecord = writable && roleMenuAllows(profile, entityPath, 'edit');
@@ -74,9 +75,10 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
         ? [listElement, pagination.footer]
         : [
             element('section', { className: 'card records-panel' }, [
-              element('div', { className: 'records-toolbar' }, [countText]),
+              paged ? null : element('div', { className: 'records-toolbar' }, [countText]),
               listElement,
             ]),
+            paged ? pagination.footer : null,
           ]
     )
   );
@@ -92,8 +94,8 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     const visibleRows = rows.filter((row) =>
       matchesSearch(entity.searchText(row), searchInput.value)
     );
-    const displayedRows = explicitActions ? pagination.slice(visibleRows) : visibleRows;
-    if (!explicitActions) countText.textContent = `${visibleRows.length} รายการ`;
+    const displayedRows = paged ? pagination.slice(visibleRows) : visibleRows;
+    if (!paged) countText.textContent = `${visibleRows.length} รายการ`;
     if (visibleRows.length === 0) {
       replaceChildren(listElement, [
         emptyState(
@@ -126,14 +128,12 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
                   className: 'quiet-icon-action',
                   iconHtml: ICONS.eye,
                   attributes: {
-                    href: customerList ? `${href}/view` : href,
+                    href: `#${entityPath}/${row.id}/view`,
                     title: 'ดูข้อมูล',
                     'aria-label': `ดูข้อมูล ${item.title}`,
                   },
                 }),
-                customerList && canEditRecord
-                  ? editIcon(`#${entityPath}/${row.id}`, `แก้ไข ${item.title}`)
-                  : null,
+                canEditRecord ? editIcon(`#${entityPath}/${row.id}`, `แก้ไข ${item.title}`) : null,
               ]),
             ]
           );

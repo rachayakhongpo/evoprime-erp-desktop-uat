@@ -16,6 +16,7 @@ import { canWrite } from '../../../../shared/constants/write-permissions.js';
 import { element } from '../../../../shared/ui/dom.js';
 import { createFormField, createMessage, setBusy } from '../../../../shared/ui/form-helpers.js';
 import { formatNumber, formatThaiShortDate } from '../../../../shared/utils/thai-format.js';
+import { tabForCategory } from '../../../warehouse/inventory-helpers.js';
 import { activeField, defineTableEntity, inactiveChips } from '../entity-defaults.js';
 
 export const STOCK_UNIT_OPTIONS = [
@@ -68,7 +69,7 @@ export const MATERIALS_ENTITY = defineTableEntity({
   searchText: (row) => `${row.code} ${row.material_name ?? ''} ${row.category_name}`,
   recordTitle: (values) => values.code ?? 'สาร',
 
-  async fields(context, { isNew }) {
+  async fields(context, { isNew, stockTab }) {
     const position = positionOf(context);
     const showSecrets = canSeeMaterialNames(position);
     const [{ categoryOptions, groupOptions }, customers] = await Promise.all([
@@ -84,7 +85,7 @@ export const MATERIALS_ENTITY = defineTableEntity({
         ? [
             {
               name: 'material_name',
-              label: 'ชื่อสารจริง (ลับ)',
+              label: stockTab === 'packaging' ? 'ชื่อบรรจุภัณฑ์' : 'ชื่อสารจริง (ลับ)',
               required: true,
               hint: 'เห็นเฉพาะผู้บริหาร R&D จัดซื้อ คลัง QC ผู้จัดการโรงงาน',
             },
@@ -95,7 +96,10 @@ export const MATERIALS_ENTITY = defineTableEntity({
         label: 'ประเภท',
         type: 'select',
         required: true,
-        options: categoryOptions,
+        options: stockTab
+          ? categoryOptions.filter(({ value }) => tabForCategory(value) === stockTab)
+          : categoryOptions,
+        defaultValue: stockTab,
       },
       {
         name: 'stock_unit',
@@ -111,7 +115,7 @@ export const MATERIALS_ENTITY = defineTableEntity({
         min: 0,
         hint: 'ยอดใช้ได้ต่ำกว่านี้ หน้าสต็อกเตือน "ต่ำกว่าจุดสั่ง" · ว่าง = ไม่เตือน',
       },
-      ...(showSecrets
+      ...(showSecrets && stockTab !== 'packaging'
         ? [
             {
               name: 'material_group_id',
@@ -122,14 +126,18 @@ export const MATERIALS_ENTITY = defineTableEntity({
             { name: 'secret_notes', label: 'หมายเหตุ (ลับ)', type: 'textarea' },
           ]
         : []),
-      {
-        name: 'packaging_owner_id',
-        label: 'ลูกค้าเจ้าของบรรจุภัณฑ์',
-        type: 'select',
-        options: (customers.data ?? []).map((row) => ({ value: row.id, label: row.name })),
-        readOnly: !customers.ok,
-        hint: 'ใช้กับบรรจุภัณฑ์ ฉลาก และกันชื้น · เว้นว่างสำหรับสต็อกกลาง',
-      },
+      ...(stockTab === 'raw_material'
+        ? []
+        : [
+            {
+              name: 'packaging_owner_id',
+              label: 'ลูกค้าเจ้าของบรรจุภัณฑ์',
+              type: 'select',
+              options: (customers.data ?? []).map((row) => ({ value: row.id, label: row.name })),
+              readOnly: !customers.ok,
+              hint: 'ใช้กับบรรจุภัณฑ์ ฉลาก และกันชื้น · เว้นว่างสำหรับสต็อกกลาง',
+            },
+          ]),
       ...activeField(isNew),
     ];
   },

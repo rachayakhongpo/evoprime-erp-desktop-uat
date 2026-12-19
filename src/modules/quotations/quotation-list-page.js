@@ -6,7 +6,7 @@ import { roleMenuAllows } from '../../app/menu-groups.js';
  * route: #/quotations · #/quotations/tab/:tab
  * แท็บ: ร่าง · ส่งแล้ว · ยืนยันแล้ว · หมดอายุ · ทั้งหมด · ปุ่ม "+ ใบเสนอราคา"
  */
-import { editIcon, viewIcon } from '../../shared/ui/icon-actions.js';
+import { disabledEditIcon, editIcon, viewIcon } from '../../shared/ui/icon-actions.js';
 import { canWrite } from '../../shared/constants/write-permissions.js';
 import { element, emptyState, replaceChildren, statusChip } from '../../shared/ui/dom.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
@@ -16,6 +16,7 @@ import { PRICE_APPROVAL_LABELS, QUOTATION_STATUSES, QUOTATION_TABS } from './quo
 export function quotationCard(quotation, editable = false) {
   const status = QUOTATION_STATUSES[quotation.effective_status] ?? QUOTATION_STATUSES.draft;
   const approval = PRICE_APPROVAL_LABELS[quotation.price_approval_status];
+  const displayStatus = quotation.effective_status === 'draft' && approval ? approval : status;
   const detail = element('div', { className: 'quotation-list-detail' }, [
     element('div', { className: 'card-row' }, [
       element('div', { className: 'list-item-main' }, [
@@ -40,15 +41,9 @@ export function quotationCard(quotation, editable = false) {
             .join(' · '),
         }),
       ]),
-      quotation.price_approval_status === 'pending'
-        ? statusChip('รอผู้บริหารอนุมัติ', 'gold')
-        : statusChip(status.label, status.tone),
     ]),
     approval
       ? element('div', { className: 'quotation-approval-summary' }, [
-          quotation.price_approval_status === 'pending'
-            ? null
-            : statusChip(approval.label, approval.tone),
           quotation.price_approval_status === 'approved' && quotation.price_decided_by_name
             ? element('span', { text: `อนุมัติโดย ${quotation.price_decided_by_name}` })
             : null,
@@ -66,16 +61,19 @@ export function quotationCard(quotation, editable = false) {
     {
       className:
         quotation.price_approval_status === 'pending'
-          ? 'card list-item quotation-list-record quotation-list-pending'
-          : 'card list-item quotation-list-record',
+          ? 'card list-item quotation-list-record document-list-record quotation-list-pending'
+          : 'card list-item quotation-list-record document-list-record',
     },
     [
       detail,
+      element('div', { className: 'document-list-status' }, [
+        statusChip(displayStatus.label, displayStatus.tone),
+      ]),
       element('div', { className: 'record-list-actions' }, [
         viewIcon(`#/quotations/${quotation.id}`, `ดูใบเสนอราคา ${quotation.document_number}`),
         editable
           ? editIcon(`#/quotations/${quotation.id}/edit`, `แก้ไข ${quotation.document_number}`)
-          : null,
+          : disabledEditIcon(`แก้ไข ${quotation.document_number} ไม่ได้`),
       ]),
     ]
   );

@@ -1,4 +1,4 @@
-import { editIcon, viewIcon } from '../../shared/ui/icon-actions.js';
+import { disabledEditIcon, editIcon, viewIcon } from '../../shared/ui/icon-actions.js';
 import { createListPagination, listAllRows } from '../../shared/ui/list-pagination.js';
 import { searchTerms } from '../../shared/ui/page-search.js';
 import { customerPoDocumentStatus } from '../sales/sales-documents.js';
@@ -77,7 +77,7 @@ export async function renderCustomerPoListPage(container, _params, context) {
             return element(
               'article',
               {
-                className: 'card sales-list-record',
+                className: 'card sales-list-record document-list-record',
                 attributes: { 'data-record-id': po.id },
                 dataset: {
                   pageSearchText: [
@@ -95,39 +95,41 @@ export async function renderCustomerPoListPage(container, _params, context) {
                 },
               },
               [
-                element('div', { className: 'card-row' }, [
+                element('div', { className: 'list-item-main' }, [
                   element('div', {
                     className: 'card-title',
                     text: `${po.document_number} — ${po.customers?.name ?? ''}`,
                   }),
-                  statusChip(status.label, status.tone),
-                  element('div', { className: 'record-list-actions' }, [
-                    viewIcon(`#/customer-pos/${po.id}/view`, `ดู PO ${po.document_number}`),
-                    po.status === 'open' &&
-                    (canWrite(position, 'customer_purchase_orders') ||
-                      ['chief_accountant'].includes(position) ||
-                      (session?.user?.id &&
-                        [
-                          po.created_by,
-                          followup?.assigned_sales_id,
-                          followup?.quotation_created_by,
-                        ].includes(session.user.id)))
-                      ? editIcon(`#/customer-pos/${po.id}/edit`, `แก้ไข PO ${po.document_number}`)
-                      : null,
-                  ]),
+                  element('div', {
+                    className: 'card-subtitle',
+                    text: [
+                      summarizePoItems(po.customer_po_items ?? []),
+                      po.customer_reference ? `อ้างอิง ${po.customer_reference}` : null,
+                      po.requested_delivery_date
+                        ? `กำหนดส่ง ${formatDocumentDate(po.requested_delivery_date)}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
+                  }),
                 ]),
-                element('div', {
-                  className: 'card-subtitle',
-                  text: [
-                    summarizePoItems(po.customer_po_items ?? []),
-                    po.customer_reference ? `อ้างอิง ${po.customer_reference}` : null,
-                    po.requested_delivery_date
-                      ? `กำหนดส่ง ${formatDocumentDate(po.requested_delivery_date)}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · '),
-                }),
+                element('div', { className: 'document-list-status' }, [
+                  statusChip(status.label, status.tone),
+                ]),
+                element('div', { className: 'record-list-actions' }, [
+                  viewIcon(`#/customer-pos/${po.id}/view`, `ดู PO ${po.document_number}`),
+                  po.status === 'open' &&
+                  (canWrite(position, 'customer_purchase_orders') ||
+                    ['chief_accountant'].includes(position) ||
+                    (session?.user?.id &&
+                      [
+                        po.created_by,
+                        followup?.assigned_sales_id,
+                        followup?.quotation_created_by,
+                      ].includes(session.user.id)))
+                    ? editIcon(`#/customer-pos/${po.id}/edit`, `แก้ไข PO ${po.document_number}`)
+                    : disabledEditIcon(`แก้ไข PO ${po.document_number} ไม่ได้`),
+                ]),
               ]
             );
           })

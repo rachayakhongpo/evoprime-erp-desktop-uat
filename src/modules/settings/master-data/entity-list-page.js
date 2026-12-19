@@ -1,3 +1,4 @@
+import { createListPagination } from '../../../shared/ui/list-pagination.js';
 import { editIcon } from '../../../shared/ui/icon-actions.js';
 import { roleMenuAllows } from '../../../app/menu-groups.js';
 /**
@@ -30,7 +31,8 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
 
   const space = entity.key === 'suppliers' ? ' ' : '';
   const customerList = entity.key === 'customers';
-  const explicitActions = customerList || entity.key === 'skus';
+  const skuList = entity.key === 'skus';
+  const explicitActions = customerList || skuList;
   const entityPath = `/settings/data/${entity.key}`;
   const canEditRecord = writable && roleMenuAllows(profile, entityPath, 'edit');
   const addButton =
@@ -52,30 +54,12 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
       'aria-label': 'ค้นหา',
     },
   });
-  const listElement = element('div', { className: 'records-list' }, [emptyState('กำลังโหลด...')]);
+  const listElement = element('div', { className: skuList ? 'list' : 'records-list' }, [
+    emptyState('กำลังโหลด...'),
+  ]);
   const countText = element('span', { className: 'section-heading-meta' });
 
-  let page = 0;
-  const pageSize = 10;
-  const pageButton = (text, step) =>
-    element('button', {
-      className: 'quiet-icon-action pagination-arrow',
-      iconHtml: step < 0 ? ICONS.chevronLeft : ICONS.chevronRight,
-      attributes: { type: 'button', title: text, 'aria-label': text },
-      on: {
-        click: () => {
-          page += step;
-          renderRows();
-        },
-      },
-    });
-  const previous = pageButton('ก่อนหน้า', -1);
-  const next = pageButton('ถัดไป', 1);
-  const pagination = element(
-    'div',
-    { className: 'customer-pagination', attributes: { hidden: true } },
-    [countText, previous, next]
-  );
+  const pagination = createListPagination(() => renderRows());
 
   container.append(
     subHeader({
@@ -85,13 +69,19 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
       actions: [addButton],
       search: searchInput,
     }),
-    pageBody([
-      element('section', { className: 'card records-panel' }, [
-        explicitActions ? null : element('div', { className: 'records-toolbar' }, [countText]),
-        listElement,
-        explicitActions ? pagination : null,
-      ]),
-    ])
+    pageBody(
+      skuList
+        ? [listElement, pagination.footer]
+        : [
+            element('section', { className: 'card records-panel' }, [
+              explicitActions
+                ? null
+                : element('div', { className: 'records-toolbar' }, [countText]),
+              listElement,
+              explicitActions ? pagination.footer : null,
+            ]),
+          ]
+    )
   );
 
   const result = await entity.loadList(context);
@@ -105,13 +95,8 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     const visibleRows = rows.filter((row) =>
       matchesSearch(entity.searchText(row), searchInput.value)
     );
-    const pageCount = Math.max(1, Math.ceil(visibleRows.length / pageSize));
-    if (explicitActions) {
-      pagination.hidden = false;
-      previous.disabled = page === 0;
-      next.disabled = page >= pageCount - 1;
-      countText.textContent = `ทั้งหมด ${visibleRows.length} รายการ · หน้า ${page + 1}/${pageCount}`;
-    } else countText.textContent = `${visibleRows.length} รายการ`;
+    const displayedRows = explicitActions ? pagination.slice(visibleRows) : visibleRows;
+    if (!explicitActions) countText.textContent = `${visibleRows.length} รายการ`;
     if (visibleRows.length === 0) {
       replaceChildren(listElement, [
         emptyState(
@@ -122,10 +107,7 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     }
     replaceChildren(
       listElement,
-      (explicitActions
-        ? visibleRows.slice(page * pageSize, (page + 1) * pageSize)
-        : visibleRows
-      ).map((row) => {
+      displayedRows.map((row) => {
         const item = entity.listItem(row);
         const href = entity.itemHref(row);
         const details = element('div', { className: 'list-item-main' }, [
@@ -134,22 +116,30 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
         ]);
         const chips = (item.chips ?? []).map((chip) => statusChip(chip.text, chip.tone));
         if (explicitActions) {
-          return element('div', { className: 'records-row customer-record' }, [
-            details,
-            element('div', { className: 'customer-record-actions' }, [
-              ...chips,
-              element('a', {
-                className: 'quiet-icon-action',
-                iconHtml: ICONS.eye,
-                attributes: {
-                  href: customerList ? `${href}/view` : href,
-                  title: 'ดูข้อมูล',
-                  'aria-label': `ดูข้อมูล ${item.title}`,
-                },
-              }),
-              canEditRecord ? editIcon(`#${entityPath}/${row.id}`, `แก้ไข ${item.title}`) : null,
-            ]),
-          ]);
+          return element(
+            'div',
+            {
+              className: skuList
+                ? 'card sales-list-record sku-list-record'
+                : 'records-row customer-record',
+            },
+            [
+              details,
+              element('div', { className: 'customer-record-actions' }, [
+                ...chips,
+                element('a', {
+                  className: 'quiet-icon-action',
+                  iconHtml: ICONS.eye,
+                  attributes: {
+                    href: customerList ? `${href}/view` : href,
+                    title: 'ดูข้อมูล',
+                    'aria-label': `ดูข้อมูล ${item.title}`,
+                  },
+                }),
+                canEditRecord ? editIcon(`#${entityPath}/${row.id}`, `แก้ไข ${item.title}`) : null,
+              ]),
+            ]
+          );
         }
         const editable = writable && entity.key !== 'skus';
         return element(
@@ -177,7 +167,7 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     );
   };
   searchInput.addEventListener('input', () => {
-    page = 0;
+    pagination.reset();
     renderRows();
   });
   renderRows();

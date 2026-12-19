@@ -25,3 +25,17 @@ export function viewIcon(href, label = 'ดูข้อมูล') {
     attributes: { href, title: label, 'aria-label': label },
   });
 }
+
+export function disabledEditIcon(label = 'แก้ไขไม่ได้') {
+  return element(
+    'button',
+    {
+      className: 'quiet-icon-action disabled-edit-icon',
+      attributes: { type: 'button', disabled: true, title: label, 'aria-label': label },
+    },
+    [
+      element('span', { className: 'disabled-edit-pencil', iconHtml: ICONS.pencil }),
+      element('span', { className: 'disabled-edit-cross', iconHtml: ICONS.cross }),
+    ]
+  );
+}

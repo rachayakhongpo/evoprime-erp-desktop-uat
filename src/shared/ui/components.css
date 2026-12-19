@@ -1991,3 +1991,65 @@ details[open] > summary {
   margin: 0;
   font-weight: 600;
 }
+
+.card.document-list-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem 4.9rem;
+  align-items: center;
+  gap: 0.65rem 1rem;
+}
+.document-list-status {
+  justify-self: start;
+  min-width: 0;
+}
+.document-list-status .chip {
+  white-space: normal;
+}
+.document-list-record .record-list-actions {
+  justify-self: end;
+}
+.quotation-approval-summary:empty {
+  display: none;
+}
+.sku-list-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.quiet-icon-action.disabled-edit-icon {
+  position: relative;
+  color: #858893;
+  background: transparent;
+  cursor: not-allowed;
+}
+.disabled-edit-pencil,
+.disabled-edit-cross {
+  display: inline-grid;
+  place-items: center;
+}
+.disabled-edit-cross {
+  position: absolute;
+  inset-inline-end: 4px;
+  inset-block-end: 5px;
+  background: var(--color-card);
+  border-radius: 50%;
+}
+.disabled-edit-cross svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+@media (max-width: 640px) {
+  .card.document-list-record {
+    grid-template-columns: minmax(0, 1fr) 4.9rem;
+  }
+  .document-list-record .record-list-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .document-list-status {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}

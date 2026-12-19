@@ -49,7 +49,8 @@ it('searches employees by name and nickname without searching phone numbers or c
   const input = container.querySelector('input[type="search"]');
   expect(input.hidden).toBe(false);
   expect(input.parentElement.previousElementSibling.textContent).toContain('สร้างบัญชีพนักงาน');
-  expect(container.querySelector('.list a').getAttribute('aria-label')).toBe('แก้ไข สมใจ ใจดี');
+  expect(container.querySelector('.list a[aria-label="แก้ไข สมใจ ใจดี"]')).not.toBeNull();
+  expect(container.querySelector('.list a[aria-label="ดูข้อมูล สมใจ ใจดี"]')).not.toBeNull();
   input.value = 'ใจดี น้ำ';
   input.dispatchEvent(new Event('input'));
   expect(container.querySelector('.list').textContent).toContain('สมใจ');
@@ -95,6 +96,8 @@ it('searches customer POs by customer and reference as soon as the list opens', 
   input.value = 'เอโว ref-a';
   input.nextElementSibling.click();
   const rows = [...container.querySelectorAll('[data-page-search-text]')];
-  expect(rows.map((row) => row.getAttribute('href'))).toEqual(['#/customer-pos/one']);
+  expect(rows.map((row) => row.querySelector('a').getAttribute('href'))).toEqual([
+    '#/customer-pos/one/view',
+  ]);
   expect(input.hidden).toBe(false);
 });

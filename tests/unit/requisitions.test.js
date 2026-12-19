@@ -85,6 +85,30 @@ describe('ใบเบิก (mockup 06)', () => {
       ['M-0017-2611-003', 500],
     ]);
   });
+  it('suggests FEFO, skips expired stock, and places undated stock last', () => {
+    const lot = (lot_number, received_at, expiry_date) => ({
+      lot_number,
+      received_at,
+      expiry_date,
+      status: 'released',
+      location_type: 'main',
+      material_id: 'm',
+      quantity: 10,
+      lot_id: lot_number,
+      location_id: 'L',
+    });
+    const rows = [
+      lot('later-exp', '2027-01-01', '2027-03-01'),
+      lot('first-exp', '2027-01-10', '2027-02-01'),
+      lot('expired', '2026-01-01', '2026-12-31'),
+      lot('undated', '2026-02-01', null),
+    ];
+    expect(pickableLots(rows, [], 'm', '2027-01-15').map((row) => row.lot_number)).toEqual([
+      'first-exp',
+      'later-exp',
+      'undated',
+    ]);
+  });
   it('ปุ่มส่งมอบบอกรอบ + รายการที่ยังค้างจ่าย', () => {
     expect(deliverButtonText([{ picked_quantity: 0, required_quantity: 1 }], 2)).toBe(
       'ส่งมอบรอบ 2 (ยังค้างจ่าย 1 รายการ)'

@@ -33,7 +33,11 @@ import { renderRdTrialFormPage } from '../modules/rd/rd-trial-form-page.js';
 import { renderRdTrialPage, renderRdTrialPrintPage } from '../modules/rd/rd-trial-page.js';
 import { renderDashboardPage, renderHomePage } from '../modules/dashboard/dashboard-page.js';
 import { renderAccountPage } from '../modules/settings/account-page.js';
-import { renderUserEditPage, renderUsersPage } from '../modules/settings/users-page.js';
+import {
+  renderUserEditPage,
+  renderUsersPage,
+  renderUserViewPage,
+} from '../modules/settings/users-page.js';
 import { renderEntityListPage } from '../modules/settings/master-data/entity-list-page.js';
 import { renderEntityFormPage } from '../modules/settings/master-data/entity-form-page.js';
 import { renderSkuDetailPage } from '../modules/settings/sku-detail-page.js';
@@ -152,6 +156,11 @@ export const ROUTES = [
     allowedPositions: ['developer'],
   },
   { pattern: '/settings/users', render: renderUsersPage, allowedPositions: EXECUTIVE_ONLY },
+  {
+    pattern: '/settings/users/:id/view',
+    render: renderUserViewPage,
+    allowedPositions: EXECUTIVE_ONLY,
+  },
   { pattern: '/settings/users/:id', render: renderUserEditPage, allowedPositions: EXECUTIVE_ONLY },
   { pattern: '/settings/data/:entity', render: renderEntityListPage },
   {
@@ -179,6 +188,16 @@ export const ROUTES = [
     allowedPositions: WRITE_PERMISSIONS.customer_purchase_orders,
   },
   { pattern: '/customer-pos/:id', render: renderCustomerPoDetailPage },
+  {
+    pattern: '/customer-pos/:id/view',
+    render: (node, params, context) =>
+      renderCustomerPoDetailPage(node, { ...params, viewOnly: true }, context),
+  },
+  {
+    pattern: '/customer-pos/:id/edit',
+    render: (node, params, context) =>
+      renderCustomerPoDetailPage(node, { ...params, edit: true }, context),
+  },
   { pattern: '/customer-pos/:id/so', render: renderSalesOrderPage },
   { pattern: '/production-orders', render: renderProductionOrderListPage },
   {

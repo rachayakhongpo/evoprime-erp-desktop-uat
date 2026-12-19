@@ -21,18 +21,22 @@ import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import {
   formatNumber,
   formatThaiDateTime,
-  formatThaiShortDate,
+  formatDocumentDate,
 } from '../../shared/utils/thai-format.js';
 import { CUSTOMER_PO_STATUSES, describeQuantity } from './customer-po-helpers.js';
 import { createPoItemRows, loadSkuOptions } from './customer-po-item-rows.js';
 import { customerPoBillingSection } from '../finance/customer-po-billing-section.js';
 
-export async function renderCustomerPoDetailPage(container, { id }, context) {
+export async function renderCustomerPoDetailPage(
+  container,
+  { id, viewOnly = false, edit = false },
+  context
+) {
   const { dataService } = context;
   const position = context.sessionStore.getState().profile.positionCode;
   const reload = () => {
     container.replaceChildren();
-    renderCustomerPoDetailPage(container, { id }, context);
+    renderCustomerPoDetailPage(container, { id, viewOnly, edit }, context);
   };
   const [poResult, itemResult, progressResult, skuOptions, eventResult, followupResult] =
     await Promise.all([
@@ -79,18 +83,21 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
     );
     return;
   }
-  const writable = canWrite(position, 'customer_purchase_orders');
+  const writable = !viewOnly && canWrite(position, 'customer_purchase_orders');
   const followup = followupResult.data?.[0];
   const waitingForPo = followup && !followup.customer_po_path;
   const canCreateOrders =
+    !viewOnly &&
     followupResult.ok &&
     !waitingForPo &&
     canWrite(position, 'production_orders') &&
     po.status === 'open';
   const { session } = context.sessionStore.getState();
   const canManageDocuments =
-    (position === 'sales' && followup?.assigned_sales_id === session?.user?.id) ||
-    followup?.quotation_created_by === session?.user?.id ||
+    (position === 'sales' &&
+      Boolean(session?.user?.id) &&
+      followup?.assigned_sales_id === session.user.id) ||
+    (Boolean(session?.user?.id) && followup?.quotation_created_by === session.user.id) ||
     po.created_by === session?.user?.id ||
     ['executive', 'chief_accountant', 'planner'].includes(position);
   const progressByItem = Object.fromEntries(
@@ -102,9 +109,8 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
     (po.status === 'open' && customerPoDocumentStatus(followup)) || CUSTOMER_PO_STATUSES[po.status];
   // เงื่อนไขชำระ/มัดจำ/ยอดค้าง (ชุด 26) — ตำแหน่งอื่นเห็นแค่แถบมัดจำยังไม่เข้า
   const showOperations = position !== 'sales';
-  const billingSection = showOperations
-    ? await customerPoBillingSection(po, context, reload)
-    : null;
+  const billingSection =
+    showOperations && !viewOnly ? await customerPoBillingSection(po, context, reload) : null;
 
   const headerCard = element('section', { className: 'card' }, [
     element('div', { className: 'card-row' }, [
@@ -115,10 +121,10 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
       statusChip(status.label, status.tone),
     ]),
     element('div', { className: 'key-values' }, [
-      keyValue('ได้รับ', formatThaiShortDate(po.received_on)),
+      keyValue('ได้รับ', formatDocumentDate(po.received_on)),
       keyValue(
         'กำหนดส่ง',
-        po.requested_delivery_date ? formatThaiShortDate(po.requested_delivery_date) : '-'
+        po.requested_delivery_date ? formatDocumentDate(po.requested_delivery_date) : '-'
       ),
       keyValue('รายการ', `${items.length}`),
     ]),
@@ -167,7 +173,7 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
             text: `ส่งแล้ว ${describeQuantity(Number(progress.shipped_base_units), levels)} จาก ${describeQuantity(item.ordered_base_units, levels)}`,
           })
         : null,
-      showPrices ? priceEditor(item, priceByItem[item.id], context) : null,
+      showPrices && !viewOnly ? priceEditor(item, priceByItem[item.id], context) : null,
       canCreateOrders && remaining > 0
         ? element('a', {
             className: 'button is-primary is-compact',
@@ -209,6 +215,17 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
     subHeader({ title: po.document_number, eyebrow: 'PO / SO ลูกค้า', backHref: '#/customer-pos' }),
     pageBody([
       headerCard,
+      edit && !canManageDocuments ? emptyState('บัญชีนี้ไม่มีสิทธิ์แก้ไข PO') : null,
+      edit && canManageDocuments && followup?.customer_po_path && followup.so_snapshot
+        ? element('a', {
+            className: 'button is-primary is-compact',
+            text: 'ไปที่ฟอร์มแก้ไข SO',
+            attributes: { href: `#/customer-pos/${id}/so?edit=1` },
+          })
+        : null,
+      edit && canManageDocuments && po.status === 'open' && !followup?.customer_po_path
+        ? renderPoMetadataEditor(po, context, reload)
+        : null,
       !followupResult.ok
         ? element('p', { text: 'โหลดขั้นตอนเอกสาร PO ไม่ได้ กรุณาตรวจ SQL Build 26' })
         : null,
@@ -219,7 +236,7 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
               customerPoDocumentStatus(followup).label,
               customerPoDocumentStatus(followup).tone
             ),
-            canManageDocuments && waitingForPo && po.status === 'open'
+            !viewOnly && canManageDocuments && waitingForPo && po.status === 'open'
               ? salesDocumentUpload({
                   context,
                   targetId: id,
@@ -235,10 +252,10 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
               ? element('a', {
                   className: 'button is-primary is-compact',
                   text: 'เปิดใบสั่งขาย (SO)',
-                  attributes: { href: `#/customer-pos/${id}/so` },
+                  attributes: { href: `#/customer-pos/${id}/so${viewOnly ? '?view=1' : ''}` },
                 })
               : null,
-            canManageDocuments && followup.so_snapshot && !followup.signed_so_path
+            !viewOnly && canManageDocuments && followup.so_snapshot && !followup.signed_so_path
               ? salesDocumentUpload({
                   context,
                   targetId: id,
@@ -279,7 +296,7 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
             ),
           ])
         : null,
-      po.status === 'completed' && position === 'executive'
+      !viewOnly && po.status === 'completed' && position === 'executive'
         ? reopenForm({
             title: 'เปิด PO กลับ (ผู้บริหาร)',
             buttonText: 'เปิด PO กลับ',
@@ -289,12 +306,14 @@ export async function renderCustomerPoDetailPage(container, { id }, context) {
             reload,
           })
         : null,
-      createTagEditor({
-        dataService: context.dataService,
-        entityType: 'customer_po',
-        entityId: id,
-        profile: context.sessionStore.getState().profile,
-      }),
+      !viewOnly
+        ? createTagEditor({
+            dataService: context.dataService,
+            entityType: 'customer_po',
+            entityId: id,
+            profile: context.sessionStore.getState().profile,
+          })
+        : null,
     ])
   );
 }
@@ -419,4 +438,42 @@ function priceEditor(item, currentPrice, context) {
     ),
     message.element,
   ]);
+}
+
+function renderPoMetadataEditor(po, { dataService }, reload) {
+  const message = createMessage();
+  const setup = (label, name, value, type) => {
+    const control = element(type === 'textarea' ? 'textarea' : 'input', {
+      attributes: { name, type: type === 'textarea' ? undefined : type },
+    });
+    control.value = value ?? '';
+    return element('label', { className: 'field' }, [label, control]);
+  };
+  const save = element('button', {
+    className: 'button is-primary is-compact',
+    text: 'บันทึกข้อมูล PO',
+    attributes: { type: 'submit' },
+  });
+  const form = element('form', { className: 'card form' }, [
+    element('h2', { className: 'card-section-title', text: 'แก้ไขข้อมูล PO' }),
+    setup('เลข PO ของลูกค้า', 'reference', po.customer_reference, 'text'),
+    setup('กำหนดส่ง', 'delivery', po.requested_delivery_date, 'date'),
+    setup('หมายเหตุ', 'notes', po.notes, 'textarea'),
+    message.element,
+    save,
+  ]);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    setBusy(save, true);
+    const result = await dataService.rpc('edit_customer_po_summary', {
+      target_id: po.id,
+      reference_text: form.elements.reference.value,
+      delivery_on: form.elements.delivery.value || null,
+      notes_text: form.elements.notes.value,
+    });
+    setBusy(save, false);
+    if (!result.ok) return message.showError(result.errorMessage);
+    reload();
+  });
+  return form;
 }

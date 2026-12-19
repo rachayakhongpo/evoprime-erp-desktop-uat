@@ -21,7 +21,7 @@ import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import {
   formatMoney,
   formatThaiDateTime,
-  formatThaiShortDate,
+  formatDocumentDate,
 } from '../../shared/utils/thai-format.js';
 import { PAYMENT_METHODS } from './billing-helpers.js';
 import { bahtText, INVOICE_TYPES } from './invoice-helpers.js';
@@ -63,7 +63,7 @@ function allocationTable(receipt, allocations) {
           element('td', {
             text: `${allocation.invoice_number}${allocation.invoice_type !== 'delivery' ? ` (${INVOICE_TYPES[allocation.invoice_type]?.label ?? ''})` : ''}`,
           }),
-          element('td', { text: formatThaiShortDate(allocation.invoiced_on) }),
+          element('td', { text: formatDocumentDate(allocation.invoiced_on) }),
           element('td', { className: 'num', text: formatMoney(allocation.invoice_total_amount) }),
           hasWithholding
             ? element('td', { className: 'num', text: formatMoney(allocation.withholding_amount) })
@@ -149,7 +149,7 @@ export async function renderReceiptDetailPage(container, { id }, context) {
         element('div', { className: 'card-title', text: receipt.customer_name }),
         element('div', {
           className: 'card-subtitle',
-          text: `รับ ${formatThaiShortDate(receipt.received_on)} · ${methodLabel(receipt.payment_method)}`,
+          text: `รับ ${formatDocumentDate(receipt.received_on)} · ${methodLabel(receipt.payment_method)}`,
         }),
         receipt.note ? element('div', { text: `หมายเหตุ: ${receipt.note}` }) : null,
         receipt.voided_at
@@ -226,7 +226,7 @@ export async function renderReceiptPrintPage(container, { id }, context) {
         ),
         element('div', { className: 'a4-meta' }, [
           meta('ได้รับเงินจาก', receipt.customer_legal_name),
-          meta('วันที่รับเงิน', formatThaiShortDate(receipt.received_on)),
+          meta('วันที่รับเงิน', formatDocumentDate(receipt.received_on)),
           meta('ที่อยู่', receipt.customer_address),
           meta('ชำระโดย', methodLabel(receipt.payment_method)),
           meta(

@@ -23,7 +23,7 @@ import {
   formatMoney,
   formatNumber,
   formatThaiDateTime,
-  formatThaiShortDate,
+  formatDocumentDate,
 } from '../../shared/utils/thai-format.js';
 import { dueText, PAYMENT_METHODS } from './billing-helpers.js';
 import { bahtText, INVOICE_STATES, INVOICE_TYPES, invoiceActions } from './invoice-helpers.js';
@@ -76,7 +76,7 @@ export function invoiceTable(invoice, items, deductions) {
           element('td', {
             text:
               item.line_type === 'delivery'
-                ? `${item.sku_name} (${item.sku_code}) · Lot ${item.lot_number} · ${item.delivery_note_number}${item.shipped_at ? ` (${formatThaiShortDate(item.shipped_at)})` : ''}`
+                ? `${item.sku_name} (${item.sku_code}) · Lot ${item.lot_number} · ${item.delivery_note_number}${item.shipped_at ? ` (${formatDocumentDate(item.shipped_at)})` : ''}`
                 : item.description,
           }),
           element('td', {
@@ -140,9 +140,9 @@ export async function renderInvoiceDetailPage(container, { id }, context) {
     element('div', {
       className: 'card-subtitle',
       text: [
-        `ออก ${formatThaiShortDate(invoice.invoiced_on)}`,
+        `ออก ${formatDocumentDate(invoice.invoiced_on)}`,
         invoice.credit_days ? `เครดิต ${invoice.credit_days} วัน` : null,
-        `ครบกำหนด ${formatThaiShortDate(invoice.due_date)}`,
+        `ครบกำหนด ${formatDocumentDate(invoice.due_date)}`,
         ['issued', 'partially_paid'].includes(invoice.status)
           ? dueText(invoice.days_until_due)
           : null,
@@ -187,7 +187,7 @@ export async function renderInvoiceDetailPage(container, { id }, context) {
             },
             [
               element('span', {
-                text: `${allocation.receipt_number} · ${formatThaiShortDate(allocation.received_on)} · ${PAYMENT_METHODS.find((item) => item.value === allocation.payment_method)?.label ?? ''}`,
+                text: `${allocation.receipt_number} · ${formatDocumentDate(allocation.received_on)} · ${PAYMENT_METHODS.find((item) => item.value === allocation.payment_method)?.label ?? ''}`,
               }),
               element('strong', {
                 text: `${formatMoney(allocation.amount)}${Number(allocation.withholding_amount) ? ` + หัก ${formatMoney(allocation.withholding_amount)}` : ''}`,
@@ -317,7 +317,7 @@ export async function renderInvoicePrintPage(container, { id }, context) {
         ),
         element('div', { className: 'a4-meta' }, [
           meta('ลูกค้า', invoice.customer_legal_name),
-          meta('วันที่', formatThaiShortDate(invoice.invoiced_on)),
+          meta('วันที่', formatDocumentDate(invoice.invoiced_on)),
           meta('ที่อยู่', invoice.customer_address),
           meta(
             'เงื่อนไขชำระ',
@@ -328,7 +328,7 @@ export async function renderInvoicePrintPage(container, { id }, context) {
             [invoice.customer_tax_id, invoice.customer_branch_name].filter(Boolean).join(' · ') ||
               null
           ),
-          meta('ครบกำหนดชำระ', formatThaiShortDate(invoice.due_date)),
+          meta('ครบกำหนดชำระ', formatDocumentDate(invoice.due_date)),
           meta('อ้างอิง PO ลูกค้า', poRefs.join(', ') || null),
           meta('ใบส่งของ', invoice.delivery_note_numbers),
         ]),

@@ -1,7 +1,7 @@
 /**
  * ใบเบิก — จ่ายของ / ส่งมอบ / รับของ (mockup 06)
  * route: #/requisitions/:id
- * ลำดับบนหน้า: หัว RQ · ใบสั่งผลิต ลูกค้า SKU Batch · ผู้ขอ → การ์ดต่อสาร (ต้องการ · Lot ที่ FIFO แนะนำ · ชั่งจริง · Lot ที่จ่าย ·
+ * ลำดับบนหน้า: หัว RQ · ใบสั่งผลิต ลูกค้า SKU Batch · ผู้ขอ → การ์ดต่อสาร (ต้องการ · Lot ที่ FEFO แนะนำ · ชั่งจริง · Lot ที่จ่าย ·
  *              เกิน/ขาด · เหตุผลเปลี่ยน Lot · รูป · "ยืนยันจ่าย M-xxxx") → "ส่งมอบทั้งใบ"
  *              หลังส่งมอบ: ฝ่ายผลิต "รับของ" (ตรง/ไม่ตรง) · ผู้จัดการปิดเรื่องรับไม่ตรง
  *              ชุด 7: ส่งมอบได้หลายรอบในใบเดียว (ใบยังเปิดจนจ่ายครบ) · รับของทีละรอบ · "ปิดยอดค้าง" เมื่อของไม่มา
@@ -9,7 +9,7 @@
  * กติกาสำคัญ:
  *  - สารแสดงเป็น Code เท่านั้น (Blueprint 11.2 ใบเบิก/ใบชั่ง = Code) แม้คลังจะเห็นชื่อได้ในหน้าอื่น
  *  - ยืนยันจ่าย = ยังไม่ตัดสต็อก · "ส่งมอบ" = ตัดสต็อกคลังหลัก → WIP ของใบสั่งผลิตทันที
- *  - จ่ายไม่ตรง Lot ที่ FIFO แนะนำต้องระบุเหตุผล · เบิกเต็มถุงได้ ส่วนเกินอยู่ใน WIP (แสดงก่อนกด)
+ *  - จ่ายไม่ตรง Lot ที่ FEFO แนะนำต้องระบุเหตุผล · เบิกเต็มถุงได้ ส่วนเกินอยู่ใน WIP (แสดงก่อนกด)
  */
 import { createTagEditor } from '../../shared/ui/tag-editor.js';
 import { uploadPhotos } from '../../shared/api/attachments.js';
@@ -235,8 +235,8 @@ export async function renderRequisitionPage(container, { id }, context) {
           className: 'muted',
           text:
             requisition.requisition_type === 'planned'
-              ? `ระบบสร้างจาก BOM × ${requisition.planned_batch_count} Batch (รวม Loss) · แนะนำ Lot ตาม FIFO · ยืนยันทีละรายการด้วยน้ำหนักชั่งจริง`
-              : 'เบิกเสริมระหว่างผลิต · แนะนำ Lot ตาม FIFO',
+              ? `ระบบสร้างจาก BOM × ${requisition.planned_batch_count} Batch (รวม Loss) · แนะนำ Lot ตาม FEFO · ยืนยันทีละรายการด้วยน้ำหนักชั่งจริง`
+              : 'เบิกเสริมระหว่างผลิต · แนะนำ Lot ตาม FEFO',
         }),
         requisition.delivered_at
           ? element('div', {
@@ -318,7 +318,7 @@ function renderPickForm({ line, lots, suggested, wipCode, context, reload }) {
     { attributes: { 'aria-label': `Lot ที่จ่ายจริง ${line.material_code}` } },
     lots.map((lot) =>
       element('option', {
-        text: `${lot.lot_number} · เหลือ ${quantityText(lot.free_quantity, line.stock_unit)}${lot.lot_id === suggested?.lot_id ? ' (FIFO)' : ''}`,
+        text: `${lot.lot_number} · เหลือ ${quantityText(lot.free_quantity, line.stock_unit)}${lot.lot_id === suggested?.lot_id ? ' (FEFO)' : ''}`,
         attributes: { value: `${lot.lot_id}|${lot.location_id}` },
       })
     )
@@ -363,7 +363,7 @@ function renderPickForm({ line, lots, suggested, wipCode, context, reload }) {
     const [lotId, locationId] = lotSelect.value.split('|');
     if (!(Number(weighed.value) > 0)) return message.showError('กรอกน้ำหนักชั่งจริง');
     if (lotId !== suggested?.lot_id && !reasonInput.value.trim())
-      return message.showError('จ่ายไม่ตรง Lot ที่ FIFO แนะนำ ต้องระบุเหตุผล');
+      return message.showError('จ่ายไม่ตรง Lot ที่ FEFO แนะนำ ต้องระบุเหตุผล');
     if (!photos.getFiles().length) return message.showError('ถ่ายรูปถุง/ตาชั่งอย่างน้อย 1 รูป');
     setBusy(button, true);
     const uploaded = await uploadPhotos(context.dataService, photos.getFiles(), {

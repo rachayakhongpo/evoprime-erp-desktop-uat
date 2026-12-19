@@ -319,19 +319,23 @@ export async function renderQuotationFormPage(container, { id }, context) {
       );
     }
     setBusy(saveButton, true);
-    const result = await dataService.rpc('save_quotation_payment_details', {
-      target_id: id ?? null,
-      customer_ref: customerSelect.value,
-      valid_through: validUntil.value,
-      line_items: items,
-      planned_delivery: deliveryDate.value || null,
-      vat: Number(vatInput.value || 0),
-      payment_note: termsInput.value,
-      document_note: notesInput.value,
-      deposit: showPrices ? Number(deposit.value) : null,
-      before_delivery: showPrices ? Number(beforeDelivery.value) : null,
-      credit: showPrices ? Number(credit.value) : null,
-    });
+    const result = await dataService.rpc(
+      id ? 'revise_quotation_payment_details' : 'save_quotation_payment_details',
+      {
+        ...(id ? { expected_revision: existing.revision ?? 0 } : {}),
+        target_id: id ?? null,
+        customer_ref: customerSelect.value,
+        valid_through: validUntil.value,
+        line_items: items,
+        planned_delivery: deliveryDate.value || null,
+        vat: Number(vatInput.value || 0),
+        payment_note: termsInput.value,
+        document_note: notesInput.value,
+        deposit: showPrices ? Number(deposit.value) : null,
+        before_delivery: showPrices ? Number(beforeDelivery.value) : null,
+        credit: showPrices ? Number(credit.value) : null,
+      }
+    );
     setBusy(saveButton, false);
     if (!result.ok) return message.showError(result.errorMessage);
     if (context.onEditSaved) return context.onEditSaved();

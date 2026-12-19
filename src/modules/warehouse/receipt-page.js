@@ -281,7 +281,8 @@ function renderLotForm(item, { ensureReceipt, getReceipt, dataService, reload })
     step: 'any',
   });
   const supplierLot = input('Lot ของ Supplier', { type: 'text' });
-  const expiry = input('วันหมดอายุ', { type: 'date' });
+  const expiry = input('วันหมดอายุ (EXP)', { type: 'date' });
+  const manufactured = input('วันที่ผลิต (MFG)', { type: 'date' });
   const notes = input('หมายเหตุ (รับบางส่วน/มีปัญหา)', { type: 'text' });
   const photos = createPhotoInput({ label: 'รูปถุง/ป้าย', required: true });
   const differenceLine = element('div', { className: 'callout tone-teal' });
@@ -316,12 +317,13 @@ function renderLotForm(item, { ensureReceipt, getReceipt, dataService, reload })
       ? await uploadPhotos(dataService, photos.getFiles(), { entityType: 'lot', restricted: true })
       : started;
     const result = uploaded.ok
-      ? await dataService.rpc('receive_purchase_lot', {
+      ? await dataService.rpc('receive_purchase_lot_dated', {
           target_receipt_id: getReceipt().id,
           target_order_item_id: item.purchase_order_item_id,
           received_quantity: Number(quantity.field.value),
           container_count: containers.field.value === '' ? null : Number(containers.field.value),
           supplier_lot_number: supplierLot.field.value.trim() || null,
+          manufactured_on: manufactured.field.value || null,
           expiry_date: expiry.field.value || null,
           notes: notes.field.value.trim() || null,
           photo_paths: uploaded.paths,
@@ -334,7 +336,11 @@ function renderLotForm(item, { ensureReceipt, getReceipt, dataService, reload })
   });
   return element('div', { className: 'form' }, [
     element('div', { className: 'field-grid' }, [containers.wrapper, quantity.wrapper]),
-    element('div', { className: 'field-grid' }, [supplierLot.wrapper, expiry.wrapper]),
+    element('div', { className: 'field-grid' }, [
+      supplierLot.wrapper,
+      manufactured.wrapper,
+      expiry.wrapper,
+    ]),
     differenceLine,
     element('div', {
       className: 'muted',

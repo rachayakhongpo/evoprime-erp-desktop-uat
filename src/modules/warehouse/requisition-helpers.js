@@ -1,3 +1,4 @@
+import { thaiDateKey } from '../../shared/utils/thai-format.js';
 /**
  * ตัวช่วยใบเบิก / รับเข้าไม่มี PO (ฟังก์ชันล้วน เทสต์ได้)
  * กติกาสำคัญ: ใบเบิกแสดงสารเป็น Code เท่านั้น (Blueprint 11.2) · ตัวเลขทุกตัวมาจากฐานข้อมูล
@@ -59,11 +60,11 @@ export function describePickBalance({ required, pickedBefore = 0, pickingNow = 0
 }
 
 /**
- * Lot ที่หยิบได้ของสาร เรียง FIFO (วันรับ → วันหมดอายุ) = ยอดในคลังหลัก − ที่จ่ายค้างส่งมอบ
+ * Lot ที่หยิบได้ของสาร เรียง FEFO (วันหมดอายุ → วันรับ) = ยอดในคลังหลัก − ที่จ่ายค้างส่งมอบ
  * @param {object[]} stockLots แถว v_stock_lots
  * @param {object[]} stagedPicks แถว v_requisition_picks ที่ยังไม่ส่งมอบ (stock_movement_id = null)
  */
-export function pickableLots(stockLots, stagedPicks, materialId) {
+export function pickableLots(stockLots, stagedPicks, materialId, date = thaiDateKey(new Date())) {
   const staged = {};
   for (const pick of stagedPicks) {
     const key = `${pick.lot_id}|${pick.source_location_id}`;
@@ -72,7 +73,10 @@ export function pickableLots(stockLots, stagedPicks, materialId) {
   return stockLots
     .filter(
       (lot) =>
-        lot.material_id === materialId && lot.status === 'released' && lot.location_type === 'main'
+        lot.material_id === materialId &&
+        lot.status === 'released' &&
+        lot.location_type === 'main' &&
+        (!lot.expiry_date || lot.expiry_date >= date)
     )
     .map((lot) => ({
       ...lot,
@@ -81,8 +85,8 @@ export function pickableLots(stockLots, stagedPicks, materialId) {
     .filter((lot) => lot.free_quantity > 0)
     .sort(
       (first, second) =>
-        String(first.received_at).localeCompare(String(second.received_at)) ||
         String(first.expiry_date ?? '9999').localeCompare(String(second.expiry_date ?? '9999')) ||
+        String(first.received_at).localeCompare(String(second.received_at)) ||
         first.lot_number.localeCompare(second.lot_number)
     );
 }

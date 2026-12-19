@@ -108,3 +108,9 @@ export function formatNumber(value, maximumFractionDigits = 2) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '-';
   return Number(value).toLocaleString('en-US', { maximumFractionDigits });
 }
+
+/** วันที่เอกสาร DD/MM/YYYY ใช้ปีคริสต์ศักราชตามปีในเลขเอกสาร */
+export function formatDocumentDate(date) {
+  const { day, month, year } = thaiDateParts(date);
+  return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
+}

@@ -26,7 +26,7 @@ import {
   formatMoney,
   formatNumber,
   formatThaiDateTime,
-  formatThaiShortDate,
+  formatDocumentDate,
 } from '../../shared/utils/thai-format.js';
 import { formatFgQuantity } from '../warehouse/inventory-helpers.js';
 import { dueText, PAYMENT_METHODS, PAYMENT_STATES } from './billing-helpers.js';
@@ -80,7 +80,7 @@ function itemTable(bill, items, levelsBySku) {
       ...items.map((item) =>
         element('tr', {}, [
           element('td', {
-            text: `${item.delivery_note_number}${item.shipped_at ? ` (${formatThaiShortDate(item.shipped_at)})` : ''}`,
+            text: `${item.delivery_note_number}${item.shipped_at ? ` (${formatDocumentDate(item.shipped_at)})` : ''}`,
           }),
           element('td', {
             text: `${item.sku_name} (${item.sku_code}) · Lot ${item.lot_number} · ${formatFgQuantity(levelsBySku[item.sku_id], item.base_units).replace(/ \(.*\)$/, '')}`,
@@ -129,8 +129,8 @@ function invoiceListTable(bill, invoices, { showOutstanding }) {
               .filter(Boolean)
               .join(' · '),
           }),
-          element('td', { text: formatThaiShortDate(invoice.invoiced_on) }),
-          element('td', { text: formatThaiShortDate(invoice.due_date) }),
+          element('td', { text: formatDocumentDate(invoice.invoiced_on) }),
+          element('td', { text: formatDocumentDate(invoice.due_date) }),
           element('td', {
             className: 'num',
             text: formatMoney(showOutstanding ? invoice.outstanding_amount : invoice.total_amount),
@@ -181,9 +181,9 @@ export async function renderBillingDetailPage(container, { id }, context) {
     element('div', {
       className: 'card-subtitle',
       text: [
-        `วางบิล ${formatThaiShortDate(bill.billed_on)}`,
+        `วางบิล ${formatDocumentDate(bill.billed_on)}`,
         `เครดิต ${bill.credit_days} วัน`,
-        `ครบกำหนด ${formatThaiShortDate(bill.due_date)}`,
+        `ครบกำหนด ${formatDocumentDate(bill.due_date)}`,
         ['billed', 'partially_paid'].includes(bill.status) ? dueText(bill.days_until_due) : null,
       ]
         .filter(Boolean)
@@ -410,7 +410,7 @@ function paymentList(payments, bill, { dataService, message, reload, writable })
           element('div', { className: 'list-item-main' }, [
             element('span', {
               className: 'list-item-title',
-              text: `งวด ${index + 1} · ${formatThaiShortDate(payment.paid_on)} · ${formatMoney(payment.amount)} บาท${Number(payment.withholding_amount) ? ` + หัก ${formatMoney(payment.withholding_amount)}` : ''}`,
+              text: `งวด ${index + 1} · ${formatDocumentDate(payment.paid_on)} · ${formatMoney(payment.amount)} บาท${Number(payment.withholding_amount) ? ` + หัก ${formatMoney(payment.withholding_amount)}` : ''}`,
             }),
             element('span', {
               className: 'list-item-meta',
@@ -480,11 +480,11 @@ export async function renderBillingPrintPage(container, { id }, context) {
         ),
         element('div', { className: 'a4-meta' }, [
           meta('ลูกค้า', bill.customer_name),
-          meta('วันที่วางบิล', formatThaiShortDate(bill.billed_on)),
+          meta('วันที่วางบิล', formatDocumentDate(bill.billed_on)),
           meta('ที่อยู่', bill.customer_address),
           meta('เงื่อนไขชำระ', bill.credit_days ? `เครดิต ${bill.credit_days} วัน` : 'ชำระทันที'),
           meta('เลขผู้เสียภาษี', bill.customer_tax_id),
-          meta('ครบกำหนดชำระ', formatThaiShortDate(bill.due_date)),
+          meta('ครบกำหนดชำระ', formatDocumentDate(bill.due_date)),
           meta('อ้างอิง PO ลูกค้า', poRefs.join(', ') || null),
           invoiceBased
             ? meta('ใบแจ้งหนี้', bill.invoice_numbers)
@@ -495,7 +495,7 @@ export async function renderBillingPrintPage(container, { id }, context) {
           : itemTable(bill, items, levelsBySku),
         invoiceBased ? element('div', { text: `(${bahtText(bill.total_amount)})` }) : null,
         bill.status === 'paid'
-          ? element('div', { text: `สถานะ: ชำระแล้ว เมื่อ ${formatThaiShortDate(bill.paid_on)}` })
+          ? element('div', { text: `สถานะ: ชำระแล้ว เมื่อ ${formatDocumentDate(bill.paid_on)}` })
           : Number(bill.received_amount) > 0
             ? element('div', {
                 text: `รับแล้ว ${formatMoney(Number(bill.received_amount) + Number(bill.withheld_amount))} · คงเหลือชำระ ${formatMoney(bill.outstanding_amount)} บาท`,

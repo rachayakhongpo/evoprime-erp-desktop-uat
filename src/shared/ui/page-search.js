@@ -1,3 +1,4 @@
+import { createListPagination } from './list-pagination.js';
 import { element } from './dom.js';
 import { ICONS } from './icons.js';
 
@@ -25,7 +26,8 @@ export function pageSearch(input) {
 
 // Only filter records already rendered by the current page and its active filters.
 export function observePageSearch(container) {
-  const update = () => {
+  const pagers = new WeakMap();
+  const update = (event) => {
     const slot = container.querySelector(
       '.sub-header:not(dialog .sub-header) [data-page-search-auto]'
     );
@@ -53,17 +55,43 @@ export function observePageSearch(container) {
       );
     }
     const terms = searchTerms(input.value);
-    let matches = 0;
+    const matched = [];
     for (const row of rows) {
       const text = (row.dataset.pageSearchText ?? row.textContent)
         .normalize('NFKC')
         .toLocaleLowerCase('th');
       const visible = terms.every((term) => text.includes(term));
       row.classList.toggle('page-search-excluded', !visible);
-      if (visible) matches++;
+      if (visible) matched.push(row);
+    }
+    const body = rows[0]?.closest('.page-body');
+    // Only paginate one primary list. Grouped summaries and detail cards stay together.
+    const parent = rows[0]?.parentElement;
+    if (
+      body &&
+      parent &&
+      rows.every((row) => row.parentElement === parent) &&
+      (parent === body || parent.parentElement === body || parent.tagName === 'TBODY') &&
+      !body.querySelector('nav.customer-pagination:not(.auto-list-pagination)')
+    ) {
+      let pagination = pagers.get(body);
+      if (rows.length > 10 || pagination) {
+        if (!pagination) {
+          pagination = createListPagination(update);
+          pagination.footer.classList.add('auto-list-pagination');
+          body.append(pagination.footer);
+          pagers.set(body, pagination);
+        }
+        if (event?.type === 'input') pagination.reset();
+        const page = new Set(pagination.slice(matched));
+        for (const row of rows) row.classList.toggle('page-search-excluded', !page.has(row));
+      }
+    } else if (body && pagers.has(body)) {
+      pagers.get(body).footer.remove();
+      pagers.delete(body);
     }
     const status = slot.querySelector('[role="status"]');
-    const message = terms.length && !matches ? 'ไม่พบข้อมูลในหน้านี้' : '';
+    const message = terms.length && !matched.length ? 'ไม่พบข้อมูลในหน้านี้' : '';
     status.hidden = !message;
     if (status.textContent !== message) status.textContent = message;
   };

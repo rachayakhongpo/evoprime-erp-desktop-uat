@@ -15,7 +15,7 @@ import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import {
   formatNumber,
   formatThaiDateTime,
-  formatThaiShortDate,
+  formatDocumentDate,
 } from '../../shared/utils/thai-format.js';
 import { formatFgQuantity } from '../warehouse/inventory-helpers.js';
 
@@ -107,7 +107,7 @@ export async function renderDeliveryPrintPage(container, { id }, context) {
           meta('ลูกค้า', note.customer_name),
           meta(
             'วันที่ส่ง',
-            note.planned_ship_date ? formatThaiShortDate(note.planned_ship_date) : null
+            note.planned_ship_date ? formatDocumentDate(note.planned_ship_date) : null
           ),
           meta('ที่อยู่', note.destination ?? note.customer_address),
           meta('อ้างอิง PO ลูกค้า', note.customer_reference ?? note.customer_po_number),

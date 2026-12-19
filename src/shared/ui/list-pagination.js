@@ -52,7 +52,8 @@ export function createListPagination(render) {
       footer.hidden = false;
       previous.disabled = page === 0;
       next.disabled = page + 1 === pages;
-      count.textContent = `ทั้งหมด ${rows.length} รายการ · หน้า ${page + 1}/${pages}`;
+      const label = `ทั้งหมด ${rows.length} รายการ · หน้า ${page + 1}/${pages}`;
+      if (count.textContent !== label) count.textContent = label;
       return rows.slice(page * size, (page + 1) * size);
     },
   };

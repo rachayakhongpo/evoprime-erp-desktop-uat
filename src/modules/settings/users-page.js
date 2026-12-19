@@ -1,5 +1,5 @@
 import { createListPagination, listAllRows } from '../../shared/ui/list-pagination.js';
-import { editIcon } from '../../shared/ui/icon-actions.js';
+import { editIcon, viewIcon } from '../../shared/ui/icon-actions.js';
 /** รายชื่อพนักงานและการกำหนดตำแหน่งโดยผู้พัฒนาระบบ */
 import { renderCreateEmployeeSection } from './create-employee-section.js';
 import { element, emptyState, statusChip } from '../../shared/ui/dom.js';
@@ -70,6 +70,7 @@ export async function renderUsersPage(container, _params, context) {
                 }),
               ]),
               profileChip(profile),
+              viewIcon(`#/settings/users/${profile.id}/view`, `ดูข้อมูล ${profile.full_name}`),
               canCreate
                 ? editIcon(`#/settings/users/${profile.id}`, `แก้ไข ${profile.full_name}`)
                 : null,
@@ -240,4 +241,36 @@ export async function renderUserEditPage(container, { id }, context) {
     if (context.onEditSaved) return;
     window.location.hash = '#/settings/users';
   });
+}
+
+export async function renderUserViewPage(container, { id }, context) {
+  const result = await context.dataService.getById('profiles', id, '*, positions(name_th)');
+  const profile = result.data;
+  container.append(
+    subHeader({
+      title: profile?.full_name ?? 'บัญชีพนักงาน',
+      backHref: '#/settings/users',
+      search: false,
+    }),
+    pageBody([
+      profile
+        ? element(
+            'dl',
+            { className: 'card record-readout' },
+            [
+              ['ชื่อ–นามสกุล', profile.full_name],
+              ['ชื่อเล่น', profile.nickname],
+              ['โทรศัพท์', profile.phone],
+              ['ตำแหน่ง', profile.positions?.name_th ?? profile.position_code],
+              ['สถานะ', profile.is_active ? 'ใช้งาน' : 'ปิดใช้งาน'],
+            ].map(([label, value]) =>
+              element('div', {}, [
+                element('dt', { text: label }),
+                element('dd', { text: value ?? '—' }),
+              ])
+            )
+          )
+        : emptyState(result.errorMessage ?? 'ไม่พบข้อมูลพนักงาน'),
+    ])
+  );
 }

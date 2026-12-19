@@ -13,7 +13,7 @@ import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import {
   formatNumber,
   formatThaiDateTime,
-  formatThaiShortDate,
+  formatDocumentDate,
 } from '../../shared/utils/thai-format.js';
 
 const LOT_STATUS = {
@@ -106,9 +106,10 @@ export async function renderLotTracePage(container, { lotId }, context) {
           meta('Lot', lot.lot_number),
           element('div', {}, [statusChip(statusText, statusTone)]),
           meta(lot.lot_kind === 'fg' ? 'สินค้า' : 'สาร/วัสดุ', itemText),
-          meta('รับเข้า', lot.received_at ? formatThaiShortDate(lot.received_at) : null),
+          meta('รับเข้า', lot.received_at ? formatDocumentDate(lot.received_at) : null),
+          lot.manufactured_on ? meta('วันที่ผลิต', formatDocumentDate(lot.manufactured_on)) : null,
           lot.supplier_lot_number ? meta('Lot ของ Supplier', lot.supplier_lot_number) : null,
-          lot.expiry_date ? meta('หมดอายุ', formatThaiShortDate(lot.expiry_date)) : null,
+          lot.expiry_date ? meta('หมดอายุ', formatDocumentDate(lot.expiry_date)) : null,
           origin.purchase_order_number ? meta('PO ซื้อ', origin.purchase_order_number) : null,
           origin.supplier_name ? meta('Supplier', origin.supplier_name) : null,
           origin.goods_receipt_number ? meta('ใบรับของ', origin.goods_receipt_number) : null,
@@ -138,7 +139,7 @@ export async function renderLotTracePage(container, { lotId }, context) {
                   batch.production_order_number,
                   batch.produced_units === null ? '-' : formatNumber(batch.produced_units, 0),
                   batch.yield_percent === null ? '-' : `${formatNumber(batch.yield_percent)}%`,
-                  batch.closed_at ? formatThaiShortDate(batch.closed_at) : 'ยังไม่ปิด',
+                  batch.closed_at ? formatDocumentDate(batch.closed_at) : 'ยังไม่ปิด',
                 ])
               ),
             ])
@@ -171,7 +172,7 @@ export async function renderLotTracePage(container, { lotId }, context) {
                 trace.outputs.map((row) => [
                   traceLink(row.lot_id, row.lot_number),
                   `${row.sku_code} ${row.sku_name}`,
-                  formatThaiShortDate(row.received_at),
+                  formatDocumentDate(row.received_at),
                   LOT_STATUS[row.status]?.[0] ?? row.status,
                 ])
               ),
@@ -189,7 +190,7 @@ export async function renderLotTracePage(container, { lotId }, context) {
                   row.customer_name,
                   row.lot_number,
                   formatNumber(row.base_units, 0),
-                  `${DELIVERY_STATUS[row.status] ?? row.status}${row.delivered_at ? ` ${formatThaiShortDate(row.delivered_at)}` : row.dispatched_at ? ` ${formatThaiShortDate(row.dispatched_at)}` : ''}`,
+                  `${DELIVERY_STATUS[row.status] ?? row.status}${row.delivered_at ? ` ${formatDocumentDate(row.delivered_at)}` : row.dispatched_at ? ` ${formatDocumentDate(row.dispatched_at)}` : ''}`,
                 ])
               )
             : element('div', { className: 'muted', text: 'ยังไม่ได้ส่งลูกค้า' }),

@@ -80,6 +80,41 @@ export async function renderEntityFormPage(
           )
     )
   );
+  if (entity.key === 'skus' && isNew && writable) {
+    const customer = form.elements.namedItem('customer_id');
+    const code = form.elements.namedItem('code');
+    const options = definitions.find((field) => field.name === 'customer_id').options;
+    const suggest = element('button', {
+      className: 'button is-compact',
+      text: 'แนะนำรหัส FG',
+      attributes: { type: 'button' },
+      on: {
+        click: async () => {
+          const selected = customer.value;
+          const owner = selected ? options.find((item) => item.value === selected)?.code : 'STOCK';
+          const key = String(owner ?? '')
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, '');
+          if (!key)
+            return message.showError('ลูกค้ายังไม่มีรหัสอ้างอิง กรุณากำหนดรหัสหรือกรอก SKU เอง');
+          const prefix = `FG-${key}-`;
+          setBusy(suggest, true);
+          const result = await entity.loadList(context);
+          setBusy(suggest, false);
+          if (!result.ok) return message.showError(result.errorMessage);
+          if (customer.value !== selected) return;
+          const next =
+            result.data.reduce((highest, row) => {
+              const suffix = row.code.startsWith(prefix) ? row.code.slice(prefix.length) : '';
+              return /^\d+$/.test(suffix) ? Math.max(highest, Number(suffix)) : highest;
+            }, 0) + 1;
+          code.value = prefix + String(next).padStart(3, '0');
+          message.clear();
+        },
+      },
+    });
+    code.closest('.field').after(suggest);
+  }
   const message = createMessage();
   const saveButton = element('button', {
     className: 'button is-primary',

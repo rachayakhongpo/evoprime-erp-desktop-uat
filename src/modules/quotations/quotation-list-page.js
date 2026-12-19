@@ -6,65 +6,61 @@ import { roleMenuAllows } from '../../app/menu-groups.js';
  * route: #/quotations · #/quotations/tab/:tab
  * แท็บ: ร่าง · ส่งแล้ว · ยืนยันแล้ว · หมดอายุ · ทั้งหมด · ปุ่ม "+ ใบเสนอราคา"
  */
-import { editIcon } from '../../shared/ui/icon-actions.js';
+import { editIcon, viewIcon } from '../../shared/ui/icon-actions.js';
 import { canWrite } from '../../shared/constants/write-permissions.js';
 import { element, emptyState, replaceChildren, statusChip } from '../../shared/ui/dom.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
-import { formatMoney, formatThaiShortDate } from '../../shared/utils/thai-format.js';
+import { formatMoney, formatDocumentDate } from '../../shared/utils/thai-format.js';
 import { PRICE_APPROVAL_LABELS, QUOTATION_STATUSES, QUOTATION_TABS } from './quotation-helpers.js';
 
 export function quotationCard(quotation, editable = false) {
   const status = QUOTATION_STATUSES[quotation.effective_status] ?? QUOTATION_STATUSES.draft;
   const approval = PRICE_APPROVAL_LABELS[quotation.price_approval_status];
-  const detail = element(
-    'a',
-    { className: 'quotation-list-detail', attributes: { href: `#/quotations/${quotation.id}` } },
-    [
-      element('div', { className: 'card-row' }, [
-        element('div', { className: 'list-item-main' }, [
-          element('span', {
-            className: 'list-item-title',
-            text: `${quotation.document_number} · ${quotation.customer_name}`,
-          }),
-          element('span', {
-            className: 'list-item-meta',
-            text: [
-              // วางแผนได้ยอดเงินเป็นค่าว่าง (ชุด 26) → แสดงจำนวนรายการแทน
-              quotation.total_amount === null || quotation.total_amount === undefined
-                ? `${quotation.item_count ?? 0} รายการ`
-                : `${formatMoney(quotation.total_amount)} บาท (รวม VAT)`,
-              Number(quotation.missing_price_count) > 0
-                ? `รอใส่ราคา ${quotation.missing_price_count}`
-                : null,
-              `ยืนราคาถึง ${formatThaiShortDate(quotation.valid_until)}`,
-              quotation.customer_po_number ? `→ ${quotation.customer_po_number}` : null,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          }),
-        ]),
-        quotation.price_approval_status === 'pending'
-          ? statusChip('รอผู้บริหารอนุมัติ', 'gold')
-          : statusChip(status.label, status.tone),
+  const detail = element('div', { className: 'quotation-list-detail' }, [
+    element('div', { className: 'card-row' }, [
+      element('div', { className: 'list-item-main' }, [
+        element('span', {
+          className: 'list-item-title',
+          text: `${quotation.document_number} · ${quotation.customer_name}`,
+        }),
+        element('span', {
+          className: 'list-item-meta',
+          text: [
+            // วางแผนได้ยอดเงินเป็นค่าว่าง (ชุด 26) → แสดงจำนวนรายการแทน
+            quotation.total_amount === null || quotation.total_amount === undefined
+              ? `${quotation.item_count ?? 0} รายการ`
+              : `${formatMoney(quotation.total_amount)} บาท (รวม VAT)`,
+            Number(quotation.missing_price_count) > 0
+              ? `รอใส่ราคา ${quotation.missing_price_count}`
+              : null,
+            `ยืนราคาถึง ${formatDocumentDate(quotation.valid_until)}`,
+            quotation.customer_po_number ? `→ ${quotation.customer_po_number}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        }),
       ]),
-      approval
-        ? element('div', { className: 'quotation-approval-summary' }, [
-            quotation.price_approval_status === 'pending'
-              ? null
-              : statusChip(approval.label, approval.tone),
-            quotation.price_approval_status === 'approved' && quotation.price_decided_by_name
-              ? element('span', { text: `อนุมัติโดย ${quotation.price_decided_by_name}` })
-              : null,
-            quotation.price_approval_status === 'rejected' && quotation.price_decision_note
-              ? element('span', {
-                  className: 'quotation-rejection-reason',
-                  text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
-                })
-              : null,
-          ])
-        : null,
-    ]
-  );
+      quotation.price_approval_status === 'pending'
+        ? statusChip('รอผู้บริหารอนุมัติ', 'gold')
+        : statusChip(status.label, status.tone),
+    ]),
+    approval
+      ? element('div', { className: 'quotation-approval-summary' }, [
+          quotation.price_approval_status === 'pending'
+            ? null
+            : statusChip(approval.label, approval.tone),
+          quotation.price_approval_status === 'approved' && quotation.price_decided_by_name
+            ? element('span', { text: `อนุมัติโดย ${quotation.price_decided_by_name}` })
+            : null,
+          quotation.price_approval_status === 'rejected' && quotation.price_decision_note
+            ? element('span', {
+                className: 'quotation-rejection-reason',
+                text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
+              })
+            : null,
+        ])
+      : null,
+  ]);
   return element(
     'article',
     {
@@ -75,9 +71,12 @@ export function quotationCard(quotation, editable = false) {
     },
     [
       detail,
-      editable
-        ? editIcon(`#/quotations/${quotation.id}/edit`, `แก้ไข ${quotation.document_number}`)
-        : null,
+      element('div', { className: 'record-list-actions' }, [
+        viewIcon(`#/quotations/${quotation.id}`, `ดูใบเสนอราคา ${quotation.document_number}`),
+        editable
+          ? editIcon(`#/quotations/${quotation.id}/edit`, `แก้ไข ${quotation.document_number}`)
+          : null,
+      ]),
     ]
   );
 }

@@ -6,7 +6,7 @@ import {
 import { element, emptyState, statusChip } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
-import { formatThaiShortDate } from '../../shared/utils/thai-format.js';
+import { formatDocumentDate } from '../../shared/utils/thai-format.js';
 
 export async function renderSalesOrderPage(container, { id }, context) {
   const { dataService, sessionStore } = context;
@@ -36,7 +36,8 @@ export async function renderSalesOrderPage(container, { id }, context) {
     );
     return;
   }
-  const canEdit = !followup.signed_so_path && po.status === 'open';
+  const mode = new URLSearchParams(window.location.hash.split('?')[1]);
+  const canEdit = !mode.has('view') && !followup.signed_so_path && po.status === 'open';
   const field = (tag, label, value, attributes = {}) => {
     const control = element(tag, { attributes });
     control.value = value ?? '';
@@ -109,10 +110,11 @@ export async function renderSalesOrderPage(container, { id }, context) {
           'purple'
         ),
         canEdit
-          ? element('details', { className: 'card po-support' }, [
-              element('summary', { text: 'แก้ไขรายละเอียด SO' }),
-              form,
-            ])
+          ? element(
+              'details',
+              { className: 'card po-support', attributes: { open: mode.has('edit') } },
+              [element('summary', { text: 'แก้ไขรายละเอียด SO' }), form]
+            )
           : null,
       ]),
       element('article', { className: 'a4-document quotation-paper' }, [
@@ -122,8 +124,8 @@ export async function renderSalesOrderPage(container, { id }, context) {
           snapshot.address ? line('ที่อยู่', snapshot.address) : null,
           line('อ้างอิงใบเสนอราคา', snapshot.quotation),
           line('เลข PO ลูกค้า', snapshot.reference),
-          line('วันที่ออกเอกสาร', formatThaiShortDate(snapshot.issued_on)),
-          line('กำหนดส่ง', date ? formatThaiShortDate(date) : null),
+          line('วันที่ออกเอกสาร', formatDocumentDate(snapshot.issued_on)),
+          line('กำหนดส่ง', date ? formatDocumentDate(date) : null),
         ]),
         element('table', { className: 'a4-table' }, [
           element('thead', {}, [

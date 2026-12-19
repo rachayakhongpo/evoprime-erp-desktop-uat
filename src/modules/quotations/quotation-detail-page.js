@@ -22,8 +22,7 @@ import {
   formatMoney,
   formatNumber,
   formatThaiDateTime,
-  formatThaiLongDate,
-  formatThaiShortDate,
+  formatDocumentDate,
 } from '../../shared/utils/thai-format.js';
 import {
   PRICE_APPROVAL_LABELS,
@@ -90,7 +89,7 @@ function itemTable(items, { showAgreed, showPrices = true }) {
               showPrices && item.requested_delivery_date
                 ? element('div', {
                     className: 'muted',
-                    text: `ส่ง ${formatThaiShortDate(item.requested_delivery_date)}`,
+                    text: `ส่ง ${formatDocumentDate(item.requested_delivery_date)}`,
                   })
                 : null,
               showAgreed && item.needs_price_approval && !item.price_missing
@@ -126,7 +125,7 @@ function itemTable(items, { showAgreed, showPrices = true }) {
                   element('td', {
                     className: 'num',
                     text: item.requested_delivery_date
-                      ? formatThaiShortDate(item.requested_delivery_date)
+                      ? formatDocumentDate(item.requested_delivery_date)
                       : '-',
                   }),
                 ]),
@@ -160,6 +159,10 @@ export async function renderQuotationDetailPage(container, { id }, context) {
     }),
   ]);
   const followup = followupResult.data?.[0];
+  const revisions =
+    quotation?.revision > 0
+      ? ((await dataService.rpc('quotation_revision_index', { target_id: id })).data ?? [])
+      : [];
   if (!quotation) {
     container.append(
       subHeader({ title: 'ใบเสนอราคา', backHref: '#/quotations' }),
@@ -432,6 +435,18 @@ export async function renderQuotationDetailPage(container, { id }, context) {
       backHref: '#/quotations',
     }),
     pageBody([
+      quotation.revision > 0
+        ? element('details', { className: 'card po-support' }, [
+            element('summary', {
+              text: `ใช้เลข ${quotation.document_number} อ้างอิง · ฉบับล่าสุด`,
+            }),
+            ...revisions.map((row) =>
+              element('p', {
+                text: `ฉบับก่อนหน้า ${row.document_number} · ${formatDocumentDate(row.saved_at)}`,
+              })
+            ),
+          ])
+        : null,
       element('div', { className: 'quotation-detail-overview' }, [
         nextActions,
         element('section', { className: 'card quotation-context-card' }, [
@@ -450,12 +465,12 @@ export async function renderQuotationDetailPage(container, { id }, context) {
                   : null,
               ])
             : null,
-          meta('วันที่เสนอ', formatThaiShortDate(quotation.quoted_on)),
-          meta('ยืนราคาถึง', formatThaiShortDate(quotation.valid_until)),
+          meta('วันที่เสนอ', formatDocumentDate(quotation.quoted_on)),
+          meta('ยืนราคาถึง', formatDocumentDate(quotation.valid_until)),
           meta(
             'กำหนดส่ง',
             quotation.requested_delivery_date
-              ? formatThaiShortDate(quotation.requested_delivery_date)
+              ? formatDocumentDate(quotation.requested_delivery_date)
               : null
           ),
           showPrices ? commercialTerms(paymentDescription(quotation)) : null,
@@ -618,12 +633,12 @@ export async function renderQuotationPrintPage(container, { id }, context, appro
             ),
           ]),
           element('div', { className: 'quotation-paper-column' }, [
-            meta('วันที่', formatThaiShortDate(quotation.quoted_on)),
-            meta('ยืนราคาถึง', formatThaiShortDate(quotation.valid_until)),
+            meta('วันที่', formatDocumentDate(quotation.quoted_on)),
+            meta('ยืนราคาถึง', formatDocumentDate(quotation.valid_until)),
             meta(
               'กำหนดส่ง',
               quotation.requested_delivery_date
-                ? formatThaiShortDate(quotation.requested_delivery_date)
+                ? formatDocumentDate(quotation.requested_delivery_date)
                 : null
             ),
             showPrices ? meta('เงื่อนไขชำระ', paymentDescription(quotation)) : null,
@@ -674,7 +689,7 @@ function signatureBlock(label, imageUrl, createdAt) {
     element('span', { text: label }),
     element('span', {
       className: 'signature-date',
-      text: createdAt ? `วันที่ ${formatThaiLongDate(createdAt)}` : 'วันที่ ____________________',
+      text: createdAt ? `วันที่ ${formatDocumentDate(createdAt)}` : 'วันที่ ____________________',
     }),
   ]);
 }

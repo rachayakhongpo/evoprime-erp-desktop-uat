@@ -17,3 +17,11 @@ export function closeIcon(onClose) {
     on: { click: onClose },
   });
 }
+
+export function viewIcon(href, label = 'ดูข้อมูล') {
+  return element('a', {
+    className: 'quiet-icon-action',
+    iconHtml: ICONS.eye,
+    attributes: { href, title: label, 'aria-label': label },
+  });
+}

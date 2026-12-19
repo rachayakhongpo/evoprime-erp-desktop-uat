@@ -44,16 +44,26 @@ export const SKUS_ENTITY = defineTableEntity({
   async fields(context, { isNew }) {
     const customers = await context.dataService.list('customers', {
       filters: [['is_active', 'eq', true]],
+      select: 'id,name,contact_code',
       order: [['name', true]],
     });
     return [
-      { name: 'code', label: 'รหัสสินค้า (SKU)', required: true },
+      {
+        name: 'code',
+        label: 'รหัสสินค้า (SKU)',
+        required: true,
+        hint: 'รหัสสินค้า FG ใหม่ เช่น FG-A01-001 · สินค้าไม่ได้ผูกลูกค้าใช้ FG-STOCK-001',
+      },
       { name: 'name', label: 'ชื่อสินค้า', required: true },
       {
         name: 'customer_id',
         label: 'ลูกค้า',
         type: 'select',
-        options: (customers.data ?? []).map((row) => ({ value: row.id, label: row.name })),
+        options: (customers.data ?? []).map((row) => ({
+          value: row.id,
+          label: row.name,
+          code: row.contact_code,
+        })),
         hint: 'ว่าง = สินค้าไม่ผูกลูกค้า',
       },
       { name: 'description', label: 'รายละเอียด', type: 'textarea' },

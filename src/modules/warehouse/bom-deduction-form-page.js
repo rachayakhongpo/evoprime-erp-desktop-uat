@@ -174,7 +174,7 @@ export async function renderBomDeductionFormPage(container, _params, context) {
       ]),
       element('div', {
         className: 'muted',
-        text: `${formatNumber(factor, 4)} Batch × BOM v${bom.version} · Loss ${formatNumber(bom.loss_allowance_percent)}% (บรรจุภัณฑ์ไม่คูณ Loss)`,
+        text: `${formatNumber(factor, 4)} Batch × BOM v${bom.version} · Loss ${formatNumber(bom.loss_allowance_percent)}% · บรรจุภัณฑ์ใช้ Loss ตามรายการ`,
       }),
       ...plans.map(({ row, plan }) =>
         element('div', { className: 'report-step' }, [

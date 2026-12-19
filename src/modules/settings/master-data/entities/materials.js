@@ -71,7 +71,13 @@ export const MATERIALS_ENTITY = defineTableEntity({
   async fields(context, { isNew }) {
     const position = positionOf(context);
     const showSecrets = canSeeMaterialNames(position);
-    const { categoryOptions, groupOptions } = await loadOptions(context);
+    const [{ categoryOptions, groupOptions }, customers] = await Promise.all([
+      loadOptions(context),
+      context.dataService.list('customers', {
+        select: 'id,name,contact_code,is_active',
+        order: [['name', true]],
+      }),
+    ]);
     return [
       ...(isNew ? [] : [{ name: 'code', label: 'Code (ระบบออกให้ แก้ไม่ได้)', readOnly: true }]),
       ...(showSecrets
@@ -116,6 +122,14 @@ export const MATERIALS_ENTITY = defineTableEntity({
             { name: 'secret_notes', label: 'หมายเหตุ (ลับ)', type: 'textarea' },
           ]
         : []),
+      {
+        name: 'packaging_owner_id',
+        label: 'ลูกค้าเจ้าของบรรจุภัณฑ์',
+        type: 'select',
+        options: (customers.data ?? []).map((row) => ({ value: row.id, label: row.name })),
+        readOnly: !customers.ok,
+        hint: 'ใช้กับบรรจุภัณฑ์ ฉลาก และกันชื้น · เว้นว่างสำหรับสต็อกกลาง',
+      },
       ...activeField(isNew),
     ];
   },
@@ -124,29 +138,32 @@ export const MATERIALS_ENTITY = defineTableEntity({
     // จุดสั่งซื้อ (ชุด 5) อยู่ตาราง materials — v_materials ไม่มีคอลัมน์นี้
     const [view, base] = await Promise.all([
       context.dataService.getById('v_materials', id),
-      context.dataService.getById('materials', id, 'reorder_point'),
+      context.dataService.getById('materials', id, 'reorder_point, packaging_owner_id'),
     ]);
     return view.ok && view.data
-      ? { ...view, data: { ...view.data, reorder_point: base.data?.reorder_point ?? null } }
+      ? {
+          ...view,
+          data: {
+            ...view.data,
+            reorder_point: base.data?.reorder_point ?? null,
+            packaging_owner_id: base.data?.packaging_owner_id ?? null,
+          },
+        }
       : view;
   },
 
   async save(values, { id, isNew, context }) {
     if (isNew) {
       // เพิ่มสาร + ชื่อจริงในคำสั่งเดียว (ล้มทั้งคู่ถ้าส่วนใดผิด) → ได้ Code ใหม่
-      const created = await context.dataService.rpc('create_material', {
+      return context.dataService.rpc('create_material_with_owner', {
         material_name: values.material_name,
         category: values.category_code,
         unit: values.stock_unit,
         group_id: values.material_group_id ?? null,
         secret_notes: values.secret_notes ?? null,
+        packaging_owner_id: values.packaging_owner_id ?? null,
+        reorder_point: values.reorder_point ?? null,
       });
-      if (!created.ok || values.reorder_point === null || values.reorder_point === undefined)
-        return created;
-      const withReorder = await context.dataService.update('materials', created.data.id, {
-        reorder_point: values.reorder_point,
-      });
-      return withReorder.ok ? created : withReorder;
     }
     const materialValues = {
       category_code: values.category_code,
@@ -154,6 +171,8 @@ export const MATERIALS_ENTITY = defineTableEntity({
       reorder_point: values.reorder_point ?? null,
       is_active: values.is_active,
     };
+    if ('packaging_owner_id' in values)
+      materialValues.packaging_owner_id = values.packaging_owner_id ?? null;
     if ('material_group_id' in values) materialValues.material_group_id = values.material_group_id;
     const updated = await context.dataService.update('materials', id, materialValues);
     if (!updated.ok || !('material_name' in values)) return updated;

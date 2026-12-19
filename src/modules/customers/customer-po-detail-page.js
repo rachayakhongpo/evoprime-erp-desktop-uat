@@ -112,10 +112,10 @@ export async function renderCustomerPoDetailPage(
   const billingSection =
     showOperations && !viewOnly ? await customerPoBillingSection(po, context, reload) : null;
 
-  const headerCard = element('section', { className: 'card' }, [
+  const headerCard = element('section', { className: 'card po-overview-card' }, [
     element('div', { className: 'card-row' }, [
       element('div', {
-        className: 'card-subtitle',
+        className: 'card-title',
         text: `ลูกค้า ${po.customers?.name ?? ''}${po.customer_reference ? ` · PO ลูกค้า ${po.customer_reference}` : ''}`,
       }),
       statusChip(status.label, status.tone),
@@ -232,9 +232,29 @@ export async function renderCustomerPoDetailPage(
       followup
         ? element('section', { className: 'card sales-document-panel' }, [
             element('h2', { className: 'card-section-title', text: 'เอกสาร PO / ใบสั่งขาย' }),
-            statusChip(
-              customerPoDocumentStatus(followup).label,
-              customerPoDocumentStatus(followup).tone
+            element(
+              'ol',
+              { className: 'po-stages', attributes: { 'aria-label': 'ความคืบหน้า PO / SO' } },
+              [
+                ['รับ PO ลูกค้า', followup.customer_po_path],
+                ['ออกใบสั่งขาย', followup.so_snapshot],
+                ['รับ SO ที่ลูกค้าเซ็น', followup.signed_so_path],
+              ].map(([label, done], index, stages) => {
+                const current = stages.findIndex(([, completed]) => !completed) === index;
+                return element(
+                  'li',
+                  {
+                    className: done ? 'is-complete' : current ? 'is-current' : '',
+                    attributes: { 'aria-current': current ? 'step' : undefined },
+                  },
+                  [
+                    element('strong', { text: label }),
+                    element('span', {
+                      text: done ? 'เรียบร้อย' : current ? 'กำลังดำเนินการ' : 'รอขั้นตอนก่อนหน้า',
+                    }),
+                  ]
+                );
+              })
             ),
             !viewOnly && canManageDocuments && waitingForPo && po.status === 'open'
               ? salesDocumentUpload({

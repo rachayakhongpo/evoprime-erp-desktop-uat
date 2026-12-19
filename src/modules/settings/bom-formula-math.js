@@ -155,9 +155,17 @@ export function buildFormulaItems({
         percentTotal: null,
         errorMessage: `บรรจุภัณฑ์แถวที่ ${index + 1}: จำนวนต้องมากกว่า 0`,
       };
+    const scrap = row.scrap ?? 0;
+    if (!(scrap >= 0 && scrap <= 100))
+      return {
+        items: [],
+        percentTotal: null,
+        errorMessage: `บรรจุภัณฑ์แถวที่ ${index + 1}: Loss ต้องอยู่ระหว่าง 0–100%`,
+      };
     items.push({
       material_id: row.materialId,
       usage_basis: 'per_packaging_level',
+      ...(scrap ? { scrap_percent: scrap } : {}),
       packaging_level: row.level,
       quantity: row.quantity,
       percentage: null,

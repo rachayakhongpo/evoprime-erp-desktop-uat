@@ -116,11 +116,11 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
           return element(
             'div',
             {
-              className: 'card sales-list-record sku-list-record',
+              className: 'card master-contact-record',
             },
             [
               details,
-              element('div', { className: 'customer-record-actions' }, [
+              element('div', { className: 'record-list-actions' }, [
                 ...chips,
                 element('a', {
                   className: 'quiet-icon-action',
@@ -131,7 +131,9 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
                     'aria-label': `ดูข้อมูล ${item.title}`,
                   },
                 }),
-                canEditRecord ? editIcon(`#${entityPath}/${row.id}`, `แก้ไข ${item.title}`) : null,
+                customerList && canEditRecord
+                  ? editIcon(`#${entityPath}/${row.id}`, `แก้ไข ${item.title}`)
+                  : null,
               ]),
             ]
           );

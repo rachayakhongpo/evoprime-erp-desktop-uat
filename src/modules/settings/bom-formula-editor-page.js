@@ -292,7 +292,7 @@ export async function renderBomFormulaEditorPage(container, { skuId }, context) 
   // ---------- ตารางบรรจุภัณฑ์ ----------
   const packagingRows = [];
   const packagingList = element('div', { className: 'list' });
-  const addPackagingRow = (materialId = '', level = 1, quantity = 1) => {
+  const addPackagingRow = (materialId = '', level = 1, quantity = 1, scrap = 0) => {
     const select = element('select', { attributes: { 'aria-label': 'บรรจุภัณฑ์' } }, [
       element('option', { text: 'เลือกบรรจุภัณฑ์...', attributes: { value: '' } }),
       ...packagingMaterials.map((material) =>
@@ -321,6 +321,17 @@ export async function renderBomFormulaEditorPage(container, { skuId }, context) 
       },
     });
     quantityInput.value = String(quantity);
+    const scrapInput = element('input', {
+      attributes: {
+        type: 'number',
+        min: '0',
+        max: '100',
+        step: '0.01',
+        'aria-label': 'Loss บรรจุภัณฑ์ (%)',
+      },
+    });
+    scrapInput.value = String(scrap);
+
     const computed = element('div', { className: 'formula-computed' });
     const update = () => {
       const perUnit = describePerBaseUnit(
@@ -331,24 +342,21 @@ export async function renderBomFormulaEditorPage(container, { skuId }, context) 
     };
     [levelSelect, quantityInput].forEach((control) => control.addEventListener('input', update));
 
-    const rowElement = element(
-      'div',
-      { className: 'formula-row', style: { 'grid-template-columns': 'minmax(0, 1fr) 72px 44px' } },
-      [
-        select,
-        quantityInput,
+    const rowElement = element('div', { className: 'formula-row packaging-loss-row' }, [
+      select,
+      quantityInput,
 
-        element(
-          'div',
-          {
-            className: 'formula-computed',
-            style: { display: 'flex', gap: '8px', 'align-items': 'center' },
-          },
-          [levelSelect, computed]
-        ),
-      ]
-    );
-    const row = { select, levelSelect, quantityInput };
+      element(
+        'div',
+        {
+          className: 'formula-computed',
+          style: { display: 'flex', gap: '8px', 'align-items': 'center' },
+        },
+        [levelSelect, computed]
+      ),
+      element('label', { className: 'field' }, ['Loss (%)', scrapInput]),
+    ]);
+    const row = { select, levelSelect, quantityInput, scrapInput };
 
     packagingRows.push(row);
     packagingList.append(rowElement);
@@ -373,7 +381,7 @@ export async function renderBomFormulaEditorPage(container, { skuId }, context) 
   if (existingPackaging.length === 0)
     levels.forEach((level) => addPackagingRow('', level.level, 1));
   existingPackaging.forEach((item) =>
-    addPackagingRow(item.material_id, item.packaging_level, item.quantity)
+    addPackagingRow(item.material_id, item.packaging_level, item.quantity, item.scrap_percent ?? 0)
   );
 
   const quickAddButton = (label, defaultCategory, defaultUnit, onCreated) => {
@@ -438,6 +446,7 @@ export async function renderBomFormulaEditorPage(container, { skuId }, context) 
         materialId: row.select.value,
         level: Number(row.levelSelect.value),
         quantity: Number(row.quantityInput.value),
+        scrap: Number(row.scrapInput.value),
       })),
     });
     if (errorMessage) return message.showError(errorMessage);

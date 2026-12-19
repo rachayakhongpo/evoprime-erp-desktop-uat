@@ -56,7 +56,8 @@ export function requiredQuantities(bomLines, factor, lossPercent) {
       stock_unit: line.stock_unit,
       required: 0,
     };
-    current.required += Number(line.quantity_per_batch) * factor * withLoss;
+    current.required +=
+      Number(line.issue_quantity_per_batch ?? Number(line.quantity_per_batch) * withLoss) * factor;
     byMaterial.set(line.material_id, current);
   }
   return [...byMaterial.values()]

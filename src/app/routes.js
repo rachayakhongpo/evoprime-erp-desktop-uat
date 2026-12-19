@@ -1,3 +1,4 @@
+import { renderWarehouseBomPage } from '../modules/warehouse/warehouse-bom-page.js';
 import { renderSalesOrderPage } from '../modules/sales/sales-order-page.js';
 import { renderPermissionsPage } from '../modules/settings/permissions-page.js';
 /**
@@ -258,6 +259,12 @@ export const ROUTES = [
     allowedPositions: WRITE_PERMISSIONS.fg_manual,
   },
   { pattern: '/stock', render: renderStockPage },
+  {
+    pattern: '/stock/packaging',
+    render: (container, _params, context) =>
+      renderStockPage(container, { tab: 'packaging' }, context),
+  },
+  { pattern: '/warehouse/bom', render: renderWarehouseBomPage },
   {
     pattern: '/stock/fg',
     render: (container, _params, context) => renderStockPage(container, { tab: 'fg' }, context),

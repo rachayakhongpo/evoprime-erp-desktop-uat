@@ -2093,3 +2093,79 @@ details[open] > summary {
     grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 1fr);
   }
 }
+
+.master-contact-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1rem;
+}
+.master-contact-record .record-list-actions {
+  justify-self: end;
+}
+.quotation-approval-stamp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.55rem;
+  background: #f1edf8;
+}
+.quotation-approval-stamp time {
+  font-variant-numeric: tabular-nums;
+}
+.customer-revision-dialog {
+  width: min(29rem, calc(100vw - 2rem));
+}
+.customer-revision-dialog::backdrop {
+  background: #21163080;
+}
+.quotation-workflow-card .button {
+  width: fit-content;
+}
+.po-overview-card .card-title {
+  font-size: 1.12rem;
+}
+.po-customer-name {
+  display: block;
+  font-weight: 600;
+}
+.po-stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  list-style: none;
+  padding: 0;
+  gap: 0.6rem;
+  margin: 0.5rem 0;
+  width: 100%;
+}
+.po-stages li {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.65rem;
+  border-radius: 0.65rem;
+  background: #f5f4f8;
+}
+.po-stages li span {
+  font-size: 0.8rem;
+}
+.po-stages .is-current {
+  background: #f1e9fb;
+  color: #4d2e77;
+}
+.po-stages .is-complete {
+  background: #eaf7ee;
+  color: #26563a;
+}
+.formula-row.packaging-loss-row {
+  grid-template-columns: minmax(8rem, 1fr) minmax(4rem, 0.35fr) minmax(8rem, 0.8fr) minmax(
+      4rem,
+      0.35fr
+    );
+}
+@media (max-width: 640px) {
+  .formula-row.packaging-loss-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

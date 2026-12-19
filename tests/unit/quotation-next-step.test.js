@@ -47,7 +47,7 @@ it('shows permitted document operations without an expandable menu', async () =>
   const toolbar = container.querySelector('.quotation-action-bar');
   expect(toolbar.closest('details')).toBeNull();
   expect(toolbar.textContent).not.toContain('คัดลอกเป็นใบใหม่');
-  expect(toolbar.textContent).toContain('พรีวิว / พิมพ์ A4');
+  expect(container.querySelector('.sub-header').textContent).toContain('พรีวิว / พิมพ์ A4');
   expect(toolbar.textContent).not.toContain('ยกเลิกเอกสาร');
 });
 

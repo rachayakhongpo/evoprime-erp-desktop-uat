@@ -46,6 +46,13 @@ function paymentDescription(quote) {
     .join('\n');
 }
 
+const approvalTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Bangkok',
+  hourCycle: 'h23',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
 const deviceText = () => navigator.userAgent;
 
 async function loadQuotation(dataService, id) {
@@ -295,13 +302,6 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           window.location.hash = `#/quotations/${result.data.id}/edit`;
         })
       : null,
-    !actions.decidePrice && actions.print
-      ? element('a', {
-          className: 'button',
-          text: 'พรีวิว / พิมพ์ A4',
-          attributes: { href: `#/quotations/${id}/print` },
-        })
-      : null,
   ].filter(Boolean);
 
   if (actions.decidePrice) {
@@ -334,40 +334,83 @@ export async function renderQuotationDetailPage(container, { id }, context) {
         expired: 'คัดลอกเป็นใบใหม่เพื่อเสนออีกครั้ง',
         cancelled: 'เอกสารถูกยกเลิกแล้ว',
       }[quotation.effective_status ?? quotation.status];
-  const revisionText = element('textarea', { attributes: { maxlength: '3000', required: true } });
-  const revisionButton = element('button', {
-    className: 'button',
-    text: 'บันทึกและกลับไปแก้ใบเสนอราคา',
-    attributes: { type: 'submit' },
-  });
-  const revisionForm = element('form', { className: 'form' }, [
-    element('label', { className: 'field' }, ['ลูกค้าขอแก้ไขส่วนใด', revisionText]),
-    revisionButton,
-  ]);
-  revisionForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!revisionText.value.trim()) return message.showError('กรุณาระบุสิ่งที่ลูกค้าขอแก้ไข');
-    run(revisionButton, 'record_quotation_customer_reply', {
-      target_id: id,
-      decision: 'revise',
-      revision_text: revisionText.value,
-    });
-  });
   const canReply =
     followupResult.ok && actions.confirm && quotation.price_approval_status === 'approved';
-  const canAssignSales =
-    isExecutive &&
-    Boolean(quotation.created_by) &&
-    quotation.created_by === context.sessionStore.getState().session?.user?.id &&
-    quotation.status === 'sent';
-  const salesAssignment = canAssignSales
-    ? await renderSalesAssignment(dataService, quotation, run)
+  const revisionAction = canReply
+    ? element('button', {
+        className: 'button is-compact',
+        text: 'ลูกค้าขอแก้ไข',
+        attributes: { type: 'button' },
+        on: {
+          click: () => {
+            const notes = element('textarea', {
+              attributes: { required: true, maxlength: '3000', rows: '4' },
+            });
+            const submit = element('button', {
+              className: 'button is-primary',
+              text: 'บันทึกและเปิดร่าง',
+              attributes: { type: 'submit' },
+            });
+            const close = element('button', {
+              className: 'button',
+              text: 'ปิด',
+              attributes: { type: 'button' },
+              on: { click: () => dialog.close() },
+            });
+            const status = createMessage();
+            const form = element('form', { className: 'form' }, [
+              element('label', { className: 'field' }, ['รายละเอียดที่ลูกค้าขอแก้ไข', notes]),
+              status.element,
+              element('div', { className: 'record-list-actions' }, [close, submit]),
+            ]);
+            const dialog = element(
+              'dialog',
+              {
+                className: 'card customer-revision-dialog',
+                attributes: { 'aria-label': 'คำขอแก้ไขจากลูกค้า' },
+                on: {
+                  close: () => {
+                    dialog.remove();
+                    revisionAction.focus();
+                  },
+                  cancel: (event) => {
+                    if (submit.disabled) event.preventDefault();
+                  },
+                },
+              },
+              [element('h2', { text: 'คำขอแก้ไขจากลูกค้า' }), form]
+            );
+            form.addEventListener('submit', async (event) => {
+              event.preventDefault();
+              const detail = notes.value.trim();
+              if (!detail) return status.showError('กรุณาระบุสิ่งที่ลูกค้าขอแก้ไข');
+              setBusy(submit, true);
+              close.disabled = true;
+              const result = await dataService.rpc('record_quotation_customer_reply', {
+                target_id: id,
+                decision: 'revise',
+                revision_text: detail,
+              });
+              if (result.ok) {
+                dialog.close();
+                reload();
+                return;
+              }
+              close.disabled = false;
+              setBusy(submit, false);
+              status.showError(result.errorMessage);
+            });
+            container.append(dialog);
+            dialog.showModal();
+          },
+        },
+      })
     : null;
   const nextActions = element(
     'section',
     { className: 'card workflow-next quotation-workflow-card' },
     [
-      element('h2', { className: 'card-section-title', text: 'ขั้นตอนถัดไป' }),
+      element('h2', { className: 'card-section-title', text: 'ทำรายการต่อ' }),
       nextStep ? element('p', { text: nextStep }) : null,
       followup?.revision_note
         ? element('p', {
@@ -376,10 +419,9 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           })
         : null,
       message.element,
-      salesAssignment,
       !followupResult.ok
         ? element('p', {
-            text: 'โหลดขั้นตอนหลังเสนอราคาไม่ได้ กรุณาตรวจว่าใช้ SQL ของ Build 26 แล้ว',
+            text: 'โหลดข้อมูลติดตามเอกสารไม่พร้อม กรุณาลองเปิดหน้านี้อีกครั้ง',
           })
         : null,
       canReply
@@ -394,12 +436,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
       followup?.signed_quote_path
         ? salesFileLink(context, followup.signed_quote_path, 'เปิดใบเสนอราคาที่ลูกค้าเซ็น')
         : null,
-      canReply
-        ? element('details', { className: 'sales-revision' }, [
-            element('summary', { text: 'ลูกค้าขอแก้ไข' }),
-            revisionForm,
-          ])
-        : null,
+      revisionAction,
       element('div', { className: 'workflow-actions quotation-action-bar' }, [
         quotation.price_approval_status === 'rejected' && actions.edit
           ? element('a', {
@@ -433,6 +470,15 @@ export async function renderQuotationDetailPage(container, { id }, context) {
       title: quotation.document_number,
       eyebrow: salesDocumentTitle(quotation),
       backHref: '#/quotations',
+      actions: actions.print
+        ? [
+            element('a', {
+              className: 'button is-compact',
+              text: 'พรีวิว / พิมพ์ A4',
+              attributes: { href: `#/quotations/${id}/print` },
+            }),
+          ]
+        : [],
     }),
     pageBody([
       quotation.revision > 0
@@ -478,27 +524,22 @@ export async function renderQuotationDetailPage(container, { id }, context) {
                 text: `เหตุผลที่ไม่อนุมัติ ${quotation.price_decision_note}`,
               })
             : null,
-          quotation.notes ||
-          quotation.price_decided_at ||
-          quotation.cancel_reason ||
-          (showPrices && paymentDescription(quotation))
-            ? element('details', { className: 'quotation-more-details' }, [
-                element('summary', { text: 'ข้อมูลเพิ่มเติม' }),
-                showPrices ? commercialTerms(paymentDescription(quotation)) : null,
-                quotation.notes
-                  ? element('p', { className: 'commercial-multiline', text: quotation.notes })
-                  : null,
-                meta(
-                  quotation.price_approval_status === 'approved'
-                    ? 'ผู้บริหารที่อนุมัติ'
-                    : 'ผู้บริหารที่พิจารณา',
-                  quotation.price_decided_at
-                    ? `${quotation.price_decided_by_name ?? '-'} · ${formatThaiDateTime(new Date(quotation.price_decided_at))}`
-                    : null
-                ),
-                meta('เหตุผลยกเลิก', quotation.cancel_reason),
+          quotation.price_decided_at
+            ? element('div', { className: 'quotation-approval-stamp' }, [
+                element('strong', {
+                  text:
+                    quotation.price_approval_status === 'approved' ? 'ผู้อนุมัติ' : 'ผู้พิจารณา',
+                }),
+                element('span', { text: quotation.price_decided_by_name ?? '—' }),
+                element('time', {
+                  text: `${formatDocumentDate(quotation.price_decided_at)} · ${approvalTime.format(new Date(quotation.price_decided_at))}`,
+                  attributes: { datetime: quotation.price_decided_at },
+                }),
               ])
             : null,
+          showPrices ? commercialTerms(paymentDescription(quotation)) : null,
+          quotation.notes ? meta('หมายเหตุ', quotation.notes) : null,
+          meta('เหตุผลยกเลิก', quotation.cancel_reason),
         ]),
         nextActions,
       ]),
@@ -519,43 +560,6 @@ export async function renderQuotationDetailPage(container, { id }, context) {
 }
 
 /** พิมพ์ A4 (บันทึก PDF ส่งลูกค้า) — ไม่แสดงราคาตกลง/ป้ายอนุมัติภายใน */
-async function renderSalesAssignment(dataService, quotation, run) {
-  const result = await dataService.list('profiles', {
-    select: 'id, full_name',
-    filters: [
-      ['position_code', 'eq', 'sales'],
-      ['is_active', 'eq', true],
-      ['must_change_password', 'eq', false],
-    ],
-    order: [['full_name', true]],
-  });
-  if (!result.ok || !result.data.length) return null;
-  const select = element('select', { attributes: { required: true } }, [
-    element('option', { text: 'เลือกผู้รับงาน', attributes: { value: '' } }),
-    ...result.data.map((person) =>
-      element('option', { text: person.full_name, attributes: { value: person.id } })
-    ),
-  ]);
-  select.value = quotation.assigned_sales_id ?? '';
-  const button = element('button', {
-    className: 'button is-compact',
-    text: 'บันทึกผู้รับงาน',
-    attributes: { type: 'submit' },
-  });
-  const form = element('form', { className: 'form sales-assignment' }, [
-    element('label', { className: 'field' }, ['ฝ่ายขายที่รับเอกสารจากลูกค้า', select]),
-    button,
-  ]);
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    return run(button, 'assign_quotation_sales', {
-      target_id: quotation.id,
-      salesperson: select.value,
-    });
-  });
-  return form;
-}
-
 export async function renderQuotationPrintPage(container, { id }, context, approvalView) {
   const { dataService } = context;
   const showPrices = canSeeQuotationPrices(context.sessionStore.getState().profile.positionCode);

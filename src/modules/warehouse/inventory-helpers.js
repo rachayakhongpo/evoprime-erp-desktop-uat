@@ -11,9 +11,9 @@ export const RECEIPT_TOLERANCE_PERCENT = 2;
 
 export const STOCK_TABS = [
   { key: 'raw_material', label: 'วัตถุดิบ', categories: ['raw_material'] },
-  { key: 'packaging', label: 'บรรจุภัณฑ์', categories: ['packaging'] },
+  { key: 'packaging', label: 'บรรจุภัณฑ์', categories: ['packaging', 'label', 'desiccant'] },
   { key: 'fg', label: 'สินค้า FG', categories: [] },
-  { key: 'other', label: 'อื่น ๆ', categories: null }, // ประเภทที่เหลือทั้งหมด (กันชื้น ฉลาก อื่นๆ ที่เพิ่มภายหลัง)
+  { key: 'other', label: 'อื่น ๆ', categories: null }, // ประเภทที่เหลือทั้งหมด
 ];
 
 export const LOCATION_TYPE_LABELS = {
@@ -179,10 +179,9 @@ export function batchesPossible(bomRows, availableByMaterial) {
   let batches = Infinity;
   let limitingCode = null;
   for (const row of bomRows) {
-    if (!(row.quantity_per_batch > 0)) continue;
-    const possible = Math.floor(
-      (availableByMaterial[row.material_id] ?? 0) / row.quantity_per_batch
-    );
+    const required = row.issue_quantity_per_batch ?? row.quantity_per_batch;
+    if (!(required > 0)) continue;
+    const possible = Math.floor((availableByMaterial[row.material_id] ?? 0) / required);
     if (possible < batches) {
       batches = possible;
       limitingCode = row.material_code;
@@ -191,7 +190,7 @@ export function batchesPossible(bomRows, availableByMaterial) {
   return { batches: batches === Infinity ? 0 : batches, limitingCode };
 }
 
-/** แท็บของสาร ตัวอย่าง: 'desiccant' → 'other' */
+/** แท็บของสาร ตัวอย่าง: 'desiccant' → 'packaging' */
 export function tabForCategory(categoryCode) {
   return STOCK_TABS.find((tab) => tab.categories?.includes(categoryCode))?.key ?? 'other';
 }

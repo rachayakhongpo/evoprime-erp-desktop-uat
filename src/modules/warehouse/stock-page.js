@@ -64,7 +64,7 @@ export async function renderStockPage(container, params, context) {
   for (const row of levelResult.data ?? []) (levelsBySku[row.sku_id] ??= []).push(row);
 
   const state = {
-    tab: params.tab === 'fg' ? 'fg' : 'raw_material',
+    tab: ['fg', 'packaging'].includes(params.tab) ? params.tab : 'raw_material',
     locationId: null,
     search: '',
     skuId: '',
@@ -75,7 +75,11 @@ export async function renderStockPage(container, params, context) {
   const tabButtons = STOCK_TABS.map(() => element('button', { attributes: { type: 'button' } }));
   const locationRow = element('div', { className: 'chip-scroll' });
   const searchInput = element('input', {
-    attributes: { type: 'search', placeholder: 'ค้นหาสาร / เลข Lot', 'aria-label': 'ค้นหาสาร' },
+    attributes: {
+      type: 'search',
+      placeholder: 'ค้นหาชื่อสินค้า / เลข Lot',
+      'aria-label': 'ค้นหาสาร',
+    },
   });
   const scanButton = element('button', {
     className: 'button is-compact',
@@ -392,6 +396,14 @@ export async function renderStockPage(container, params, context) {
               lot.expiry_date
                 ? `หมดอายุ ${formatThaiShortDate(lot.expiry_date)}`
                 : `รับ ${formatThaiShortDate(lot.received_at)}`,
+              lot.lot_kind === 'material' && lot.supplier_name
+                ? `Supplier: ${lot.supplier_name}`
+                : null,
+              lot.packaging_owner_name ? `เจ้าของบรรจุภัณฑ์: ${lot.packaging_owner_name}` : null,
+              lot.lot_kind === 'fg' && lot.fg_customer_name
+                ? `ลูกค้า: ${lot.fg_customer_name}`
+                : null,
+              lot.production_bom_version ? `BOM v${lot.production_bom_version}` : null,
               lot.batch_reference ? `Batch ${lot.batch_reference}` : null,
               lot.location_type === 'main' || lot.location_type === 'fg' ? null : lot.location_code,
             ]

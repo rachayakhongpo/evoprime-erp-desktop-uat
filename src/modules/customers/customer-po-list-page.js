@@ -98,7 +98,11 @@ export async function renderCustomerPoListPage(container, _params, context) {
                 element('div', { className: 'list-item-main' }, [
                   element('div', {
                     className: 'card-title',
-                    text: `${po.document_number} — ${po.customers?.name ?? ''}`,
+                    text: po.document_number,
+                  }),
+                  element('strong', {
+                    className: 'po-customer-name',
+                    text: po.customers?.name ?? '—',
                   }),
                   element('div', {
                     className: 'card-subtitle',

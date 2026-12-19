@@ -145,7 +145,7 @@ describe('หน้าสต็อก: ฟิลเตอร์', () => {
   });
   it('แท็บตามประเภทสาร', () => {
     expect(tabForCategory('raw_material')).toBe('raw_material');
-    expect(tabForCategory('desiccant')).toBe('other');
+    expect(tabForCategory('desiccant')).toBe('packaging');
   });
   it('ของที่เข้ามาช่วง (เวลาไทย)', () => {
     const now = new Date('2026-11-27T05:00:00Z');

@@ -138,7 +138,7 @@ export async function renderBomPage(container, { id }, context) {
           }),
           element('span', {
             className: 'list-item-meta',
-            text: `${formatNumber(item.quantity, 4)} ${item.stock_unit} ${describeUsageBasis(item, levels)} (= ${levels.length ? describePerBaseUnit(Number(item.quantity), baseUnitsPerLevel(levels, item.packaging_level)) : '-'} ต่อ ${baseUnitName})`,
+            text: `${formatNumber(item.quantity, 4)} ${item.stock_unit} ${describeUsageBasis(item, levels)} (= ${levels.length ? describePerBaseUnit(Number(item.quantity), baseUnitsPerLevel(levels, item.packaging_level)) : '-'} ต่อ ${baseUnitName}) · Loss ${formatNumber(item.scrap_percent ?? 0)}% · เบิกต่อ Batch ${formatNumber(issueByItem[item.id]?.issue_quantity_per_batch, 4)} ${item.stock_unit}`,
           }),
         ]),
       ])

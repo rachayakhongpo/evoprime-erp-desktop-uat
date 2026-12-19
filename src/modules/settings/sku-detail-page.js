@@ -1,3 +1,4 @@
+import { roleMenuAllows } from '../../app/menu-groups.js';
 import { editIcon } from '../../shared/ui/icon-actions.js';
 /**
  * หน้ารายละเอียด SKU: ข้อมูลสินค้า · หน่วยบรรจุ · BOM (เวอร์ชัน) · ราคาขาย (ผู้บริหาร)
@@ -62,7 +63,10 @@ export async function renderSkuDetailPage(container, { id }, context) {
         : statusChip('ยังไม่มี BOM ใช้งาน', 'red'),
     ]),
     sku.description ? element('div', { className: 'card-subtitle', text: sku.description }) : null,
-    canWrite(position, 'skus') ? editIcon(`#/settings/data/skus/${id}`, `แก้ข้อมูลสินค้า`) : null,
+    canWrite(position, 'skus') &&
+    roleMenuAllows(sessionStore.getState().profile, '/settings/data/skus', 'edit')
+      ? editIcon(`#/settings/data/skus/${id}`, `แก้ข้อมูลสินค้า`)
+      : null,
   ]);
 
   const bomSection = element('section', { className: 'card' }, [

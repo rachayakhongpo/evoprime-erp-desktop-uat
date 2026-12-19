@@ -10,7 +10,7 @@ import { formatDocumentDate } from '../../shared/utils/thai-format.js';
 
 export async function renderSalesOrderPage(container, { id }, context) {
   const { dataService, sessionStore } = context;
-  const backHref = `#/customer-pos/${id}`;
+  const backHref = `#/customer-pos/${id}/view`;
   const [followupResult, poResult, company] = await Promise.all([
     dataService.list('sales_document_followups', {
       filters: [['customer_po_id', 'eq', id]],
@@ -39,7 +39,7 @@ export async function renderSalesOrderPage(container, { id }, context) {
   const mode = new URLSearchParams(window.location.hash.split('?')[1]);
   const canEdit = !mode.has('view') && !followup.signed_so_path && po.status === 'open';
   const editing = canEdit && mode.has('edit');
-  const viewHref = `${backHref}/so`;
+  const viewHref = `#/customer-pos/${id}/so`;
   const field = (tag, label, value, attributes = {}) => {
     const control = element(tag, { attributes });
     control.value = value ?? '';

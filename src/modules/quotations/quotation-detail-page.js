@@ -1,3 +1,4 @@
+import { attachQuotationSubmitters } from './quotation-submitter.js';
 import { salesDocumentUpload, salesFileLink } from '../sales/sales-documents.js';
 import { createField } from '../../shared/ui/form-helpers.js';
 import { salesDocumentTitle } from './quotation-helpers.js';
@@ -60,8 +61,12 @@ async function loadQuotation(dataService, id) {
     dataService.getById('v_quotations', id),
     dataService.rpc('quotation_item_lines', { target_quotation_id: id }),
   ]);
+  const [quotation] = await attachQuotationSubmitters(
+    dataService,
+    quotationResult.data ? [quotationResult.data] : []
+  );
   return {
-    quotation: quotationResult.data,
+    quotation,
     items: itemResult.data ?? [],
     errorMessage: quotationResult.errorMessage ?? itemResult.errorMessage,
   };
@@ -457,7 +462,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
           ? element('a', {
               className: 'button',
               text: `เปิด PO / SO ${quotation.customer_po_number ?? 'ลูกค้า'}`,
-              attributes: { href: `#/customer-pos/${quotation.customer_po_id}` },
+              attributes: { href: `#/customer-pos/${quotation.customer_po_id}/view` },
             })
           : null,
       ]),
@@ -525,6 +530,7 @@ export async function renderQuotationDetailPage(container, { id }, context) {
               element('div', {}, [element('dt', { text: label }), element('dd', { text: value })])
             )
           ),
+          meta('ผู้ยื่นเสนอ', quotation.submitter_name ?? quotation.created_by_name ?? '—'),
           quotation.price_approval_status === 'rejected' && quotation.price_decision_note
             ? element('p', {
                 className: 'quotation-rejection-reason',
@@ -633,6 +639,7 @@ export async function renderQuotationPrintPage(container, { id }, context, appro
         element('div', { className: 'a4-meta quotation-paper-meta' }, [
           element('div', { className: 'quotation-paper-column' }, [
             meta('ลูกค้า', quotation.customer_legal_name ?? quotation.customer_name),
+            meta('ผู้ยื่นเสนอ', quotation.submitter_name ?? quotation.created_by_name ?? '—'),
             meta('ที่อยู่', quotation.customer_address),
             meta(
               'เลขผู้เสียภาษี',

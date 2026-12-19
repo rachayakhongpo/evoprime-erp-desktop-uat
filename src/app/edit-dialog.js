@@ -1,3 +1,4 @@
+import { showSaveConfirmation } from '../shared/ui/save-confirmation.js';
 import { closeIcon } from '../shared/ui/icon-actions.js';
 import { element } from '../shared/ui/dom.js';
 
@@ -20,8 +21,12 @@ export function isEditDialogRoute(route) {
 
 export function openEditDialog(container, link, { route, params }, context, refresh) {
   const viewOnly = route.pattern.endsWith('/view');
-  const creatingMaterialGroup =
-    route.pattern === '/settings/data/:entity/new' && params.entity === 'material-groups';
+  const successText =
+    route.pattern === '/stock/rm/new'
+      ? 'บันทึกข้อมูลสาร RM สำเร็จ'
+      : route.pattern === '/settings/data/:entity/new' && params.entity === 'material-groups'
+        ? 'บันทึกกลุ่มสารใหม่เรียบร้อย'
+        : null;
   let dialogLabel = 'เพิ่มข้อมูล';
   if (dialogRoutes.has(route.pattern)) dialogLabel = 'แก้ไขข้อมูล';
   if (viewOnly)
@@ -83,37 +88,11 @@ export function openEditDialog(container, link, { route, params }, context, refr
   dialog.showModal();
   const onEditSaved = () => {
     if (!dialog.open || !dialog.isConnected) return;
-    if (creatingMaterialGroup) {
+    if (successText) {
       dialog.addEventListener(
         'close',
         () => {
-          if (!container.isConnected) return;
-          const confirmation = element(
-            'dialog',
-            {
-              className: 'permissions-saved-dialog',
-              attributes: { 'aria-label': 'บันทึกกลุ่มสารใหม่เรียบร้อย' },
-            },
-            [
-              element('h2', { text: 'บันทึกกลุ่มสารใหม่เรียบร้อย' }),
-              element('button', {
-                className: 'button is-primary is-compact',
-                text: 'ตกลง',
-                attributes: { type: 'button', autofocus: true },
-                on: { click: () => confirmation.close() },
-              }),
-            ]
-          );
-          confirmation.addEventListener(
-            'close',
-            () => {
-              confirmation.remove();
-              void refresh();
-            },
-            { once: true }
-          );
-          container.append(confirmation);
-          confirmation.showModal();
+          if (container.isConnected) showSaveConfirmation(container, successText, refresh);
         },
         { once: true }
       );
@@ -128,9 +107,7 @@ export function openEditDialog(container, link, { route, params }, context, refr
       route.render(
         editor,
         params,
-        dialogRoutes.has(route.pattern) || creatingMaterialGroup
-          ? { ...context, onEditSaved }
-          : context
+        dialogRoutes.has(route.pattern) || successText ? { ...context, onEditSaved } : context
       )
     )
     .then(() => {

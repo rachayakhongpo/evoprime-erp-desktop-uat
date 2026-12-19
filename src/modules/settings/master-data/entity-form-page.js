@@ -1,3 +1,4 @@
+import { showSaveConfirmation } from '../../../shared/ui/save-confirmation.js';
 /**
  * หน้าเพิ่ม/แก้ข้อมูลหลัก (ใช้ร่วม)
  * ทำอะไร: วาดฟอร์มจากคำอธิบายช่อง (entity.fields) · ตรวจค่า · บันทึก · ส่วนเสริมของแต่ละข้อมูล (เช่น ราคามาตรฐานของสาร)
@@ -136,9 +137,14 @@ export async function renderEntityFormPage(
     code.closest('.field').after(suggest);
   }
   const message = createMessage();
+  const creatingRm = isNew && stockTab === 'raw_material';
   const saveButton = element('button', {
     className: 'button is-primary',
-    text: isNew ? `บันทึก${titleSingular}ใหม่` : 'บันทึกการแก้ไข',
+    text: creatingRm
+      ? 'บันทึกสาร RM ใหม่'
+      : isNew
+        ? `บันทึก${titleSingular}ใหม่`
+        : 'บันทึกการแก้ไข',
     attributes: { type: 'submit', form: `form-${entity.key}` },
   });
   form.id = `form-${entity.key}`;
@@ -220,8 +226,14 @@ export async function renderEntityFormPage(
       message.showError(result.errorMessage);
       return;
     }
-    message.showSuccess('บันทึกแล้ว');
     if (context.onEditSaved) return context.onEditSaved();
+    if (creatingRm && container.isConnected) {
+      saveButton.disabled = true;
+      return showSaveConfirmation(container, 'บันทึกข้อมูลสาร RM สำเร็จ', () => {
+        window.location.hash = listHref;
+      });
+    }
+    message.showSuccess('บันทึกแล้ว');
     window.location.hash = entity.afterSaveHref ? entity.afterSaveHref(result.data) : listHref;
   });
 }

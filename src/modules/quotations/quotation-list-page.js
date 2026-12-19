@@ -1,3 +1,4 @@
+import { attachQuotationSubmitters } from './quotation-submitter.js';
 import { createListPagination, listAllRows } from '../../shared/ui/list-pagination.js';
 import { searchTerms } from '../../shared/ui/page-search.js';
 import { roleMenuAllows } from '../../app/menu-groups.js';
@@ -34,6 +35,7 @@ export function quotationCard(quotation, editable = false) {
             Number(quotation.missing_price_count) > 0
               ? `รอใส่ราคา ${quotation.missing_price_count}`
               : null,
+            `ผู้ยื่นเสนอ ${quotation.submitter_name ?? quotation.created_by_name ?? '—'}`,
             `ยืนราคาถึง ${formatDocumentDate(quotation.valid_until)}`,
             quotation.customer_po_number ? `→ ${quotation.customer_po_number}` : null,
           ]
@@ -86,7 +88,7 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
       ['id', false],
     ],
   });
-  const quotations = result.data ?? [];
+  const quotations = await attachQuotationSubmitters(context.dataService, result.data ?? []);
   let tab = QUOTATION_TABS.some((item) => item.key === tabParam) ? tabParam : 'all';
   const list = element('div', { className: 'list' });
   const buttons = QUOTATION_TABS.map(() =>
@@ -95,7 +97,7 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
   const search = element('input', {
     attributes: {
       type: 'search',
-      placeholder: 'ค้นหาเลข QT หรือชื่อลูกค้า',
+      placeholder: 'ค้นหาเลข QT ลูกค้า หรือผู้ยื่นเสนอ',
       'aria-label': 'ค้นหาใบเสนอราคา',
     },
   });
@@ -118,7 +120,7 @@ export async function renderQuotationListPage(container, { tab: tabParam }, cont
     const terms = searchTerms(search.value);
     const matching = quotations.filter((quote) => {
       const text = searchTerms(
-        [quote.document_number, quote.customer_name, quote.customer_po_number]
+        [quote.document_number, quote.customer_name, quote.customer_po_number, quote.submitter_name]
           .filter(Boolean)
           .join(' ')
       ).join(' ');

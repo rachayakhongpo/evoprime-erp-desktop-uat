@@ -2397,6 +2397,7 @@ details[open] > summary {
 .stock-filter-bar {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: end;
   gap: 0.6rem;
   padding-block: 0.65rem;
@@ -2407,7 +2408,4 @@ details[open] > summary {
 }
 .stock-filter-bar > .field-grid {
   flex-basis: 100%;
-}
-.stock-filter-actions {
-  margin-inline-start: auto;
 }

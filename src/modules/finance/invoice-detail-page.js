@@ -154,7 +154,7 @@ export async function renderInvoiceDetailPage(container, { id }, context) {
       ? element('a', {
           className: 'muted',
           text: `PO ลูกค้า ${invoice.customer_po_number}${invoice.customer_reference ? ` (${invoice.customer_reference})` : ''}`,
-          attributes: { href: `#/customer-pos/${invoice.customer_po_id}` },
+          attributes: { href: `#/customer-pos/${invoice.customer_po_id}/view` },
         })
       : null,
     invoice.billing_note_id

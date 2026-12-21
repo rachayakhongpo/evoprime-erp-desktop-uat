@@ -58,7 +58,11 @@ export async function renderRdProjectFormPage(container, { id }, context) {
     field('ลูกค้า', customerSelect),
     field('ชื่องาน/โปรเจกต์ *', nameInput),
     field('ชนิดสินค้า', typeInput),
-    field('โจทย์ลูกค้า', targetInput, 'รสชาติ สารสำคัญ ราคาเป้าหมาย ข้อจำกัด'),
+    field(
+      'Requirement ลูกค้า',
+      targetInput,
+      'ความต้องการ รสชาติ รูปแบบแพ็คเกจ ราคาเป้าหมาย และข้อจำกัด'
+    ),
     field('กำหนดเสร็จ', dueInput),
     message.element,
     saveButton,

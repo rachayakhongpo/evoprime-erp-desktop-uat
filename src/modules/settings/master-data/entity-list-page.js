@@ -1,4 +1,4 @@
-import { createListPagination } from '../../../shared/ui/list-pagination.js';
+import { createListPagination, listAllRows } from '../../../shared/ui/list-pagination.js';
 import { editIcon } from '../../../shared/ui/icon-actions.js';
 import { roleMenuAllows } from '../../../app/menu-groups.js';
 /**
@@ -32,7 +32,9 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
   const space = entity.key === 'suppliers' ? ' ' : '';
   const customerList = entity.key === 'customers';
   const skuList = entity.key === 'skus';
+  const supplierList = entity.key === 'suppliers';
   const explicitActions = customerList || skuList || entity.key === 'material-groups';
+  const paginated = explicitActions || supplierList;
   const entityPath = `/settings/data/${entity.key}`;
   const canEditRecord = writable && roleMenuAllows(profile, entityPath, 'edit');
   const addButton =
@@ -74,14 +76,22 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
         ? [listElement, pagination.footer]
         : [
             element('section', { className: 'card records-panel' }, [
-              element('div', { className: 'records-toolbar' }, [countText]),
+              supplierList ? null : element('div', { className: 'records-toolbar' }, [countText]),
               listElement,
             ]),
+            supplierList ? pagination.footer : null,
           ]
     )
   );
 
-  const result = await entity.loadList(context);
+  const result = supplierList
+    ? await listAllRows(context.dataService, entity.table, {
+        order: [
+          ['name', true],
+          ['id', true],
+        ],
+      })
+    : await entity.loadList(context);
   if (!result.ok) {
     replaceChildren(listElement, [emptyState(result.errorMessage)]);
     return;
@@ -92,8 +102,8 @@ export async function renderEntityListPage(container, { entity: entityKey }, con
     const visibleRows = rows.filter((row) =>
       matchesSearch(entity.searchText(row), searchInput.value)
     );
-    const displayedRows = explicitActions ? pagination.slice(visibleRows) : visibleRows;
-    if (!explicitActions) countText.textContent = `${visibleRows.length} รายการ`;
+    const displayedRows = paginated ? pagination.slice(visibleRows) : visibleRows;
+    if (!paginated) countText.textContent = `${visibleRows.length} รายการ`;
     if (visibleRows.length === 0) {
       replaceChildren(listElement, [
         emptyState(

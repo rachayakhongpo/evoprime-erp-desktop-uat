@@ -1,3 +1,5 @@
+import { listAllRows } from '../../shared/ui/list-pagination.js';
+import { rdWorkflowPanel } from './rd-workflow-page.js';
 import { editIcon } from '../../shared/ui/icon-actions.js';
 /**
  * งาน R&D — รายละเอียด · R&D/ผู้บริหาร
@@ -18,7 +20,7 @@ import {
 } from '../../shared/utils/thai-format.js';
 import { reopenForm } from '../../shared/ui/reopen-form.js';
 import { deviceText, field, input, select } from './rd-form-ui.js';
-import { bomOutputUnits, MANUAL_RD_STATUSES, rdProjectActions, RD_STATUSES } from './rd-helpers.js';
+import { bomOutputUnits, rdProjectActions, RD_STATUSES } from './rd-helpers.js';
 
 export function trialCard(projectId, trial) {
   return element(
@@ -109,7 +111,7 @@ function approveForm(project, trials, skus, { dataService, message, reload }) {
   refresh();
   const approveButton = element('button', {
     className: 'button is-primary',
-    text: 'ลูกค้าอนุมัติ → สร้าง BOM ร่าง',
+    text: 'บันทึกลูกค้าคอนเฟิร์ม · สร้าง BOM ร่าง',
     attributes: { type: 'button' },
   });
   approveButton.addEventListener('click', async () => {
@@ -147,19 +149,25 @@ function approveForm(project, trials, skus, { dataService, message, reload }) {
 
 export async function renderRdProjectDetailPage(container, { id }, context) {
   const { dataService } = context;
-  const [projectResult, trialResult, skuResult, reopenResult] = await Promise.all([
-    dataService.getById('v_rd_projects', id),
-    dataService.list('v_rd_trials', {
-      filters: [['project_id', 'eq', id]],
-      order: [['round_number', true]],
-    }),
-    dataService.list('skus', { filters: [['is_active', 'eq', true]], order: [['code', true]] }),
-    // ประวัติเปิดงานกลับ (ชุด 26) — ยังไม่รัน SQL ชุด 26 = ตารางไม่มี → ไม่แสดง
-    dataService.list('rd_project_reopenings', {
-      filters: [['project_id', 'eq', id]],
-      order: [['created_at', true]],
-    }),
-  ]);
+  const [projectResult, trialResult, skuResult, reopenResult, flowResult, eventsResult] =
+    await Promise.all([
+      dataService.getById('v_rd_projects', id),
+      dataService.list('v_rd_trials', {
+        filters: [['project_id', 'eq', id]],
+        order: [['round_number', true]],
+      }),
+      dataService.list('skus', { filters: [['is_active', 'eq', true]], order: [['code', true]] }),
+      // ประวัติเปิดงานกลับ (ชุด 26) — ยังไม่รัน SQL ชุด 26 = ตารางไม่มี → ไม่แสดง
+      dataService.list('rd_project_reopenings', {
+        filters: [['project_id', 'eq', id]],
+        order: [['created_at', true]],
+      }),
+      dataService.list('rd_handoffs', { filters: [['project_id', 'eq', id]], limit: 1 }),
+      listAllRows(dataService, 'rd_handoff_events', {
+        filters: [['project_id', 'eq', id]],
+        order: [['id', true]],
+      }),
+    ]);
   const project = projectResult.data;
   if (!project) {
     container.append(
@@ -169,6 +177,7 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
     return;
   }
   const trials = trialResult.data ?? [];
+  const flow = flowResult.data?.[0];
   const actions = rdProjectActions(project);
   const status = RD_STATUSES[project.status] ?? RD_STATUSES.requested;
   const message = createMessage();
@@ -188,32 +197,26 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
     if (!result.ok) return message.showError(result.errorMessage);
     reload();
   };
-  const statusButtons = actions.changeStatus
-    ? MANUAL_RD_STATUSES.filter((code) => code !== project.status).map((code) =>
-        element('button', {
+  const closeButton =
+    actions.close &&
+    !['planning', 'plan_approval', 'stock_check', 'purchasing', 'receiving', 'ready'].includes(
+      flow?.stage
+    )
+      ? element('button', {
           className: 'button is-compact',
-          text: `→ ${RD_STATUSES[code].label}`,
+          text: 'ปิดงาน',
           attributes: { type: 'button' },
-          on: { click: (event) => setStatus(event.currentTarget, code) },
-        })
-      )
-    : [];
-  const closeButton = actions.close
-    ? element('button', {
-        className: 'button is-compact',
-        text: 'ปิดงาน',
-        attributes: { type: 'button' },
-        on: {
-          click: (event) => {
-            const reason = window.prompt(
-              'เหตุผลที่ปิดงาน',
-              project.status === 'customer_approved' ? 'ส่งต่อผลิตแล้ว' : ''
-            );
-            if (reason) setStatus(event.currentTarget, 'closed', reason);
+          on: {
+            click: (event) => {
+              const reason = window.prompt(
+                'เหตุผลที่ปิดงาน',
+                project.status === 'customer_approved' ? 'ส่งต่อผลิตแล้ว' : ''
+              );
+              if (reason) setStatus(event.currentTarget, 'closed', reason);
+            },
           },
-        },
-      })
-    : null;
+        })
+      : null;
   const meta = (label, value) =>
     value
       ? element('div', { className: 'card-row' }, [
@@ -262,13 +265,16 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
               attributes: { href: `#/settings/boms/${project.bom_id}` },
             })
           : null,
-        statusButtons.length || closeButton
-          ? element('div', { className: 'button-row' }, [...statusButtons, closeButton])
-          : null,
+        closeButton ? element('div', { className: 'button-row' }, [closeButton]) : null,
       ]),
+      flow && eventsResult.ok
+        ? rdWorkflowPanel(flow, eventsResult.data, trials, context, reload)
+        : emptyState(
+            flowResult.errorMessage ?? eventsResult.errorMessage ?? 'ยังไม่มีข้อมูลขั้นตอน R&D'
+          ),
       element('div', { className: 'card-row' }, [
         element('h2', { className: 'section-heading-title', text: `รอบทดลอง (${trials.length})` }),
-        actions.addTrial
+        actions.addTrial && flow?.stage === 'trial'
           ? element('a', {
               className: 'button is-primary is-compact',
               text: latestTrial ? '+ รอบใหม่ (จากรอบล่าสุด)' : '+ รอบทดลอง',
@@ -287,8 +293,13 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
           ? trials.map((trial) => trialCard(id, trial))
           : [emptyState(trialResult.ok ? 'ยังไม่มีรอบทดลอง' : trialResult.errorMessage)]
       ),
-      actions.approve
-        ? approveForm(project, trials, skuResult.data ?? [], { dataService, message, reload })
+      actions.approve && flow?.stage === 'customer_tasting'
+        ? approveForm(
+            project,
+            trials.filter(({ id }) => id === flow.trial_id),
+            skuResult.data ?? [],
+            { dataService, message, reload }
+          )
         : null,
       // ปิดงานแล้ว → ผู้บริหารเปิดกลับได้ (เหตุผล + audit + อุปกรณ์) · ชุด 26 คำตอบข้อ 3
       project.status === 'closed' &&

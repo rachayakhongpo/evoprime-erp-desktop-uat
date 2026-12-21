@@ -1,3 +1,4 @@
+import { renderRdHandoffsPage } from '../modules/rd/rd-workflow-page.js';
 import { renderWarehouseBomPage } from '../modules/warehouse/warehouse-bom-page.js';
 import { renderSalesOrderPage } from '../modules/sales/sales-order-page.js';
 import { renderPermissionsPage } from '../modules/settings/permissions-page.js';
@@ -344,6 +345,19 @@ export const ROUTES = [
     ['/quotations/:id/print', renderQuotationPrintPage, WRITE_PERMISSIONS.quotations_view],
     ['/quotations/:id', renderQuotationDetailPage, WRITE_PERMISSIONS.quotations_view],
   ].map(([pattern, render, allowedPositions]) => ({ pattern, render, allowedPositions })),
+  ...['/rd-handoffs', '/rd-handoffs/:id'].map((pattern) => ({
+    pattern,
+    render: renderRdHandoffsPage,
+    allowedPositions: [
+      'rd',
+      'executive',
+      'production',
+      'planner',
+      'factory_manager',
+      'warehouse',
+      'purchasing',
+    ],
+  })),
   // R&D พัฒนาสูตร (ชุด 25) — R&D/ผู้บริหาร (ความลับสูงสุด · ฐานข้อมูลบังคับอีกชั้น)
   ...[
     ['/rd', renderRdListPage],

@@ -59,7 +59,15 @@ export const menuGroups = [
       ['Supplier', '/settings/data/suppliers'],
     ],
   ],
-  ['R&D & Product', 'วิจัยและพัฒนาผลิตภัณฑ์', 'flask', [['โครงการ R&D', '/rd']]],
+  [
+    'R&D & Product',
+    'วิจัยและพัฒนาผลิตภัณฑ์',
+    'flask',
+    [
+      ['โครงการ R&D', '/rd'],
+      ['งานส่งต่อจาก R&D', '/rd-handoffs'],
+    ],
+  ],
   [
     'Quality Management',
     'ควบคุมคุณภาพ',

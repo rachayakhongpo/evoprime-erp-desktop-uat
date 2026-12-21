@@ -337,6 +337,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202612291000',
     nextStep: 'ทดสอบสร้างสาร RM พร้อม Supplier และราคาต่อหน่วยใน Sandbox',
   },
+  {
+    outputFile: 'MIGRATIONS-36-rd-handoffs.sql',
+    title: 'MIGRATIONS-36 — ขั้นตอน R&D และส่งต่อฝ่ายผลิต คลัง และจัดซื้อ',
+    firstVersion: '202612301000',
+    lastVersion: '202612301000',
+    nextStep: 'ทดสอบส่งต่องานและอนุมัติแผนด้วยบัญชีแต่ละฝ่ายใน Sandbox',
+  },
 ];
 
 export function listMigrations() {

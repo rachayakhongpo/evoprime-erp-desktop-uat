@@ -6,9 +6,9 @@
 @media screen and (min-width: 1100px) {
   .app-shell:not(.without-nav) {
     --desktop-width: 284px;
-    --desktop-primary: #5f5db5;
-    --desktop-soft: #e9e6fa;
-    --desktop-page: #f3f4fb;
+    --desktop-primary: var(--brand-action);
+    --desktop-soft: var(--brand-soft);
+    --desktop-page: var(--color-page);
     padding: 0 0 0 var(--desktop-width);
     background: var(--desktop-page);
     min-height: 100vh;
@@ -410,27 +410,27 @@
   .app-shell:not(.without-nav) .sub-header {
     margin: 20px 16px 0;
     padding: 18px 20px;
-    border: 1px solid #dfdef2;
+    border: 1px solid var(--color-border);
     border-radius: 16px;
-    background: linear-gradient(110deg, #fff 42%, #f0efff);
+    background: linear-gradient(110deg, #fff 42%, var(--color-gold-soft));
   }
 
   .app-shell:not(.without-nav) .sub-header-eyebrow {
-    color: #554ea4;
+    color: var(--brand-action);
     font-weight: 650;
   }
 
   .app-shell:not(.without-nav) .sub-header .icon-button {
     background: var(--desktop-soft);
-    color: #504793;
+    color: var(--brand-ink);
   }
 
   .app-shell:not(.without-nav) .app-content .button.is-primary {
-    background: #5550a3;
+    background: var(--brand-action);
   }
 
   .app-shell:not(.without-nav) .app-content .button.is-primary:hover:not(:disabled) {
-    background: #46418d;
+    background: var(--brand-action-hover);
   }
 
   .app-shell:not(.without-nav) .app-content .card {
@@ -438,11 +438,11 @@
   }
 
   .app-shell:not(.without-nav) .app-content a.card:hover {
-    border-color: #aca6de;
+    border-color: var(--brand-gold);
   }
 
   .app-shell:not(.without-nav) .app-content .field :is(input, select, textarea):focus-visible {
-    outline: 2px solid #7670bf;
+    outline: 2px solid var(--brand-focus);
     outline-offset: 2px;
   }
 
@@ -450,12 +450,12 @@
     margin-inline: 16px;
     border: 1px solid var(--color-border);
     border-radius: 12px;
-    box-shadow: 0 5px 20px #32226413;
+    box-shadow: 0 5px 20px #233d6313;
   }
 
   .app-shell:not(.without-nav) .page-body .a4-table:not(.a4-document .a4-table) th {
-    color: #444080;
-    background: #edebfa;
+    color: var(--brand-ink);
+    background: var(--brand-soft);
   }
 }
 
@@ -479,7 +479,7 @@
   }
 
   .app-shell:not(.without-nav) .app-content .list > a.list-item:hover {
-    box-shadow: 0 6px 18px #35307516;
+    box-shadow: 0 6px 18px #304c7516;
   }
 
   .app-shell:not(.without-nav) .app-content .field-grid {
@@ -522,7 +522,7 @@
     overflow-y: auto;
     padding: 1rem;
     background: var(--color-card);
-    box-shadow: -10px 0 35px #21184126;
+    box-shadow: -10px 0 35px #18284126;
     z-index: 20;
   }
   .with-mobile-menu .desktop-sidebar .desktop-brand,

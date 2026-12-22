@@ -1,4 +1,4 @@
-import { menuRouteOperation, roleMenuAllows } from './menu-groups.js';
+import { profileForRoute } from './assigned-role-access.js';
 /**
  * จุดเริ่มต้นของเว็บแอป
  * ทำอะไร: วางโครงหน้าจอ → โหลดสถานะ login → (ถ้ากลับมาจากลิงก์ลืมรหัสผ่าน พาไปหน้าตั้งรหัสใหม่)
@@ -73,13 +73,20 @@ async function startApp() {
     context,
     beforeRender: (route, path) => {
       const state = context.sessionStore.getState();
-      return (
-        decideRedirect(route, state) ??
-        (roleMenuAllows(state.profile, path, menuRouteOperation(path, route.pattern ?? ''))
-          ? null
-          : '/no-access')
-      );
+      if (!state.profile) return decideRedirect(route, state);
+      if (profileForRoute(state, route, path)) return null;
+      return decideRedirect(route, state) ?? '/no-access';
     },
+    contextForRoute: (route, path) => ({
+      ...context,
+      sessionStore: {
+        ...context.sessionStore,
+        getState() {
+          const state = context.sessionStore.getState();
+          return { ...state, profile: profileForRoute(state, route, path) ?? state.profile };
+        },
+      },
+    }),
     // เมนูล่างแสดงเฉพาะหน้างานของพนักงาน (ไม่แสดงในหน้า login / ยังไม่มีสิทธิ์)
     afterRender: (route, path) => {
       const { profile } = context.sessionStore.getState();

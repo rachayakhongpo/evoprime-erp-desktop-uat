@@ -1,3 +1,4 @@
+import { renderIndividualPermissions } from './individual-permissions.js';
 import { element, emptyState } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
@@ -207,13 +208,50 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
     container.append(dialog);
     dialog.showModal();
   });
+  const individual = element('div', { attributes: { hidden: true } });
+  let individualLoaded = false;
+  const modeButtons = [
+    ['role', 'ตามตำแหน่ง'],
+    ['individual', 'รายบุคคล'],
+  ].map(([mode, label]) =>
+    element('button', {
+      className: 'chip-choice',
+      text: label,
+      attributes: { type: 'button', 'aria-pressed': String(mode === 'role') },
+      on: { click: () => setMode(mode) },
+    })
+  );
+  const roleActions = element('div', { className: 'permission-header-actions' }, [
+    positionField,
+    save,
+  ]);
+  function setMode(mode) {
+    const byRole = mode === 'role';
+    form.hidden = roleActions.hidden = !byRole;
+    individual.hidden = byRole;
+    modeButtons.forEach((button, index) =>
+      button.setAttribute('aria-pressed', String(index === (byRole ? 0 : 1)))
+    );
+    if (!byRole && !individualLoaded) {
+      individualLoaded = true;
+      individual.append(emptyState('กำลังโหลดบัญชีพนักงาน'));
+      void renderIndividualPermissions(individual, dataService);
+    }
+  }
   draw();
   container.append(
     subHeader({
       title: 'จัดการสิทธิ์',
       search: false,
-      actions: [element('div', { className: 'permission-header-actions' }, [positionField, save])],
+      actions: [roleActions],
+      below: [
+        element(
+          'div',
+          { className: 'chip-choices', attributes: { 'aria-label': 'รูปแบบการตั้งสิทธิ์' } },
+          modeButtons
+        ),
+      ],
     }),
-    pageBody([form])
+    pageBody([form, individual])
   );
 }

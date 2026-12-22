@@ -26,8 +26,9 @@
 
   .auth-screen {
     background:
-      radial-gradient(ellipse at 8% 16%, #d9f6fc, transparent 55%),
-      radial-gradient(ellipse at 90% 85%, #e8dcfc, transparent 56%), var(--brand-surface);
+      radial-gradient(ellipse at 8% 16%, var(--color-gold-soft), transparent 55%),
+      radial-gradient(ellipse at 90% 85%, var(--color-red-soft), transparent 56%),
+      var(--brand-surface);
   }
 
   .auth-panel {
@@ -162,7 +163,7 @@
     padding: 21px 24px;
     border: 1px solid var(--color-border);
     border-radius: 16px;
-    background: linear-gradient(105deg, #fff 52%, #eef4ff 79%, #f2eaff);
+    background: linear-gradient(105deg, #fff 52%, var(--brand-soft) 79%, var(--color-gold-soft));
     color: var(--brand-ink);
   }
 
@@ -245,7 +246,7 @@
     padding: 16px;
     border: 1px solid var(--color-border);
     border-radius: 14px;
-    background: #eef0fc;
+    background: var(--brand-soft);
     min-width: 0;
   }
 }
@@ -750,7 +751,7 @@
     margin-inline: auto;
     padding: clamp(14px, 2.2vw, 28px);
     border: 1px solid var(--color-border);
-    box-shadow: 0 10px 28px #23214f0e;
+    box-shadow: 0 10px 28px #21334f0e;
   }
 
   .quotation-action-bar {

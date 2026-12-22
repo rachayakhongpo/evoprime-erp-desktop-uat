@@ -1,8 +1,8 @@
-import { menuGroups, roleMenuAllows } from './menu-groups.js';
+import { menuGroups } from './menu-groups.js';
 import { ICONS } from '../shared/ui/icons.js';
 import { element } from '../shared/ui/dom.js';
 import { matchRoute } from './router.js';
-import { decideRedirect } from './auth/access-control.js';
+import { profileForRoute } from './assigned-role-access.js';
 import { canSeeBilling } from '../shared/constants/formula-visibility.js';
 
 const svg = (path) =>
@@ -25,19 +25,24 @@ const icons = {
 };
 export function desktopGroupsFor(profile, routes, visibleEntities) {
   if (!profile?.isActive || !profile.positionCode) return [];
-  const entities = visibleEntities(profile.positionCode).map((e) => e.key);
   return menuGroups
     .map(([title, subtitle, icon, items]) => ({
       title,
       subtitle,
       icon,
       items: items.filter(([, path]) => {
-        if (!roleMenuAllows(profile, path)) return false;
         const match = matchRoute(path, routes);
-        if (!match || decideRedirect(match.route, { session: {}, profile })) return false;
-        if (path.startsWith('/settings/data/')) return entities.includes(path.split('/').at(-1));
-        if (path === '/settings/accounting') return canSeeBilling(profile.positionCode);
-        return true;
+        if (!match) return false;
+        return Boolean(
+          profileForRoute({ session: {}, profile }, match.route, path, (candidate) => {
+            if (path.startsWith('/settings/data/'))
+              return visibleEntities(candidate.positionCode).some(
+                (e) => e.key === path.split('/').at(-1)
+              );
+            if (path === '/settings/accounting') return canSeeBilling(candidate.positionCode);
+            return true;
+          })
+        );
       }),
     }))
     .filter((g) => g.items.length);

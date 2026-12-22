@@ -1,3 +1,4 @@
+import { assignedProfiles } from '../../app/assigned-role-access.js';
 import { rdActionAllowed } from './rd-requirements.js';
 import { element, emptyState, statusChip } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
@@ -77,8 +78,15 @@ const stageActions = {
 };
 
 export function rdWorkflowPanel(flow, events, trials, context, reload) {
-  const { positionCode } = context.sessionStore.getState().profile;
-  const approvalRole = production.includes(positionCode) ? 'production' : positionCode;
+  const state = context.sessionStore.getState();
+  const { profile } = state;
+  const candidates = assignedProfiles(profile).sort((a, b) => {
+    const primary = profile.realPositionCode ?? profile.positionCode;
+    return (
+      Number(b.positionCode === primary) - Number(a.positionCode === primary) ||
+      a.positionCode.localeCompare(b.positionCode)
+    );
+  });
   const latestPlan = events.findLastIndex(
     (event) => event.action === 'plan' || event.action === 'plan_revise'
   );
@@ -87,12 +95,19 @@ export function rdWorkflowPanel(flow, events, trials, context, reload) {
   const [title, owner] = stages[flow.stage] ?? [flow.stage];
   const message = createMessage();
   const eligible = (stageActions[flow.stage] ?? []).filter((key) => {
-    if (key === 'revise' && flow.stage === 'executive_review' && positionCode === 'rd')
-      return false;
+    const actor = candidates.find(
+      ({ positionCode }) =>
+        operations[key][1].includes(positionCode) &&
+        (key !== 'revise' || flow.stage !== 'executive_review' || positionCode !== 'rd')
+    );
+    if (!actor || !rdActionAllowed(actor, key)) return false;
+    const role = production.includes(actor.positionCode) ? 'production' : actor.positionCode;
     return (
-      rdActionAllowed(context.sessionStore.getState().profile, key) &&
-      operations[key][1].includes(positionCode) &&
-      (key !== 'plan_approve' || !approvals.some(({ actor_role }) => actor_role === approvalRole))
+      key !== 'plan_approve' ||
+      !approvals.some(
+        ({ actor_role, actor_id }) =>
+          actor_role === role || (actor_id && actor_id === state.session?.user?.id)
+      )
     );
   });
   const actionForms = eligible.map((action) => {

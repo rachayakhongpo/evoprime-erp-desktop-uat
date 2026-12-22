@@ -219,7 +219,7 @@ a.card {
   padding: 3px 10px;
   border-radius: 10px;
   white-space: nowrap;
-  color: #3e4670;
+  color: #3e5270;
   background: var(--color-chip-neutral);
 }
 .chip.tone-purple {
@@ -828,7 +828,7 @@ details[open] > summary {
   vertical-align: top;
 }
 .a4-table th {
-  background: #f2f3fa;
+  background: var(--brand-surface);
 }
 .a4-table .num {
   text-align: right;
@@ -1175,7 +1175,7 @@ details[open] > summary {
   padding: clamp(18px, 6vw, 56px);
   background:
     radial-gradient(ellipse at 8% 16%, #d9f5ff, transparent 52%),
-    radial-gradient(ellipse at 90% 85%, #e6ddff, transparent 54%), #f5f5fb;
+    radial-gradient(ellipse at 90% 85%, var(--brand-surface), transparent 54%), var(--brand-surface);
 }
 
 .app-content:has(.auth-screen) {
@@ -1185,10 +1185,10 @@ details[open] > summary {
 .auth-panel {
   width: min(100%, 450px);
   padding: clamp(24px, 5vw, 42px);
-  border: 1px solid #e1def3;
+  border: 1px solid var(--brand-soft);
   border-radius: 24px;
   background: white;
-  box-shadow: 0 18px 60px #30216d1a;
+  box-shadow: 0 18px 60px #2540691a;
 }
 
 .auth-logo {
@@ -1203,23 +1203,23 @@ details[open] > summary {
 .auth-title {
   margin: 0 0 24px;
   text-align: center;
-  color: #27234b;
+  color: #23334b;
   font-size: clamp(22px, 4vw, 28px);
   line-height: 1.35;
 }
 
 .auth-panel .button.is-primary {
-  background: #534a9e;
+  background: #4a6c9e;
 }
 
 .auth-panel .button.is-primary:hover:not(:disabled) {
-  background: #443a88;
+  background: #3a5988;
 }
 
 .auth-link {
   align-self: center;
   padding: 10px;
-  color: #504794;
+  color: #476694;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -1292,7 +1292,7 @@ details[open] > summary {
   display: none;
 }
 .employee-create-dialog::backdrop {
-  background: #17132b80;
+  background: #131d2b80;
 }
 .page-create-section[hidden] {
   display: none;
@@ -1330,7 +1330,7 @@ details[open] > summary {
   border-radius: 1rem;
 }
 .record-edit-dialog::backdrop {
-  background: #17132b80;
+  background: #131d2b80;
 }
 .record-edit-controls {
   position: sticky;
@@ -1367,14 +1367,14 @@ details[open] > summary {
 }
 .quiet-icon-action:hover,
 .quiet-icon-action:focus-visible {
-  background: #eeebfa;
-  color: #54469e;
+  background: var(--brand-surface);
+  color: #46699e;
 }
 .employee-create-dialog,
 .record-edit-dialog {
-  border: 1px solid #ded9f0;
+  border: 1px solid var(--brand-soft);
   border-radius: 1.15rem;
-  box-shadow: 0 24px 80px #21184144;
+  box-shadow: 0 24px 80px #18284144;
 }
 .employee-create-dialog {
   position: fixed;
@@ -1388,7 +1388,7 @@ details[open] > summary {
   padding-inline-end: 2.5rem;
 }
 .record-edit-controls {
-  border-bottom: 1px solid #efedf6;
+  border-bottom: 1px solid var(--brand-surface);
 }
 
 .auth-home-link {
@@ -1402,20 +1402,20 @@ details[open] > summary {
 
 .record-edit-dialog {
   width: min(57rem, calc(100vw - 2rem));
-  background: #f8f7fc;
+  background: var(--brand-surface);
 }
 .record-edit-controls {
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
   padding: 1rem clamp(1rem, 3vw, 1.65rem);
-  background: #f3effd;
-  border-bottom-color: #e3dcf5;
+  background: var(--brand-surface);
+  border-bottom-color: var(--brand-soft);
 }
 .record-edit-title {
   margin: 0;
   font-size: 1.2rem;
-  color: #302650;
+  color: #263750;
 }
 .record-edit-loading {
   padding: 0 1.5rem 0.75rem;
@@ -1452,7 +1452,7 @@ details[open] > summary {
 .company-profile-layout .company-profile-panel {
   min-width: 0;
   padding: clamp(1rem, 3vw, 1.6rem);
-  border: 1px solid #e5def2;
+  border: 1px solid var(--brand-soft);
 }
 .company-profile-panel .field-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -1513,12 +1513,12 @@ details[open] > summary {
   max-height: calc(100dvh - 2rem);
   overflow: auto;
   padding: 1.25rem;
-  border: 1px solid #ded9f0;
+  border: 1px solid var(--brand-soft);
   border-radius: 1rem;
-  box-shadow: 0 18px 60px #21184144;
+  box-shadow: 0 18px 60px #18284144;
 }
 .dashboard-task-alert::backdrop {
-  background: #17132b80;
+  background: #131d2b80;
 }
 .dashboard-task-alert h2 {
   margin: 0;
@@ -1590,7 +1590,7 @@ details[open] > summary {
 }
 .permission-summary {
   padding: 1rem;
-  background: #f5f0ff;
+  background: var(--brand-surface);
 }
 .permission-switch {
   padding: 0.75rem 1rem;
@@ -1613,13 +1613,13 @@ details[open] > summary {
 .permission-switch input {
   width: 1.1rem;
   height: 1.1rem;
-  accent-color: #735ab1;
+  accent-color: #5a7db1;
 }
 
 .permission-position-picker .field-label {
   font-weight: 700;
   font-size: 0.875rem;
-  color: #40325f;
+  color: #32445f;
 }
 .permission-position-control {
   position: relative;
@@ -1630,10 +1630,10 @@ details[open] > summary {
   width: 100%;
   min-height: 3rem;
   padding-inline: 0.9rem 2.6rem;
-  border: 1px solid #d8cded;
+  border: 1px solid var(--brand-soft);
   border-radius: 0.75rem;
-  background: #f8f5ff;
-  color: #302650;
+  background: var(--brand-surface);
+  color: #263750;
   font-weight: 650;
 }
 .permission-position-control::after {
@@ -1643,13 +1643,13 @@ details[open] > summary {
   top: calc(50% - 0.3rem);
   width: 0.48rem;
   height: 0.48rem;
-  border-inline-end: 2px solid #665096;
-  border-block-end: 2px solid #665096;
+  border-inline-end: 2px solid #506c96;
+  border-block-end: 2px solid #506c96;
   transform: rotate(45deg);
   pointer-events: none;
 }
 .permission-position-control select:focus-visible {
-  outline: 2px solid #7659af;
+  outline: 2px solid #597baf;
   outline-offset: 2px;
 }
 .quotation-paper .a4-sign-image + .a4-sign-line {
@@ -1714,13 +1714,13 @@ details[open] > summary {
 }
 .record-static-field > div {
   padding: 0.65rem 0.8rem;
-  background: #f6f5fa;
+  background: var(--brand-surface);
   border-radius: 0.5rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .sku-record-editor {
-  border-top: 3px solid #8053b3;
+  border-top: 3px solid var(--brand-focus);
 }
 .permissions-saved-dialog {
   width: min(26rem, calc(100% - 2rem));
@@ -1728,13 +1728,13 @@ details[open] > summary {
   border-radius: 1rem;
   padding: 1.5rem;
   text-align: center;
-  box-shadow: 0 16px 48px #29174740;
+  box-shadow: 0 16px 48px #182a4640;
 }
 .permissions-saved-dialog::backdrop {
-  background: #24153965;
+  background: #15233965;
 }
 .permissions-saved-dialog h2 {
-  color: #423065;
+  color: #304565;
   font-size: 1.2rem;
 }
 .account-workspace {
@@ -1747,7 +1747,7 @@ details[open] > summary {
   gap: 1rem;
   padding: 1.25rem;
   border-radius: 1rem;
-  background: #efe8fa;
+  background: var(--brand-soft);
 }
 .account-identity h2,
 .account-identity p {
@@ -1760,7 +1760,7 @@ details[open] > summary {
   flex: 0 0 3.5rem;
   height: 3.5rem;
   border-radius: 50%;
-  background: #583981;
+  background: var(--brand-action);
   color: white;
   font-size: 1.4rem;
 }
@@ -1809,7 +1809,7 @@ details[open] > summary {
   max-height: calc(100dvh - 8rem);
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #cfc4e2 transparent;
+  scrollbar-color: #c4d0e2 transparent;
   overscroll-behavior: contain;
 }
 .customer-view-dialog .record-edit-content .page-body {
@@ -1843,14 +1843,14 @@ details[open] > summary {
   align-self: end;
 }
 .audit-filters {
-  border-top: 3px solid #b4a0d6;
+  border-top: 3px solid var(--brand-gold);
 }
 .audit-panel .activity-panel-heading {
   padding-bottom: 0.8rem;
   border-bottom: 1px solid var(--color-border);
 }
 .audit-panel .activity-summary:focus-visible {
-  outline: 2px solid #8053b3;
+  outline: 2px solid var(--brand-focus);
   outline-offset: -2px;
 }
 .quotation-payment-grid {
@@ -1859,7 +1859,7 @@ details[open] > summary {
   gap: 0.8rem;
 }
 .quotation-workflow-card {
-  border-top: 3px solid #916bbf;
+  border-top: 3px solid var(--brand-gold);
 }
 .quotation-review-banner {
   display: flex;
@@ -1911,9 +1911,9 @@ details[open] > summary {
   gap: 0.8rem;
   margin: 0 0.5rem 0.75rem;
   padding: 1rem;
-  border: 1px solid #e5dff0;
+  border: 1px solid var(--brand-soft);
   border-radius: 0.8rem;
-  background: #f8f6fb;
+  background: var(--brand-surface);
 }
 .audit-detail-heading {
   display: flex;
@@ -1930,7 +1930,7 @@ details[open] > summary {
 }
 .audit-change-card {
   padding: 0.8rem;
-  border: 1px solid #e8e3ef;
+  border: 1px solid var(--brand-soft);
   border-radius: 0.6rem;
   background: white;
 }
@@ -1943,7 +1943,7 @@ details[open] > summary {
 .audit-change-values > div {
   padding: 0.45rem 0.65rem;
   border-radius: 0.4rem;
-  background: #f5f3f8;
+  background: var(--brand-surface);
 }
 .audit-change-values > div:last-child {
   background: #edf7f0;
@@ -2068,7 +2068,7 @@ details[open] > summary {
   margin: 0.7rem 0;
 }
 .quotation-date-grid > div {
-  background: #f7f5fb;
+  background: var(--brand-surface);
   border-radius: 0.55rem;
   padding: 0.65rem 0.8rem;
 }
@@ -2110,7 +2110,7 @@ details[open] > summary {
   gap: 0.35rem 0.75rem;
   padding: 0.7rem 0.85rem;
   border-radius: 0.55rem;
-  background: #f1edf8;
+  background: var(--brand-soft);
 }
 .quotation-approval-stamp time {
   font-variant-numeric: tabular-nums;
@@ -2119,7 +2119,7 @@ details[open] > summary {
   width: min(29rem, calc(100vw - 2rem));
 }
 .customer-revision-dialog::backdrop {
-  background: #21163080;
+  background: #16203080;
 }
 .quotation-workflow-card .button {
   width: fit-content;
@@ -2145,14 +2145,14 @@ details[open] > summary {
   gap: 0.3rem;
   padding: 0.65rem;
   border-radius: 0.65rem;
-  background: #f5f4f8;
+  background: var(--brand-surface);
 }
 .po-stages li span {
   font-size: 0.8rem;
 }
 .po-stages .is-current {
-  background: #f1e9fb;
-  color: #4d2e77;
+  background: var(--brand-surface);
+  color: #2e4b77;
 }
 .po-stages .is-complete {
   background: #eaf7ee;
@@ -2463,4 +2463,35 @@ details[open] > summary {
 }
 .rd-workflow-panel textarea {
   max-width: 100%;
+}
+
+.rd-project-workbench,
+.rd-project-main,
+.rd-project-sidebar {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 1rem;
+}
+@media (min-width: 1130px) {
+  .rd-project-workbench {
+    grid-template-columns: minmax(0, 1.65fr) minmax(18rem, 1fr);
+  }
+}
+.rd-project-workbench .rd-workflow-panel {
+  border-top: 3px solid var(--brand-gold);
+}
+.rd-project-workbench .rd-overview .card-row {
+  gap: 0.75rem;
+  align-items: baseline;
+}
+.rd-project-list-card {
+  border-inline-start: 3px solid var(--brand-gold);
+}
+.rd-project-list-card:hover {
+  background: var(--brand-surface);
+}
+.desktop-account-role {
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid var(--color-border);
 }

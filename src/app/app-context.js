@@ -23,15 +23,33 @@ export function createAppContext() {
         const profile = result.profile;
         if (
           !profile?.isActive ||
+          profile.mustChangePassword ||
           !profile.realPositionCode ||
           profile.realPositionCode === 'developer'
         )
           return result;
-        const settings = await dataService.list('uat_role_menu_settings', {
-          filters: [['position_code', 'eq', profile.realPositionCode]],
-          limit: 1,
+        const grants = await dataService.list('staff_secondary_positions', {
+          filters: [['employee_id', 'eq', id]],
+          order: [['position_code', true]],
         });
-        if (settings.ok) profile.menuRules = settings.data?.[0]?.rules ?? {};
+        const positions = [
+          ...new Set([
+            profile.realPositionCode,
+            ...(grants.data ?? []).map(({ position_code }) => position_code),
+          ]),
+        ];
+        const settings = await dataService.list('uat_role_menu_settings', {
+          filters: [['position_code', 'in', `(${positions.join(',')})`]],
+        });
+        if (settings.ok) {
+          profile.positionRules = Object.fromEntries(
+            (settings.data ?? []).map(({ position_code, rules }) => [position_code, rules])
+          );
+          profile.menuRules = profile.positionRules[profile.realPositionCode] ?? {};
+        } else if (grants.ok) {
+          profile.positionRules = Object.fromEntries(positions.map((position) => [position, {}]));
+        }
+        profile.availablePositions = positions;
         return result;
       },
     },

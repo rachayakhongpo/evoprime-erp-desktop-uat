@@ -60,6 +60,7 @@ export function startRouter({
   notFoundRoute,
   contentElement,
   context = {},
+  contextForRoute = () => context,
   beforeRender = () => null,
   afterRender = () => {},
 }) {
@@ -107,7 +108,7 @@ export function startRouter({
     document.documentElement.scrollTop = 0;
     afterRender(route, currentPath);
     try {
-      await route.render(page, match ? match.params : {}, context);
+      await route.render(page, match ? match.params : {}, contextForRoute(route, currentPath));
     } catch (error) {
       if (page.parentNode !== contentElement) return false;
       console.error(error);
@@ -138,24 +139,30 @@ export function startRouter({
     ) {
       event.preventDefault();
       link.closest('dialog')?.close();
-      openEditDialog(contentElement, link, target, context, async () => {
-        const hash = window.location.hash;
-        const input = contentElement.querySelector('.sub-header input[type="search"]');
-        const search = input && !input.hidden ? input.value : null;
-        const scroll = document.documentElement.scrollTop;
-        const active = await renderCurrentRoute();
-        if (!active || hash !== window.location.hash) return;
-        const restored = contentElement.querySelector('.sub-header input[type="search"]');
-        if (search !== null && restored) {
-          if (restored.hidden) restored.nextElementSibling?.click();
-          restored.value = search;
-          restored.dispatchEvent(new Event('input'));
+      openEditDialog(
+        contentElement,
+        link,
+        target,
+        contextForRoute(target.route, hashToPath(href)),
+        async () => {
+          const hash = window.location.hash;
+          const input = contentElement.querySelector('.sub-header input[type="search"]');
+          const search = input && !input.hidden ? input.value : null;
+          const scroll = document.documentElement.scrollTop;
+          const active = await renderCurrentRoute();
+          if (!active || hash !== window.location.hash) return;
+          const restored = contentElement.querySelector('.sub-header input[type="search"]');
+          if (search !== null && restored) {
+            if (restored.hidden) restored.nextElementSibling?.click();
+            restored.value = search;
+            restored.dispatchEvent(new Event('input'));
+          }
+          document.documentElement.scrollTop = scroll;
+          [...contentElement.querySelectorAll('a[href]')]
+            .find((anchor) => anchor.getAttribute('href') === href)
+            ?.focus({ preventScroll: true });
         }
-        document.documentElement.scrollTop = scroll;
-        [...contentElement.querySelectorAll('a[href]')]
-          .find((anchor) => anchor.getAttribute('href') === href)
-          ?.focus({ preventScroll: true });
-      });
+      );
       return;
     }
     if (!link.matches('[data-route-back]')) return;

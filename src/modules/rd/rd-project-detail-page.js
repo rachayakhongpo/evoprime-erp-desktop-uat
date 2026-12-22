@@ -251,126 +251,142 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
       : null;
   const latestTrial = trials[trials.length - 1];
 
+  const overview = element('section', { className: 'card rd-overview' }, [
+    element('div', { className: 'card-row' }, [
+      element('div', { className: 'card-title', text: 'ข้อมูลโครงการ' }),
+      statusChip(status.label, status.tone),
+    ]),
+    meta('ลูกค้า', project.customer_name ?? 'ยังไม่ระบุ'),
+    meta('ชนิดสินค้า', project.product_type),
+    meta('วันที่ขอ', formatThaiShortDate(project.requested_on)),
+    meta('กำหนดเสร็จ', project.due_date ? formatThaiShortDate(project.due_date) : null),
+    meta('ผู้เปิดงาน', project.created_by_name),
+    meta(
+      'ลูกค้าอนุมัติ',
+      project.approved_at
+        ? `รอบ ${project.approved_round} · ${project.approved_by_name ?? '-'} · ${formatThaiDateTime(new Date(project.approved_at))}`
+        : null
+    ),
+    meta('เหตุผลปิดงาน', project.closed_reason),
+    ...(reopenResult.data ?? []).map((row) =>
+      meta(
+        'เปิดกลับ',
+        `${formatThaiDateTime(new Date(row.created_at))} · ${row.reason}${row.previous_closed_reason ? ` (เคยปิด: ${row.previous_closed_reason})` : ''}`
+      )
+    ),
+    project.sku_id
+      ? element('a', {
+          className: 'card-row menu-link',
+          text: `SKU ${project.sku_code} · BOM v${project.bom_version} (${project.bom_status === 'draft' ? 'ร่าง — ตรวจแล้วเปิดใช้' : project.bom_status}) →`,
+          attributes: { href: `#/settings/boms/${project.bom_id}` },
+        })
+      : null,
+    closeButton ? element('div', { className: 'button-row' }, [closeButton]) : null,
+  ]);
+  const requirement =
+    flow && requirementsResult.ok
+      ? rdRequirementPanel(project, flow, requirements, context, reload)
+      : emptyState(requirementsResult.errorMessage ?? 'ยังไม่มีข้อมูล Requirement');
+
   container.append(
     subHeader({
-      title: project.document_number,
-      eyebrow: 'งานพัฒนาสูตร R&D',
+      title: project.project_name,
+      eyebrow: `R&D · ${project.document_number}`,
       backHref: '#/rd',
       actions: actions.edit ? [editIcon(`#/rd/${id}/edit`, `แก้ไขโครงการ`)] : [],
     }),
     pageBody([
-      element('section', { className: 'card' }, [
-        element('div', { className: 'card-row' }, [
-          element('div', { className: 'card-title', text: project.project_name }),
-          statusChip(status.label, status.tone),
+      element('div', { className: 'rd-project-workbench' }, [
+        element('div', { className: 'rd-project-main' }, [
+          flow?.stage === 'intake' ? requirement : null,
+          flow?.stage === 'intake'
+            ? null
+            : flow?.stage === 'trial'
+              ? reviewsResult.ok
+                ? rdTrialReviewPanel(project, trials, reviews, context, reload)
+                : emptyState(reviewsResult.errorMessage)
+              : flow && eventsResult.ok
+                ? rdWorkflowPanel(flow, eventsResult.data, trials, context, reload)
+                : emptyState(
+                    flowResult.errorMessage ??
+                      eventsResult.errorMessage ??
+                      'ยังไม่มีข้อมูลขั้นตอน R&D'
+                  ),
+          element('div', { className: 'card-row' }, [
+            element('h2', {
+              className: 'section-heading-title',
+              text: `รอบทดลอง (${trials.length})`,
+            }),
+            actions.addTrial && flow?.stage === 'trial' && rdActionAllowed(profile, 'trial_write')
+              ? element('a', {
+                  className: 'button is-primary is-compact',
+                  text: latestTrial ? '+ รอบใหม่ (จากรอบล่าสุด)' : '+ รอบทดลอง',
+                  attributes: {
+                    href: latestTrial
+                      ? `#/rd/${id}/trials/new/${latestTrial.id}`
+                      : `#/rd/${id}/trials/new`,
+                  },
+                })
+              : null,
+          ]),
+          element(
+            'div',
+            { className: 'list' },
+            trials.length
+              ? [
+                  trialCard(
+                    id,
+                    latestTrial,
+                    reviews.find(({ trial_id }) => trial_id === latestTrial.id)
+                  ),
+                  trials.length > 1
+                    ? element('details', { className: 'card rd-workflow-history' }, [
+                        element('summary', { text: `ประวัติรอบทดลอง (${trials.length - 1})` }),
+                        ...trials
+                          .slice(0, -1)
+                          .reverse()
+                          .map((trial) =>
+                            trialCard(
+                              id,
+                              trial,
+                              reviews.find(({ trial_id }) => trial_id === trial.id)
+                            )
+                          ),
+                      ])
+                    : null,
+                ]
+              : [emptyState(trialResult.ok ? 'ยังไม่มีรอบทดลอง' : trialResult.errorMessage)]
+          ),
+          actions.approve &&
+          flow?.stage === 'customer_tasting' &&
+          rdActionAllowed(profile, 'customer_confirm') &&
+          !requirements.some(({ status }) => status === 'pending')
+            ? approveForm(
+                project,
+                trials.filter(({ id }) => id === flow.trial_id),
+                skuResult.data ?? [],
+                { dataService, message, reload }
+              )
+            : null,
+          // ปิดงานแล้ว → ผู้บริหารเปิดกลับได้ (เหตุผล + audit + อุปกรณ์) · ชุด 26 คำตอบข้อ 3
+          project.status === 'closed' &&
+          context.sessionStore.getState().profile.positionCode === 'executive'
+            ? reopenForm({
+                title: 'เปิดงานกลับ (ผู้บริหาร)',
+                buttonText: 'เปิดงานกลับ',
+                rpcName: 'reopen_rd_project',
+                buildArgs: (reason) => ({ target_project_id: id, reason, device: deviceText() }),
+                context,
+                reload,
+              })
+            : null,
+          message.element,
         ]),
-        meta('ลูกค้า', project.customer_name ?? 'ยังไม่ระบุ'),
-        meta('ชนิดสินค้า', project.product_type),
-        meta('วันที่ขอ', formatThaiShortDate(project.requested_on)),
-        meta('กำหนดเสร็จ', project.due_date ? formatThaiShortDate(project.due_date) : null),
-        meta('ผู้เปิดงาน', project.created_by_name),
-        meta(
-          'ลูกค้าอนุมัติ',
-          project.approved_at
-            ? `รอบ ${project.approved_round} · ${project.approved_by_name ?? '-'} · ${formatThaiDateTime(new Date(project.approved_at))}`
-            : null
-        ),
-        meta('เหตุผลปิดงาน', project.closed_reason),
-        ...(reopenResult.data ?? []).map((row) =>
-          meta(
-            'เปิดกลับ',
-            `${formatThaiDateTime(new Date(row.created_at))} · ${row.reason}${row.previous_closed_reason ? ` (เคยปิด: ${row.previous_closed_reason})` : ''}`
-          )
-        ),
-        project.sku_id
-          ? element('a', {
-              className: 'card-row menu-link',
-              text: `SKU ${project.sku_code} · BOM v${project.bom_version} (${project.bom_status === 'draft' ? 'ร่าง — ตรวจแล้วเปิดใช้' : project.bom_status}) →`,
-              attributes: { href: `#/settings/boms/${project.bom_id}` },
-            })
-          : null,
-        closeButton ? element('div', { className: 'button-row' }, [closeButton]) : null,
+        element('aside', { className: 'rd-project-sidebar' }, [
+          overview,
+          flow?.stage === 'intake' ? null : requirement,
+        ]),
       ]),
-      flow && requirementsResult.ok
-        ? rdRequirementPanel(project, flow, requirements, context, reload)
-        : emptyState(requirementsResult.errorMessage ?? 'ยังไม่มีข้อมูล Requirement'),
-      flow?.stage === 'intake'
-        ? null
-        : flow?.stage === 'trial'
-          ? reviewsResult.ok
-            ? rdTrialReviewPanel(project, trials, reviews, context, reload)
-            : emptyState(reviewsResult.errorMessage)
-          : flow && eventsResult.ok
-            ? rdWorkflowPanel(flow, eventsResult.data, trials, context, reload)
-            : emptyState(
-                flowResult.errorMessage ?? eventsResult.errorMessage ?? 'ยังไม่มีข้อมูลขั้นตอน R&D'
-              ),
-      element('div', { className: 'card-row' }, [
-        element('h2', { className: 'section-heading-title', text: `รอบทดลอง (${trials.length})` }),
-        actions.addTrial && flow?.stage === 'trial' && rdActionAllowed(profile, 'trial_write')
-          ? element('a', {
-              className: 'button is-primary is-compact',
-              text: latestTrial ? '+ รอบใหม่ (จากรอบล่าสุด)' : '+ รอบทดลอง',
-              attributes: {
-                href: latestTrial
-                  ? `#/rd/${id}/trials/new/${latestTrial.id}`
-                  : `#/rd/${id}/trials/new`,
-              },
-            })
-          : null,
-      ]),
-      element(
-        'div',
-        { className: 'list' },
-        trials.length
-          ? [
-              trialCard(
-                id,
-                latestTrial,
-                reviews.find(({ trial_id }) => trial_id === latestTrial.id)
-              ),
-              trials.length > 1
-                ? element('details', { className: 'card rd-workflow-history' }, [
-                    element('summary', { text: `ประวัติรอบทดลอง (${trials.length - 1})` }),
-                    ...trials
-                      .slice(0, -1)
-                      .reverse()
-                      .map((trial) =>
-                        trialCard(
-                          id,
-                          trial,
-                          reviews.find(({ trial_id }) => trial_id === trial.id)
-                        )
-                      ),
-                  ])
-                : null,
-            ]
-          : [emptyState(trialResult.ok ? 'ยังไม่มีรอบทดลอง' : trialResult.errorMessage)]
-      ),
-      actions.approve &&
-      flow?.stage === 'customer_tasting' &&
-      rdActionAllowed(profile, 'customer_confirm') &&
-      !requirements.some(({ status }) => status === 'pending')
-        ? approveForm(
-            project,
-            trials.filter(({ id }) => id === flow.trial_id),
-            skuResult.data ?? [],
-            { dataService, message, reload }
-          )
-        : null,
-      // ปิดงานแล้ว → ผู้บริหารเปิดกลับได้ (เหตุผล + audit + อุปกรณ์) · ชุด 26 คำตอบข้อ 3
-      project.status === 'closed' &&
-      context.sessionStore.getState().profile.positionCode === 'executive'
-        ? reopenForm({
-            title: 'เปิดงานกลับ (ผู้บริหาร)',
-            buttonText: 'เปิดงานกลับ',
-            rpcName: 'reopen_rd_project',
-            buildArgs: (reason) => ({ target_project_id: id, reason, device: deviceText() }),
-            context,
-            reload,
-          })
-        : null,
-      message.element,
     ])
   );
 }

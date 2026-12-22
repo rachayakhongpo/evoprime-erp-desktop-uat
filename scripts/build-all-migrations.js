@@ -351,6 +351,20 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202612311000',
     nextStep: 'ทดสอบรับ Requirement ขอปรับและประเมินรอบทดลองใน Sandbox',
   },
+  {
+    outputFile: 'MIGRATIONS-38-staff-secondary-positions.sql',
+    title: 'MIGRATIONS-38 — ตำแหน่งเสริมรายบุคคล',
+    firstVersion: '202701011000',
+    lastVersion: '202701011000',
+    nextStep: 'ทดสอบกำหนดและสลับตำแหน่งเสริมใน Sandbox',
+  },
+  {
+    outputFile: 'MIGRATIONS-39-combined-staff-access.sql',
+    title: 'MIGRATIONS-39 — ใช้สิทธิ์ทุกฝ่ายที่บัญชีได้รับพร้อมกัน',
+    firstVersion: '202701021000',
+    lastVersion: '202701021000',
+    nextStep: 'ทดสอบบัญชีฝ่ายขายและจัดซื้อร่วมกันใน Sandbox',
+  },
 ];
 
 export function listMigrations() {

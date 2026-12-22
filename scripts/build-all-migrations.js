@@ -344,6 +344,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202612301000',
     nextStep: 'ทดสอบส่งต่องานและอนุมัติแผนด้วยบัญชีแต่ละฝ่ายใน Sandbox',
   },
+  {
+    outputFile: 'MIGRATIONS-37-rd-requirements-trials.sql',
+    title: 'MIGRATIONS-37 — Requirement และประเมินรอบทดลอง R&D',
+    firstVersion: '202612311000',
+    lastVersion: '202612311000',
+    nextStep: 'ทดสอบรับ Requirement ขอปรับและประเมินรอบทดลองใน Sandbox',
+  },
 ];
 
 export function listMigrations() {

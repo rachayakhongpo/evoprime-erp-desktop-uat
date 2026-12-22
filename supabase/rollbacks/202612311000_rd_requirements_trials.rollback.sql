@@ -1,0 +1,13 @@
+drop trigger rd_reviewed_trial_guard on public.rd_trials;
+drop trigger rd_requirements_guard on public.rd_projects;
+drop function public.guard_rd_reviewed_trial();
+drop function public.guard_rd_project_requirements();
+drop function public.record_rd_requirement(uuid,text,text,text);
+drop function public.decide_rd_requirement(uuid,boolean,text);
+drop function public.review_rd_trial(uuid,uuid,boolean,text);
+drop function public.advance_rd_handoff(uuid,text,text,uuid,date,integer,text);
+alter function public.advance_rd_handoff_core(uuid,text,text,uuid,date,integer,text) rename to advance_rd_handoff;
+grant execute on function public.advance_rd_handoff(uuid,text,text,uuid,date,integer,text) to authenticated;
+drop function public.check_rd_action_permission(text);
+drop table public.rd_trial_reviews;
+drop table public.rd_requirements;

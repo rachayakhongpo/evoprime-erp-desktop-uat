@@ -1,3 +1,4 @@
+import { rdActionAllowed } from './rd-requirements.js';
 import { element, emptyState, statusChip } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { createListPagination, listAllRows } from '../../shared/ui/list-pagination.js';
@@ -89,6 +90,7 @@ export function rdWorkflowPanel(flow, events, trials, context, reload) {
     if (key === 'revise' && flow.stage === 'executive_review' && positionCode === 'rd')
       return false;
     return (
+      rdActionAllowed(context.sessionStore.getState().profile, key) &&
       operations[key][1].includes(positionCode) &&
       (key !== 'plan_approve' || !approvals.some(({ actor_role }) => actor_role === approvalRole))
     );

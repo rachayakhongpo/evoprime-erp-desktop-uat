@@ -2450,3 +2450,17 @@ details[open] > summary {
 .rd-handoff-row {
   justify-content: space-between;
 }
+
+.rd-requirement-value {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+}
+.rd-workflow-history > .list-item + .list-item {
+  margin-top: 0.45rem;
+}
+.rd-workflow-panel textarea {
+  max-width: 100%;
+}

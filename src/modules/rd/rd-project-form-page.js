@@ -10,14 +10,15 @@ import { field, input, select } from './rd-form-ui.js';
 
 export async function renderRdProjectFormPage(container, { id }, context) {
   const { dataService } = context;
-  const [customerResult, existingResult] = await Promise.all([
+  const [customerResult, existingResult, flowResult] = await Promise.all([
     dataService.list('customers', {
       filters: [['is_active', 'eq', true]],
       order: [['name', true]],
     }),
-    id ? dataService.getById('rd_projects', id) : Promise.resolve({ ok: true, data: null }),
+    id ? dataService.getById('rd_projects', id) : null,
+    id ? dataService.list('rd_handoffs', { filters: [['project_id', 'eq', id]], limit: 1 }) : null,
   ]);
-  const existing = existingResult.data;
+  const existing = existingResult?.data;
   const backHref = id ? `#/rd/${id}` : '#/rd';
   if (id && (!existing || existing.status === 'closed')) {
     container.append(
@@ -47,6 +48,7 @@ export async function renderRdProjectFormPage(container, { id }, context) {
   });
   const targetInput = element('textarea', { attributes: { rows: '3', 'aria-label': 'โจทย์' } });
   targetInput.value = existing?.target_notes ?? '';
+  const requirementLocked = Boolean(id && flowResult?.data?.[0]?.stage !== 'intake');
   const dueInput = input('date', existing?.due_date, { 'aria-label': 'กำหนดเสร็จ' });
   const message = createMessage();
   const saveButton = element('button', {
@@ -58,11 +60,13 @@ export async function renderRdProjectFormPage(container, { id }, context) {
     field('ลูกค้า', customerSelect),
     field('ชื่องาน/โปรเจกต์ *', nameInput),
     field('ชนิดสินค้า', typeInput),
-    field(
-      'Requirement ลูกค้า',
-      targetInput,
-      'ความต้องการ รสชาติ รูปแบบแพ็คเกจ ราคาเป้าหมาย และข้อจำกัด'
-    ),
+    requirementLocked
+      ? null
+      : field(
+          'Requirement ลูกค้า',
+          targetInput,
+          'ความต้องการ รสชาติ รูปแบบแพ็คเกจ ราคาเป้าหมาย และข้อจำกัด'
+        ),
     field('กำหนดเสร็จ', dueInput),
     message.element,
     saveButton,
@@ -77,7 +81,7 @@ export async function renderRdProjectFormPage(container, { id }, context) {
       customer_id: customerSelect.value || null,
       project_name: nameInput.value,
       product_type: typeInput.value,
-      target_notes: targetInput.value,
+      target_notes: requirementLocked ? existing.target_notes : targetInput.value,
       due_date: dueInput.value || null,
     });
     setBusy(saveButton, false);

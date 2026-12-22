@@ -2,6 +2,7 @@ import { element, emptyState } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { POSITION_NAMES_TH } from '../../shared/constants/positions.js';
+import { RD_ACTION_PERMISSIONS } from '../rd/rd-requirements.js';
 import { menuGroups } from '../../app/menu-groups.js';
 
 const master = {
@@ -115,7 +116,23 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
             ),
           ]),
         ])
-      )
+      ),
+      element('section', { className: 'card permission-group' }, [
+        element('header', { className: 'permission-summary' }, [
+          element('h2', { text: 'สิทธิ์ย่อย R&D และงานส่งต่อ' }),
+          element('span', { className: 'muted', text: 'เปิดหรือปิดได้ภายในหน้าที่ของตำแหน่งเดิม' }),
+        ]),
+        element(
+          'div',
+          { className: 'rd-workflow-grid' },
+          Object.entries(RD_ACTION_PERMISSIONS).map(([key, label]) =>
+            element('label', { className: 'permission-switch' }, [
+              checkbox(`rd-action:${key}`, label, rules['/rd-actions']?.[key] !== false),
+              label,
+            ])
+          )
+        ),
+      ])
     );
   }
 
@@ -146,6 +163,9 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
           });
       }
     });
+    rules['/rd-actions'] = Object.fromEntries(
+      Object.keys(RD_ACTION_PERMISSIONS).map((key) => [key, read(`rd-action:${key}`)])
+    );
     setBusy(save, true);
     positionPicker.disabled = true;
     const result = await dataService.rpc('save_uat_role_menu', {

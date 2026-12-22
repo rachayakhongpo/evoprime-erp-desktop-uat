@@ -1,3 +1,4 @@
+import { rdActionAllowed, rdRequirementPanel, rdTrialReviewPanel } from './rd-requirements.js';
 import { listAllRows } from '../../shared/ui/list-pagination.js';
 import { rdWorkflowPanel } from './rd-workflow-page.js';
 import { editIcon } from '../../shared/ui/icon-actions.js';
@@ -22,7 +23,7 @@ import { reopenForm } from '../../shared/ui/reopen-form.js';
 import { deviceText, field, input, select } from './rd-form-ui.js';
 import { bomOutputUnits, rdProjectActions, RD_STATUSES } from './rd-helpers.js';
 
-export function trialCard(projectId, trial) {
+export function trialCard(projectId, trial, review) {
   return element(
     'a',
     { className: 'card list-item', attributes: { href: `#/rd/${projectId}/trials/${trial.id}` } },
@@ -46,12 +47,14 @@ export function trialCard(projectId, trial) {
               .join(' · '),
           }),
         ]),
-        trial.is_approved_trial
-          ? statusChip('ลูกค้าอนุมัติ', 'teal')
-          : statusChip(
-              trial.is_complete ? 'ครบ 100%' : 'ไม่ครบ',
-              trial.is_complete ? 'purple' : 'gold'
-            ),
+        review && !trial.is_approved_trial
+          ? statusChip(review.passed ? 'ผ่าน' : 'ไม่ผ่าน', review.passed ? 'teal' : 'red')
+          : trial.is_approved_trial
+            ? statusChip('ลูกค้าอนุมัติ', 'teal')
+            : statusChip(
+                trial.is_complete ? 'ครบ 100%' : 'ไม่ครบ',
+                trial.is_complete ? 'purple' : 'gold'
+              ),
       ]),
     ]
   );
@@ -149,25 +152,44 @@ function approveForm(project, trials, skus, { dataService, message, reload }) {
 
 export async function renderRdProjectDetailPage(container, { id }, context) {
   const { dataService } = context;
-  const [projectResult, trialResult, skuResult, reopenResult, flowResult, eventsResult] =
-    await Promise.all([
-      dataService.getById('v_rd_projects', id),
-      dataService.list('v_rd_trials', {
-        filters: [['project_id', 'eq', id]],
-        order: [['round_number', true]],
-      }),
-      dataService.list('skus', { filters: [['is_active', 'eq', true]], order: [['code', true]] }),
-      // ประวัติเปิดงานกลับ (ชุด 26) — ยังไม่รัน SQL ชุด 26 = ตารางไม่มี → ไม่แสดง
-      dataService.list('rd_project_reopenings', {
-        filters: [['project_id', 'eq', id]],
-        order: [['created_at', true]],
-      }),
-      dataService.list('rd_handoffs', { filters: [['project_id', 'eq', id]], limit: 1 }),
-      listAllRows(dataService, 'rd_handoff_events', {
-        filters: [['project_id', 'eq', id]],
-        order: [['id', true]],
-      }),
-    ]);
+  const [
+    projectResult,
+    trialResult,
+    skuResult,
+    reopenResult,
+    flowResult,
+    eventsResult,
+    requirementsResult,
+    reviewsResult,
+  ] = await Promise.all([
+    dataService.getById('v_rd_projects', id),
+    dataService.list('v_rd_trials', {
+      filters: [['project_id', 'eq', id]],
+      order: [['round_number', true]],
+    }),
+    dataService.list('skus', { filters: [['is_active', 'eq', true]], order: [['code', true]] }),
+    // ประวัติเปิดงานกลับ (ชุด 26) — ยังไม่รัน SQL ชุด 26 = ตารางไม่มี → ไม่แสดง
+    dataService.list('rd_project_reopenings', {
+      filters: [['project_id', 'eq', id]],
+      order: [['created_at', true]],
+    }),
+    dataService.list('rd_handoffs', { filters: [['project_id', 'eq', id]], limit: 1 }),
+    listAllRows(dataService, 'rd_handoff_events', {
+      filters: [['project_id', 'eq', id]],
+      order: [['id', true]],
+    }),
+    listAllRows(dataService, 'rd_requirements', {
+      filters: [['project_id', 'eq', id]],
+      order: [
+        ['requested_at', false],
+        ['id', false],
+      ],
+    }),
+    listAllRows(dataService, 'rd_trial_reviews', {
+      filters: [['project_id', 'eq', id]],
+      order: [['trial_id', true]],
+    }),
+  ]);
   const project = projectResult.data;
   if (!project) {
     container.append(
@@ -179,6 +201,9 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
   const trials = trialResult.data ?? [];
   const flow = flowResult.data?.[0];
   const actions = rdProjectActions(project);
+  const profile = context.sessionStore.getState().profile;
+  const reviews = reviewsResult.data ?? [];
+  const requirements = requirementsResult.data ?? [];
   const status = RD_STATUSES[project.status] ?? RD_STATUSES.requested;
   const message = createMessage();
   const reload = () => {
@@ -241,7 +266,6 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
         ]),
         meta('ลูกค้า', project.customer_name ?? 'ยังไม่ระบุ'),
         meta('ชนิดสินค้า', project.product_type),
-        meta('โจทย์', project.target_notes),
         meta('วันที่ขอ', formatThaiShortDate(project.requested_on)),
         meta('กำหนดเสร็จ', project.due_date ? formatThaiShortDate(project.due_date) : null),
         meta('ผู้เปิดงาน', project.created_by_name),
@@ -267,14 +291,23 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
           : null,
         closeButton ? element('div', { className: 'button-row' }, [closeButton]) : null,
       ]),
-      flow && eventsResult.ok
-        ? rdWorkflowPanel(flow, eventsResult.data, trials, context, reload)
-        : emptyState(
-            flowResult.errorMessage ?? eventsResult.errorMessage ?? 'ยังไม่มีข้อมูลขั้นตอน R&D'
-          ),
+      flow && requirementsResult.ok
+        ? rdRequirementPanel(project, flow, requirements, context, reload)
+        : emptyState(requirementsResult.errorMessage ?? 'ยังไม่มีข้อมูล Requirement'),
+      flow?.stage === 'intake'
+        ? null
+        : flow?.stage === 'trial'
+          ? reviewsResult.ok
+            ? rdTrialReviewPanel(project, trials, reviews, context, reload)
+            : emptyState(reviewsResult.errorMessage)
+          : flow && eventsResult.ok
+            ? rdWorkflowPanel(flow, eventsResult.data, trials, context, reload)
+            : emptyState(
+                flowResult.errorMessage ?? eventsResult.errorMessage ?? 'ยังไม่มีข้อมูลขั้นตอน R&D'
+              ),
       element('div', { className: 'card-row' }, [
         element('h2', { className: 'section-heading-title', text: `รอบทดลอง (${trials.length})` }),
-        actions.addTrial && flow?.stage === 'trial'
+        actions.addTrial && flow?.stage === 'trial' && rdActionAllowed(profile, 'trial_write')
           ? element('a', {
               className: 'button is-primary is-compact',
               text: latestTrial ? '+ รอบใหม่ (จากรอบล่าสุด)' : '+ รอบทดลอง',
@@ -290,10 +323,34 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
         'div',
         { className: 'list' },
         trials.length
-          ? trials.map((trial) => trialCard(id, trial))
+          ? [
+              trialCard(
+                id,
+                latestTrial,
+                reviews.find(({ trial_id }) => trial_id === latestTrial.id)
+              ),
+              trials.length > 1
+                ? element('details', { className: 'card rd-workflow-history' }, [
+                    element('summary', { text: `ประวัติรอบทดลอง (${trials.length - 1})` }),
+                    ...trials
+                      .slice(0, -1)
+                      .reverse()
+                      .map((trial) =>
+                        trialCard(
+                          id,
+                          trial,
+                          reviews.find(({ trial_id }) => trial_id === trial.id)
+                        )
+                      ),
+                  ])
+                : null,
+            ]
           : [emptyState(trialResult.ok ? 'ยังไม่มีรอบทดลอง' : trialResult.errorMessage)]
       ),
-      actions.approve && flow?.stage === 'customer_tasting'
+      actions.approve &&
+      flow?.stage === 'customer_tasting' &&
+      rdActionAllowed(profile, 'customer_confirm') &&
+      !requirements.some(({ status }) => status === 'pending')
         ? approveForm(
             project,
             trials.filter(({ id }) => id === flow.trial_id),

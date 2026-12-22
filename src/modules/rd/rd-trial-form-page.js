@@ -9,6 +9,8 @@
  *  - ผลชิม · คะแนน 1-5 · หมายเหตุ · ถ่ายรูป (เก็บ restricted/ — เห็นเฉพาะ R&D/ผู้บริหาร)
  * ตารางที่ใช้: rd_projects · v_rd_trials · v_rd_trial_items · v_materials · v_material_latest_prices · save_rd_trial()
  */
+import { listAllRows } from '../../shared/ui/list-pagination.js';
+import { rdActionAllowed } from './rd-requirements.js';
 import { uploadPhotos } from '../../shared/api/attachments.js';
 import { element, emptyState } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
@@ -43,7 +45,16 @@ async function loadSourceTrial(dataService, trialId) {
 
 export async function renderRdTrialFormPage(container, { id, trialId, fromTrialId }, context) {
   const { dataService } = context;
-  const [projectResult, source, materialResult, priceResult, densityResult] = await Promise.all([
+  const [
+    projectResult,
+    source,
+    materialResult,
+    priceResult,
+    densityResult,
+    supplierResult,
+    flowResult,
+    reviewResult,
+  ] = await Promise.all([
     dataService.getById('v_rd_projects', id),
     loadSourceTrial(dataService, trialId ?? fromTrialId),
     dataService.list('v_materials', {
@@ -52,6 +63,18 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
     }),
     dataService.list('v_material_latest_prices'),
     dataService.list('materials', { select: 'id, density_kg_per_l' }),
+    listAllRows(dataService, 'suppliers', {
+      select: 'id,name',
+      filters: [['is_active', 'eq', true]],
+      order: [
+        ['name', true],
+        ['id', true],
+      ],
+    }),
+    dataService.list('rd_handoffs', { filters: [['project_id', 'eq', id]], limit: 1 }),
+    trialId
+      ? dataService.list('rd_trial_reviews', { filters: [['trial_id', 'eq', trialId]], limit: 1 })
+      : { ok: true, data: [] },
   ]);
   const project = projectResult.data;
   const backHref = trialId ? `#/rd/${id}/trials/${trialId}` : `#/rd/${id}`;
@@ -68,7 +91,23 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
     );
     return;
   }
+  if (
+    !rdActionAllowed(context.sessionStore.getState().profile, 'trial_write') ||
+    flowResult.data?.[0]?.stage !== 'trial' ||
+    !reviewResult.ok ||
+    reviewResult.data?.length ||
+    ((trialId || fromTrialId) && source.trial?.project_id !== id)
+  ) {
+    container.append(
+      subHeader({ title: 'รอบทดลอง', backHref }),
+      pageBody([
+        emptyState('บันทึกสูตรได้เฉพาะขั้นทดลอง และต้องคัดลอกรอบที่ประเมินแล้วเป็นรอบใหม่'),
+      ])
+    );
+    return;
+  }
   const sourceTrial = source.trial;
+  const supplierNames = [...new Set((supplierResult.data ?? []).map(({ name }) => name))];
   const materials = materialResult.data ?? [];
   const materialById = Object.fromEntries(materials.map((material) => [material.id, material]));
   const densityById = Object.fromEntries(
@@ -142,7 +181,11 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
     : fromTrialId && sourceTrial
       ? `ปรับจากรอบ ${sourceTrial.round_number}`
       : '';
-  const photos = createPhotoInput({ label: 'รูปตัวอย่าง/ผลทดลอง' });
+  const photos = createPhotoInput({
+    label: 'แนบไฟล์ตัวอย่าง',
+    multiple: true,
+    showSelection: true,
+  });
 
   // ---------- รายการสาร ----------
   const rows = [];
@@ -234,10 +277,18 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
       'aria-label': 'ราคา/kg',
       placeholder: 'บาท/kg',
     });
-    const supplierInput = input('text', item.supplier_name, {
-      placeholder: 'Supplier (ถ้ามี)',
-      'aria-label': 'Supplier',
-    });
+    const previousSupplier = item.supplier_name;
+    const supplierInput = select(
+      [
+        { value: '', label: 'ไม่ระบุ Supplier' },
+        ...supplierNames.map((name) => ({ value: name, label: name })),
+        ...(previousSupplier && !supplierNames.includes(previousSupplier)
+          ? [{ value: previousSupplier, label: `${previousSupplier} (จากรอบเดิม)` }]
+          : []),
+      ],
+      previousSupplier,
+      { 'aria-label': 'Supplier' }
+    );
     const info = element('div', { className: 'card-subtitle' });
     const row = {
       groupSelect,
@@ -283,6 +334,18 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
       freeField,
       field('Supplier', supplierInput),
       info,
+      element('button', {
+        className: 'button is-compact',
+        text: 'ลบแถวสาร',
+        attributes: { type: 'button' },
+        on: {
+          click: () => {
+            rows.splice(rows.indexOf(row), 1);
+            rowElement.remove();
+            recompute();
+          },
+        },
+      }),
     ]);
 
     rows.push(row);
@@ -298,7 +361,7 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
   [produceInput, lossInput, markupInput].forEach((control) =>
     control.addEventListener('input', recompute)
   );
-  (source.items.length ? source.items : [{}, {}, {}]).forEach(addRow);
+  (source.items.length ? source.items : [{}]).forEach(addRow);
   recompute();
 
   const addButton = element('button', {
@@ -390,6 +453,9 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
       element('h2', { className: 'section-heading-title', text: 'สูตรทดลอง' }),
       rowList,
       addButton,
+      supplierResult.ok
+        ? null
+        : element('p', { className: 'muted', text: 'โหลดทะเบียน Supplier ไม่สำเร็จ' }),
       summaryBox,
       element('section', { className: 'card form' }, [
         field('ผลชิม', tastingInput),

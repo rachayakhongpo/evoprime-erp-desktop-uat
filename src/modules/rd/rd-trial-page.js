@@ -1,3 +1,4 @@
+import { rdActionAllowed } from './rd-requirements.js';
 import { editIcon } from '../../shared/ui/icon-actions.js';
 /**
  * รอบทดลอง R&D — ดูสูตร/ผลชิม/รูป · เบิกสารทดลอง · พิมพ์ใบสูตร A4 · R&D/ผู้บริหาร
@@ -173,18 +174,21 @@ function deductionForm(trial, items, locations, { dataService, message }) {
 
 export async function renderRdTrialPage(container, { id, trialId }, context) {
   const { dataService } = context;
-  const [{ trial, items, errorMessage }, photos, locationResult] = await Promise.all([
-    loadTrial(dataService, trialId),
-    loadAttachmentUrls(dataService, 'rd_trial', [trialId]),
-    dataService.list('storage_locations', {
-      filters: [
-        ['location_type', 'eq', 'wip'],
-        ['is_active', 'eq', true],
-      ],
-      order: [['code', true]],
-    }),
-  ]);
-  if (!trial) {
+  const [{ trial, items, errorMessage }, photos, locationResult, reviewResult, flowResult] =
+    await Promise.all([
+      loadTrial(dataService, trialId),
+      loadAttachmentUrls(dataService, 'rd_trial', [trialId]),
+      dataService.list('storage_locations', {
+        filters: [
+          ['location_type', 'eq', 'wip'],
+          ['is_active', 'eq', true],
+        ],
+        order: [['code', true]],
+      }),
+      dataService.list('rd_trial_reviews', { filters: [['trial_id', 'eq', trialId]], limit: 1 }),
+      dataService.list('rd_handoffs', { filters: [['project_id', 'eq', id]], limit: 1 }),
+    ]);
+  if (!trial || trial.project_id !== id) {
     container.append(
       subHeader({ title: 'รอบทดลอง', backHref: `#/rd/${id}` }),
       pageBody([emptyState(errorMessage ?? 'ไม่พบรอบทดลอง (เฉพาะ R&D/ผู้บริหาร)')])
@@ -192,6 +196,11 @@ export async function renderRdTrialPage(container, { id, trialId }, context) {
     return;
   }
   const open = !['customer_approved', 'closed'].includes(trial.project_status);
+  const review = reviewResult.data?.[0];
+  const canEdit =
+    open &&
+    flowResult.data?.[0]?.stage === 'trial' &&
+    rdActionAllowed(context.sessionStore.getState().profile, 'trial_write');
   const message = createMessage();
   const linked = Number(trial.unlinked_count) === 0;
   const meta = (label, value) =>
@@ -202,8 +211,10 @@ export async function renderRdTrialPage(container, { id, trialId }, context) {
         ])
       : null;
   const links = [
-    open ? editIcon(`#/rd/${id}/trials/${trialId}/edit`, `แก้ไขรอบทดลอง`) : null,
-    open
+    canEdit && reviewResult.ok && !review
+      ? editIcon(`#/rd/${id}/trials/${trialId}/edit`, `แก้ไขรอบทดลอง`)
+      : null,
+    canEdit
       ? element('a', {
           className: 'button',
           text: 'คัดลอกเป็นรอบใหม่',
@@ -241,6 +252,8 @@ export async function renderRdTrialPage(container, { id, trialId }, context) {
         meta('ผลชิม', trial.tasting_result),
         meta('คะแนน', trial.tasting_score ? '★'.repeat(trial.tasting_score) : null),
         meta('หมายเหตุ', trial.notes),
+        meta('ผลประเมินรอบ', review ? (review.passed ? 'ผ่าน' : 'ไม่ผ่าน') : null),
+        meta('ความคิดเห็นและสิ่งที่ต้องปรับ', review?.comment),
         linked
           ? null
           : element('div', {

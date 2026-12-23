@@ -3,43 +3,44 @@
  * กติกา: ห้ามใส่รหัสสีตรง ๆ ในไฟล์อื่น ให้ใช้ var(--...) จากไฟล์นี้ เปลี่ยนสีทั้งระบบได้ที่เดียว
  */
 :root {
-  --brand-gold: #cfb885;
-  --brand-red: #9a2327;
-  --brand-ink: #20375e;
-  --brand-action: #24396d;
-  --brand-action-hover: #182d4e;
-  --brand-blue: #314f7b;
+  --brand-gold: #dfae35;
+  --brand-red: #9d1528;
+  --brand-ink: #102543;
+  --brand-action: #17365e;
+  --brand-action-hover: #0c2446;
+  --brand-blue: #285387;
   --brand-violet: var(--brand-red);
   --brand-cyan: var(--brand-gold);
   --brand-gradient: linear-gradient(
     112deg,
-    var(--brand-cyan),
-    var(--brand-blue) 52%,
-    var(--brand-violet)
+    var(--brand-ink),
+    var(--brand-blue) 49%,
+    var(--brand-gold) 77%,
+    var(--brand-red)
   );
-  --brand-surface: #f8f7f3;
-  --brand-soft: #e8edf5;
-  --brand-focus: #365b88;
+  --brand-surface: #faf8f1;
+  --brand-soft: #e8eff8;
+  --brand-focus: #315e92;
 
   /* สีตามฝ่าย */
-  --color-navy: #233d66; /* หัวหน้าสำนักงาน/ผู้บริหาร · ปุ่มหลัก */
-  --color-navy-soft: #314f7b;
+  --color-navy: #17365e; /* หัวหน้าสำนักงาน/ผู้บริหาร · ปุ่มหลัก */
+  --color-navy-soft: #285387;
   --color-purple: #36547c; /* วางแผน/ผลิต */
   --color-purple-soft: #eaf0f7;
   --color-teal: #386687; /* คลัง/QC */
   --color-teal-dark: #294d69;
   --color-teal-soft: #e8f0f6;
-  --color-gold: #8c682b; /* แพ็ค/ส่ง */
-  --color-gold-dark: #73551f;
-  --color-gold-soft: #f7efdc;
+  --color-gold: #8a6111; /* แพ็ค/ส่ง */
+  --color-gold-dark: #6e4a08;
+  --color-gold-soft: #fff3d4;
   --color-gray: #5f6673; /* ผู้พัฒนาระบบ (อ่านอย่างเดียว) */
   --color-gray-soft: #eceef2;
-  --color-red: #8b292e; /* เตือน/คิวชน/ไม่ผ่าน */
-  --color-red-soft: #f7e8e8;
-  --color-orange: #9f343a; /* ตัวเลขแจ้งเตือน */
+  --color-red: #9d1528; /* เตือน/คิวชน/ไม่ผ่าน */
+  --color-red-soft: #fbe9ed;
+  --color-orange: #a41b30; /* ตัวเลขแจ้งเตือน */
 
   /* พื้นและตัวอักษร */
-  --color-page: #f4f5f7;
+  --color-page: #f4f6fa;
   --color-card: #ffffff;
   --color-text: #1c2240;
   --color-text-secondary: #5b6480;

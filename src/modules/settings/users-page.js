@@ -1,3 +1,4 @@
+import { POSITION_NAMES_TH } from '../../shared/constants/positions.js';
 import { createListPagination, listAllRows } from '../../shared/ui/list-pagination.js';
 import { editIcon, viewIcon } from '../../shared/ui/icon-actions.js';
 /** รายชื่อพนักงานและการกำหนดตำแหน่งโดยผู้พัฒนาระบบ */
@@ -13,6 +14,10 @@ import {
 import { searchTerms } from '../../shared/ui/page-search.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 
+const EMPLOYEE_COLUMNS = 'id, full_name, nickname, phone, position_code, is_active';
+const positionLabel = (profile) =>
+  POSITION_NAMES_TH[profile.position_code] ?? profile.positions?.name_th ?? profile.position_code;
+
 /** เรียง: รอกำหนดตำแหน่งก่อน → ใช้งาน → ปิดใช้งาน แล้วตามชื่อ */
 export function sortProfilesForAdmin(profiles) {
   const rank = (profile) => (!profile.is_active ? 2 : profile.position_code ? 1 : 0);
@@ -25,7 +30,7 @@ export function sortProfilesForAdmin(profiles) {
 export function profileChip(profile) {
   if (!profile.is_active) return statusChip('ปิดใช้งาน', 'red');
   if (!profile.position_code) return statusChip('รอกำหนดตำแหน่ง', 'gold');
-  const name = profile.positions?.name_th ?? profile.position_code;
+  const name = positionLabel(profile);
   return statusChip(profile.must_change_password ? `${name} · รอตั้งรหัสผ่าน` : name, 'purple');
 }
 
@@ -82,12 +87,13 @@ export async function renderUsersPage(container, _params, context) {
   }
   async function refreshList() {
     const result = await listAllRows(context.dataService, 'profiles', {
-      select: '*, positions(name_th)',
+      select: `${EMPLOYEE_COLUMNS}, must_change_password`,
       order: [['id', true]],
     });
     if (!result.ok) {
       profiles = [];
-      list.replaceChildren(emptyState(result.errorMessage));
+      pagination.footer.hidden = true;
+      list.replaceChildren(emptyState(`โหลดรายชื่อพนักงานไม่ได้ · ${result.errorMessage}`));
       return;
     }
     profiles = sortProfilesForAdmin(result.data ?? []);
@@ -157,7 +163,7 @@ export async function renderUserEditPage(container, { id }, context) {
       subHeader({ title: profile.full_name, backHref: '#/settings/users' }),
       pageBody([
         element('p', {
-          text: profile.positions?.name_th ?? profile.position_code ?? 'รอกำหนดตำแหน่ง',
+          text: positionLabel(profile) ?? 'รอกำหนดตำแหน่ง',
         }),
       ])
     );
@@ -244,7 +250,7 @@ export async function renderUserEditPage(container, { id }, context) {
 }
 
 export async function renderUserViewPage(container, { id }, context) {
-  const result = await context.dataService.getById('profiles', id, '*, positions(name_th)');
+  const result = await context.dataService.getById('profiles', id, EMPLOYEE_COLUMNS);
   const profile = result.data;
   container.append(
     subHeader({
@@ -261,7 +267,7 @@ export async function renderUserViewPage(container, { id }, context) {
               ['ชื่อ–นามสกุล', profile.full_name],
               ['ชื่อเล่น', profile.nickname],
               ['โทรศัพท์', profile.phone],
-              ['ตำแหน่ง', profile.positions?.name_th ?? profile.position_code],
+              ['ตำแหน่ง', positionLabel(profile)],
               ['สถานะ', profile.is_active ? 'ใช้งาน' : 'ปิดใช้งาน'],
             ].map(([label, value]) =>
               element('div', {}, [

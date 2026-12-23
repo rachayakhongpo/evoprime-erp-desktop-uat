@@ -59,6 +59,10 @@ it('searches employees by name and nickname without searching phone numbers or c
   input.dispatchEvent(new Event('input'));
   expect(container.querySelector('.empty-state').textContent).toContain('ไม่พบพนักงาน');
   expect(dataService.list).toHaveBeenCalledTimes(1);
+  const [[relation, options]] = dataService.list.mock.calls;
+  expect(relation).toBe('profiles');
+  expect(options.select).toContain('position_code');
+  expect(options.select).not.toContain('positions(');
 });
 
 it('searches customer POs by customer and reference as soon as the list opens', async () => {

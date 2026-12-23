@@ -1193,11 +1193,11 @@ details[open] > summary {
 
 .auth-logo {
   display: block;
-  width: 112px;
-  height: 112px;
-  margin: 0 auto 20px;
+  width: min(194px, 100%);
+  height: auto;
+  aspect-ratio: 576 / 484;
+  margin: 0 auto 18px;
   object-fit: contain;
-  border-radius: 50%;
 }
 
 .auth-title {

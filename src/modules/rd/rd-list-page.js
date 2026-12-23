@@ -110,7 +110,7 @@ export async function renderRdListPage(container, { tab: tabParam }, context) {
           attributes: { href: '#/rd/new' },
         }),
       ],
-      below: [element('div', { className: 'chip-scroll segmented' }, buttons)],
+      below: [element('div', { className: 'chip-scroll segmented rd-status-filters' }, buttons)],
     }),
     pageBody([list, pagination.footer])
   );

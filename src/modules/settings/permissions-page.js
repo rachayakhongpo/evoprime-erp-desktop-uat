@@ -211,15 +211,18 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
   const individual = element('div', { attributes: { hidden: true } });
   let individualLoaded = false;
   const modeButtons = [
-    ['role', 'ตามตำแหน่ง'],
-    ['individual', 'รายบุคคล'],
-  ].map(([mode, label]) =>
-    element('button', {
-      className: 'chip-choice',
-      text: label,
-      attributes: { type: 'button', 'aria-pressed': String(mode === 'role') },
-      on: { click: () => setMode(mode) },
-    })
+    ['role', 'ตามตำแหน่ง', 'ตั้งสิทธิ์มาตรฐานให้ทั้งตำแหน่ง'],
+    ['individual', 'รายบุคคล', 'เลือกฝ่ายที่พนักงานแต่ละคนเข้าใช้ได้'],
+  ].map(([mode, label, description]) =>
+    element(
+      'button',
+      {
+        className: 'permission-mode-option',
+        attributes: { type: 'button', 'aria-pressed': String(mode === 'role') },
+        on: { click: () => setMode(mode) },
+      },
+      [element('strong', { text: label }), element('span', { text: description })]
+    )
   );
   const roleActions = element('div', { className: 'permission-header-actions' }, [
     positionField,
@@ -247,7 +250,10 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
       below: [
         element(
           'div',
-          { className: 'chip-choices', attributes: { 'aria-label': 'รูปแบบการตั้งสิทธิ์' } },
+          {
+            className: 'permission-mode-picker',
+            attributes: { role: 'group', 'aria-label': 'รูปแบบการตั้งสิทธิ์' },
+          },
           modeButtons
         ),
       ],

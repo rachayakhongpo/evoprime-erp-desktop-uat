@@ -1,3 +1,4 @@
+import { showSaveConfirmation } from '../../shared/ui/save-confirmation.js';
 import { makeBlackLogoBackgroundTransparent } from '../../shared/ui/logo-transparency.js';
 import { ATTACHMENT_BUCKET, uploadPhotos } from '../../shared/api/attachments.js';
 import { canWrite } from '../../shared/constants/write-permissions.js';
@@ -143,7 +144,8 @@ export async function renderCompanyProfilePage(container, _params, context) {
         removeBlack.checked = false;
         logo.clear();
         renderPreview();
-        message.showSuccess('บันทึกข้อมูลบริษัทแล้ว');
+        if (container.isConnected)
+          showSaveConfirmation(container, 'บันทึกข้อมูลบริษัทแล้ว', () => save.focus());
       } finally {
         setBusy(save, false);
       }

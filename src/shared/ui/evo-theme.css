@@ -26,13 +26,12 @@
 
   .auth-screen {
     background:
-      radial-gradient(ellipse at 8% 16%, var(--color-gold-soft), transparent 55%),
-      radial-gradient(ellipse at 90% 85%, var(--color-red-soft), transparent 56%),
+      radial-gradient(ellipse at 14% 14%, var(--color-gold-soft), transparent 48%),
       var(--brand-surface);
   }
 
   .auth-panel {
-    border-top: 4px solid var(--brand-violet);
+    border-top: 3px solid var(--brand-gold);
   }
 
   .record-editor > .card-section-title {

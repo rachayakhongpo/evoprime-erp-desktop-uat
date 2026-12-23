@@ -30,17 +30,19 @@ export function documentHeader(company, documentTypeText, documentNumber) {
             attributes: { src: company.logoUrl, alt: 'โลโก้บริษัท' },
           })
         : null,
-      element('strong', { text: company.name }),
-      company.address ? element('div', { text: company.address }) : null,
-      element('div', {
-        text: [
-          company.tax_id ? `เลขผู้เสียภาษี ${company.tax_id}` : null,
-          company.phone ? `โทร ${company.phone}` : null,
-          company.email,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      }),
+      element('div', { className: 'a4-company-details' }, [
+        element('strong', { text: company.name }),
+        company.address ? element('div', { text: company.address }) : null,
+        element('div', {
+          text: [
+            company.tax_id ? `เลขผู้เสียภาษี ${company.tax_id}` : null,
+            company.phone ? `โทร ${company.phone}` : null,
+            company.email,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        }),
+      ]),
     ]),
     element('div', { className: 'a4-doctype' }, [
       element('strong', { text: documentTypeText }),

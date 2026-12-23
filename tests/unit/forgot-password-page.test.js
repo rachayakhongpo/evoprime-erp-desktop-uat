@@ -16,7 +16,7 @@ it('opens the recovery form before sending any email', async () => {
 
   container.replaceChildren();
   renderForgotPasswordPage(container, {}, context);
-  expect(container.querySelector('img').getAttribute('src')).toBe('/evo-prime-logo.webp');
+  expect(container.querySelector('img').getAttribute('src')).toBe('/evo-prime-logo-v45.webp');
   expect(sendPasswordResetEmail).not.toHaveBeenCalled();
   container.querySelector('input[type="email"]').value = 'employee@example.test';
   container.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));

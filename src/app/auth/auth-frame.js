@@ -9,7 +9,7 @@ export function authFrame(title, children) {
         element('img', {
           className: 'auth-logo',
           attributes: {
-            src: '/evo-prime-logo.webp',
+            src: '/evo-prime-logo-v45.webp',
             alt: 'EVO Prime',
             width: '112',
             height: '112',

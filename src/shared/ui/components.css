@@ -796,8 +796,9 @@ details[open] > summary {
 }
 .a4-company {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
   font-size: 12px;
 }
 .a4-company strong {
@@ -1195,7 +1196,7 @@ details[open] > summary {
   display: block;
   width: min(194px, 100%);
   height: auto;
-  aspect-ratio: 576 / 484;
+  aspect-ratio: 720 / 471;
   margin: 0 auto 18px;
   object-fit: contain;
 }
@@ -1485,12 +1486,11 @@ details[open] > summary {
 }
 .a4-company .a4-logo {
   display: block;
-  align-self: flex-start;
+  flex: 0 0 auto;
   width: auto;
   height: auto;
-  max-width: min(100%, 34mm);
+  max-width: min(28%, 29mm);
   max-height: 19mm;
-  margin-bottom: 0.4rem;
   background: transparent;
 }
 .quotation-list-record {
@@ -2473,13 +2473,23 @@ details[open] > summary {
   min-width: 0;
   gap: 1rem;
 }
+.rd-project-workbench {
+  grid-template-areas: 'sidebar' 'main';
+}
 @media (min-width: 1130px) {
   .rd-project-workbench {
-    grid-template-columns: minmax(0, 1.65fr) minmax(18rem, 1fr);
+    grid-template-columns: minmax(0, 1.8fr) minmax(17rem, 1fr);
+    grid-template-areas: 'main sidebar';
   }
 }
+.rd-project-main {
+  grid-area: main;
+}
+.rd-project-sidebar {
+  grid-area: sidebar;
+}
 .rd-project-workbench .rd-workflow-panel {
-  border-top: 3px solid var(--brand-gold);
+  border-top: 2px solid var(--color-input-border);
 }
 .rd-project-workbench .rd-overview .card-row {
   gap: 0.75rem;
@@ -2494,4 +2504,53 @@ details[open] > summary {
 .desktop-account-role {
   padding: 0.45rem 0.65rem;
   border-bottom: 1px solid var(--color-border);
+}
+
+.a4-company-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 2px;
+}
+.permission-mode-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  max-width: 39rem;
+  gap: 0.5rem;
+}
+.permission-mode-option {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.7rem 0.9rem;
+  text-align: start;
+  color: var(--color-text);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+.permission-mode-option span {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+.permission-mode-option[aria-pressed='true'] {
+  background: var(--brand-soft);
+  border-color: var(--brand-focus);
+  box-shadow: inset 3px 0 var(--brand-action);
+}
+.rd-status-filters {
+  padding-block: 0.2rem;
+}
+.rd-project-workbench .rd-overview,
+.rd-project-workbench .rd-workflow-history {
+  background: var(--brand-surface);
+}
+.rd-trials-toolbar {
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--color-border);
+}
+.rd-trials-toolbar .section-heading-title {
+  margin: 0;
 }

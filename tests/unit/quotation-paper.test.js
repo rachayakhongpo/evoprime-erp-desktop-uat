@@ -32,7 +32,7 @@ it('renders A4 header, customer and terms columns, total and signature blocks', 
   const [customer, dates] = paper.querySelectorAll('.quotation-paper-column');
   expect(customer.textContent).toContain('ลูกค้าทดสอบ');
   expect(dates.textContent).toContain(quotation.payment_terms);
-  expect(paper.querySelector('img').getAttribute('src')).toBe('/evo-prime-logo.webp');
+  expect(paper.querySelector('img').getAttribute('src')).toBe('/evo-prime-logo-v45.webp');
   expect(paper.querySelector('.a4-doctype').textContent).toContain('QT-TEST');
   expect(paper.querySelector('.quotation-totals').textContent).toContain('107.00');
   expect(paper.querySelectorAll('.a4-sign-box')).toHaveLength(2);

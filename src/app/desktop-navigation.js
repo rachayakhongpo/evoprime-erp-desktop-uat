@@ -71,7 +71,7 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
     },
     [
       element('img', {
-        attributes: { src: '/evo-prime-favicon.png', alt: 'EVO Prime', width: '50', height: '50' },
+        attributes: { src: '/evo-prime-icon-v45.png', alt: 'EVO Prime', width: '50', height: '50' },
       }),
     ]
   );

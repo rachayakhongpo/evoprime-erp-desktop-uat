@@ -632,7 +632,7 @@ export async function renderQuotationPrintPage(container, { id }, context, appro
       approvalView?.message ?? null,
       element('article', { className: 'a4-document quotation-paper' }, [
         documentHeader(
-          { ...company, logoUrl: company.logoUrl ?? '/evo-prime-logo.webp' },
+          { ...company, logoUrl: company.logoUrl ?? '/evo-prime-logo-v45.webp' },
           `${salesDocumentTitle(quotation)}${draftMark}`,
           quotation.document_number
         ),

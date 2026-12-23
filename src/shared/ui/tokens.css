@@ -3,28 +3,27 @@
  * กติกา: ห้ามใส่รหัสสีตรง ๆ ในไฟล์อื่น ให้ใช้ var(--...) จากไฟล์นี้ เปลี่ยนสีทั้งระบบได้ที่เดียว
  */
 :root {
-  --brand-gold: #dfae35;
-  --brand-red: #9d1528;
-  --brand-ink: #102543;
-  --brand-action: #17365e;
-  --brand-action-hover: #0c2446;
-  --brand-blue: #285387;
+  --brand-gold: #b38b43;
+  --brand-red: #9a3546;
+  --brand-ink: #24354b;
+  --brand-action: #304d73;
+  --brand-action-hover: #253c5b;
+  --brand-blue: #536f94;
   --brand-violet: var(--brand-red);
   --brand-cyan: var(--brand-gold);
   --brand-gradient: linear-gradient(
     112deg,
-    var(--brand-ink),
-    var(--brand-blue) 49%,
-    var(--brand-gold) 77%,
-    var(--brand-red)
+    var(--brand-action),
+    var(--brand-blue) 72%,
+    var(--brand-gold)
   );
-  --brand-surface: #faf8f1;
-  --brand-soft: #e8eff8;
+  --brand-surface: #f8f9fb;
+  --brand-soft: #edf1f6;
   --brand-focus: #315e92;
 
   /* สีตามฝ่าย */
-  --color-navy: #17365e; /* หัวหน้าสำนักงาน/ผู้บริหาร · ปุ่มหลัก */
-  --color-navy-soft: #285387;
+  --color-navy: #304d73; /* หัวหน้าสำนักงาน/ผู้บริหาร · ปุ่มหลัก */
+  --color-navy-soft: #536f94;
   --color-purple: #36547c; /* วางแผน/ผลิต */
   --color-purple-soft: #eaf0f7;
   --color-teal: #386687; /* คลัง/QC */
@@ -32,18 +31,18 @@
   --color-teal-soft: #e8f0f6;
   --color-gold: #8a6111; /* แพ็ค/ส่ง */
   --color-gold-dark: #6e4a08;
-  --color-gold-soft: #fff3d4;
+  --color-gold-soft: #f7efdf;
   --color-gray: #5f6673; /* ผู้พัฒนาระบบ (อ่านอย่างเดียว) */
   --color-gray-soft: #eceef2;
-  --color-red: #9d1528; /* เตือน/คิวชน/ไม่ผ่าน */
-  --color-red-soft: #fbe9ed;
+  --color-red: #9a3546; /* เตือน/คิวชน/ไม่ผ่าน */
+  --color-red-soft: #f9ecee;
   --color-orange: #a41b30; /* ตัวเลขแจ้งเตือน */
 
   /* พื้นและตัวอักษร */
-  --color-page: #f4f6fa;
+  --color-page: #f5f6f8;
   --color-card: #ffffff;
-  --color-text: #1c2240;
-  --color-text-secondary: #5b6480;
+  --color-text: #263449;
+  --color-text-secondary: #536277;
   --color-border: #e3e6f0;
   --color-input-border: #c9cedf;
   --color-chip-neutral: #e3e6f0;

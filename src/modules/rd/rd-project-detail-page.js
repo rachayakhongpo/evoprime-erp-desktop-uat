@@ -297,6 +297,10 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
     }),
     pageBody([
       element('div', { className: 'rd-project-workbench' }, [
+        element('aside', { className: 'rd-project-sidebar' }, [
+          overview,
+          flow?.stage === 'intake' ? null : requirement,
+        ]),
         element('div', { className: 'rd-project-main' }, [
           flow?.stage === 'intake' ? requirement : null,
           flow?.stage === 'intake'
@@ -312,7 +316,7 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
                       eventsResult.errorMessage ??
                       'ยังไม่มีข้อมูลขั้นตอน R&D'
                   ),
-          element('div', { className: 'card-row' }, [
+          element('div', { className: 'card-row rd-trials-toolbar' }, [
             element('h2', {
               className: 'section-heading-title',
               text: `รอบทดลอง (${trials.length})`,
@@ -381,10 +385,6 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
               })
             : null,
           message.element,
-        ]),
-        element('aside', { className: 'rd-project-sidebar' }, [
-          overview,
-          flow?.stage === 'intake' ? null : requirement,
         ]),
       ]),
     ])

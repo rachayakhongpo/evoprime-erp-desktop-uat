@@ -61,6 +61,8 @@ echo "━━ รอบ 1: migration ทีละไฟล์"
 run_query postgres "create database step_by_step"
 run_sql step_by_step "$REPO_DIR/tests/db/00-supabase-stub.sql"
 for migration in "$REPO_DIR"/supabase/migrations/*.sql; do
+  version="$(basename "$migration" | cut -d_ -f1)"
+  if [[ "$version" > "202612281000" ]]; then continue; fi
   case "$(basename "$migration")" in
     202612241000_*|202612251000_*|202612261000_*|202612271000_*|202612281000_*) continue ;;
   esac
@@ -80,6 +82,15 @@ run_sql step_by_step "$REPO_DIR/supabase/migrations/202612271000_developer_workf
 run_sql step_by_step "$REPO_DIR/tests/db/developer-workflow-access.sql"
 run_sql step_by_step "$REPO_DIR/supabase/migrations/202612281000_quotation_approval_workflow.sql"
 run_sql step_by_step "$REPO_DIR/tests/db/quotation-approval-workflow.sql"
+
+# Later suites depend on Build 30–34 and must run after their compatibility tests.
+for migration in "$REPO_DIR"/supabase/migrations/*.sql; do
+  version="$(basename "$migration" | cut -d_ -f1)"
+  [[ "$version" > "202612281000" ]] || continue
+  echo "▶ migration $(basename "$migration")"
+  run_sql step_by_step "$migration"
+  run_query step_by_step "insert into supabase_migrations.schema_migrations (version) values ('$version')" >/dev/null
+done
 
 echo "▶ ถอย migration ทุกไฟล์ (ใหม่ → เก่า)"
 for rollback in $(ls "$REPO_DIR"/supabase/rollbacks/*.rollback.sql | sort -r); do
@@ -201,6 +212,14 @@ run_sql all_in_one "$REPO_DIR/tests/db/developer-workflow-access.sql"
 BUNDLE_34="$REPO_DIR/supabase/MIGRATIONS-34-quotation-approval-workflow.sql"
 run_sql all_in_one "$BUNDLE_34"
 run_sql all_in_one "$REPO_DIR/tests/db/quotation-approval-workflow.sql"
+for bundle in "$REPO_DIR"/supabase/MIGRATIONS-*.sql; do
+  suite="$(basename "$bundle" | cut -d_ -f1 | cut -d- -f2)"
+  if (( 10#$suite > 34 )); then
+    echo "▶ $(basename "$bundle")"
+    run_sql all_in_one "$bundle"
+    expect_failure all_in_one "$bundle" "รัน migration ชุดนี้ไปแล้ว"
+  fi
+done
 MIGRATION_COUNT="$(ls "$REPO_DIR"/supabase/migrations/*.sql | wc -l)"
 RECORDED="$(run_query all_in_one "select count(*) from supabase_migrations.schema_migrations where name is not null")"
 [[ "$RECORDED" == "$MIGRATION_COUNT" ]] || { echo "✗ บันทึกเลข migration $RECORDED/$MIGRATION_COUNT" >&2; exit 1; }

@@ -365,6 +365,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701021000',
     nextStep: 'ทดสอบบัญชีฝ่ายขายและจัดซื้อร่วมกันใน Sandbox',
   },
+  {
+    outputFile: 'MIGRATIONS-40-session-profile.sql',
+    title: 'MIGRATIONS-40 — โหลดโปรไฟล์บัญชีที่เข้าสู่ระบบ',
+    firstVersion: '202701031000',
+    lastVersion: '202701031000',
+    nextStep: 'ทดสอบเข้าสู่ระบบด้วยบัญชีผู้พัฒนาระบบ',
+  },
 ];
 
 export function listMigrations() {

@@ -65,6 +65,35 @@ describe('profile-service', () => {
     expect(result.errorMessage).toBeNull();
   });
 
+  it('loads the authenticated developer without joining a position or reading grants', async () => {
+    const client = createFakeClient({ data: null, error: { message: 'profiles query failed' } });
+    client.rpc = vi.fn(async () => ({
+      data: [{ ...ROW, position_code: 'developer', positions: undefined }],
+      error: null,
+    }));
+    const result = await createProfileService(client).loadProfile('u1');
+    expect(client.rpc).toHaveBeenCalledWith('get_session_profile');
+    expect(client.from).not.toHaveBeenCalled();
+    expect(result.profile.realPositionCode).toBe('developer');
+    expect(result.profile.positionCode).toBe('executive');
+  });
+
+  it('falls back to an unembedded self lookup if the profile RPC is unavailable', async () => {
+    const client = createFakeClient({ data: ROW, error: null });
+    client.rpc = vi.fn(async () => ({ data: null, error: { code: 'PGRST202' } }));
+    const result = await createProfileService(client).loadProfile('u1');
+    expect(client.query.select.mock.calls[0][0]).not.toContain('positions(');
+    expect(result.profile.id).toBe('u1');
+  });
+
+  it('rejects a profile returned for a different session', async () => {
+    const client = createFakeClient({ data: null, error: null });
+    client.rpc = vi.fn(async () => ({ data: [ROW], error: null }));
+    const result = await createProfileService(client).loadProfile('another-user');
+    expect(result.profile).toBeNull();
+    expect(result.errorMessage).toBeTruthy();
+  });
+
   it('ฐานข้อมูล error → ข้อความไทย ไม่ throw', async () => {
     const client = createFakeClient({ data: null, error: { message: 'boom' } });
     const result = await createProfileService(client).loadProfile('u1');

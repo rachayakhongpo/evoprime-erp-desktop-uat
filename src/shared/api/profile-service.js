@@ -1,6 +1,6 @@
 import { POSITION_NAMES_TH } from '../constants/positions.js';
 
-const PROFILE_COLUMNS = 'id, full_name, nickname, position_code, is_active, positions(name_th)';
+const PROFILE_COLUMNS = 'id, full_name, nickname, position_code, is_active';
 
 export function toProfile(row) {
   if (!row) return null;
@@ -28,10 +28,23 @@ export function createProfileService(client) {
      */
     async loadProfile(userId) {
       try {
+        if (typeof client.rpc === 'function') {
+          const { data, error } = await client.rpc('get_session_profile');
+          if (!error) {
+            const row = data?.[0] ?? null;
+            if (row && row.id !== userId)
+              return {
+                profile: null,
+                errorMessage: 'บัญชีที่เข้าสู่ระบบเปลี่ยนแล้ว กรุณาตรวจสอบอีกครั้ง',
+              };
+            return { profile: toProfile(row), errorMessage: null };
+          }
+        }
         const query = (columns) =>
           client.from('profiles').select(columns).eq('id', userId).maybeSingle();
         let { data, error } = await query(`${PROFILE_COLUMNS}, must_change_password`);
-        if (error?.code === '42703') ({ data, error } = await query(PROFILE_COLUMNS));
+        if (['42703', 'PGRST204'].includes(error?.code))
+          ({ data, error } = await query(PROFILE_COLUMNS));
         if (error) throw error;
         return { profile: toProfile(data), errorMessage: null };
       } catch (error) {

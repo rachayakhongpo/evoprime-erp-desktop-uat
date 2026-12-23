@@ -288,142 +288,105 @@ export async function renderRdProjectDetailPage(container, { id }, context) {
       ? rdRequirementPanel(project, flow, requirements, context, reload)
       : emptyState(requirementsResult.errorMessage ?? 'ยังไม่มีข้อมูล Requirement');
 
-  const sections = [
-    [
-      'งานปัจจุบัน',
-      [
-        flow?.stage === 'intake' ? requirement : null,
-        flow?.stage === 'intake'
-          ? null
-          : flow?.stage === 'trial'
-            ? reviewsResult.ok
-              ? rdTrialReviewPanel(project, trials, reviews, context, reload)
-              : emptyState(reviewsResult.errorMessage)
-            : flow && eventsResult.ok
-              ? rdWorkflowPanel(flow, eventsResult.data, trials, context, reload)
-              : emptyState(
-                  flowResult.errorMessage ??
-                    eventsResult.errorMessage ??
-                    'ยังไม่มีข้อมูลขั้นตอน R&D'
-                ),
-        actions.approve &&
-        flow?.stage === 'customer_tasting' &&
-        rdActionAllowed(profile, 'customer_confirm') &&
-        !requirements.some(({ status }) => status === 'pending')
-          ? approveForm(
-              project,
-              trials.filter(({ id }) => id === flow.trial_id),
-              skuResult.data ?? [],
-              { dataService, message, reload }
-            )
-          : null,
-        // ปิดงานแล้ว → ผู้บริหารเปิดกลับได้ (เหตุผล + audit + อุปกรณ์) · ชุด 26 คำตอบข้อ 3
-        project.status === 'closed' &&
-        context.sessionStore.getState().profile.positionCode === 'executive'
-          ? reopenForm({
-              title: 'เปิดงานกลับ (ผู้บริหาร)',
-              buttonText: 'เปิดงานกลับ',
-              rpcName: 'reopen_rd_project',
-              buildArgs: (reason) => ({ target_project_id: id, reason, device: deviceText() }),
-              context,
-              reload,
-            })
-          : null,
-        message.element,
-      ],
-    ],
-    ['ข้อมูลและ Requirement', [overview, flow?.stage === 'intake' ? null : requirement]],
-    [
-      `รอบทดลอง (${trials.length})`,
-      [
-        element('div', { className: 'card-row rd-trials-toolbar' }, [
-          element('h2', {
-            className: 'section-heading-title',
-            text: `รอบทดลอง (${trials.length})`,
-          }),
-          actions.addTrial && flow?.stage === 'trial' && rdActionAllowed(profile, 'trial_write')
-            ? element('a', {
-                className: 'button is-primary is-compact',
-                text: latestTrial ? '+ รอบใหม่ (จากรอบล่าสุด)' : '+ รอบทดลอง',
-                attributes: {
-                  href: latestTrial
-                    ? `#/rd/${id}/trials/new/${latestTrial.id}`
-                    : `#/rd/${id}/trials/new`,
-                },
-              })
-            : null,
-        ]),
-        element(
-          'div',
-          { className: 'list' },
-          trials.length
-            ? [
-                trialCard(
-                  id,
-                  latestTrial,
-                  reviews.find(({ trial_id }) => trial_id === latestTrial.id)
-                ),
-                trials.length > 1
-                  ? element('details', { className: 'card rd-workflow-history' }, [
-                      element('summary', { text: `ประวัติรอบทดลอง (${trials.length - 1})` }),
-                      ...trials
-                        .slice(0, -1)
-                        .reverse()
-                        .map((trial) =>
-                          trialCard(
-                            id,
-                            trial,
-                            reviews.find(({ trial_id }) => trial_id === trial.id)
-                          )
-                        ),
-                    ])
-                  : null,
-              ]
-            : [emptyState(trialResult.ok ? 'ยังไม่มีรอบทดลอง' : trialResult.errorMessage)]
-        ),
-      ],
-    ],
-  ];
-  const panels = sections.map(([, contents], index) =>
-    element(
-      'section',
-      { className: 'rd-detail-panel', attributes: { hidden: index !== 0 } },
-      contents
-    )
-  );
-  const buttons = sections.map(([label], index) =>
-    element('button', {
-      className: 'rd-detail-tab',
-      text: label,
-      attributes: { type: 'button', 'aria-pressed': String(index === 0) },
-      on: {
-        click: () => {
-          panels.forEach((panel, selected) => {
-            panel.hidden = selected !== index;
-            buttons[selected].setAttribute('aria-pressed', String(selected === index));
-          });
-        },
-      },
-    })
-  );
-
   container.append(
     subHeader({
       title: project.project_name,
       eyebrow: `R&D · ${project.document_number}`,
       backHref: '#/rd',
-      actions: actions.edit ? [editIcon(`#/rd/${id}/edit`, 'แก้ไขโครงการ')] : [],
-      below: [
-        element(
-          'div',
-          {
-            className: 'rd-detail-tabs',
-            attributes: { role: 'group', 'aria-label': 'ส่วนของโครงการ' },
-          },
-          buttons
-        ),
-      ],
+      actions: actions.edit ? [editIcon(`#/rd/${id}/edit`, `แก้ไขโครงการ`)] : [],
     }),
-    pageBody(panels)
+    pageBody([
+      element('div', { className: 'rd-project-workbench' }, [
+        element('aside', { className: 'rd-project-sidebar' }, [
+          overview,
+          flow?.stage === 'intake' ? null : requirement,
+        ]),
+        element('div', { className: 'rd-project-main' }, [
+          flow?.stage === 'intake' ? requirement : null,
+          flow?.stage === 'intake'
+            ? null
+            : flow?.stage === 'trial'
+              ? reviewsResult.ok
+                ? rdTrialReviewPanel(project, trials, reviews, context, reload)
+                : emptyState(reviewsResult.errorMessage)
+              : flow && eventsResult.ok
+                ? rdWorkflowPanel(flow, eventsResult.data, trials, context, reload)
+                : emptyState(
+                    flowResult.errorMessage ??
+                      eventsResult.errorMessage ??
+                      'ยังไม่มีข้อมูลขั้นตอน R&D'
+                  ),
+          element('div', { className: 'card-row rd-trials-toolbar' }, [
+            element('h2', {
+              className: 'section-heading-title',
+              text: `รอบทดลอง (${trials.length})`,
+            }),
+            actions.addTrial && flow?.stage === 'trial' && rdActionAllowed(profile, 'trial_write')
+              ? element('a', {
+                  className: 'button is-primary is-compact',
+                  text: latestTrial ? '+ รอบใหม่ (จากรอบล่าสุด)' : '+ รอบทดลอง',
+                  attributes: {
+                    href: latestTrial
+                      ? `#/rd/${id}/trials/new/${latestTrial.id}`
+                      : `#/rd/${id}/trials/new`,
+                  },
+                })
+              : null,
+          ]),
+          element(
+            'div',
+            { className: 'list' },
+            trials.length
+              ? [
+                  trialCard(
+                    id,
+                    latestTrial,
+                    reviews.find(({ trial_id }) => trial_id === latestTrial.id)
+                  ),
+                  trials.length > 1
+                    ? element('details', { className: 'card rd-workflow-history' }, [
+                        element('summary', { text: `ประวัติรอบทดลอง (${trials.length - 1})` }),
+                        ...trials
+                          .slice(0, -1)
+                          .reverse()
+                          .map((trial) =>
+                            trialCard(
+                              id,
+                              trial,
+                              reviews.find(({ trial_id }) => trial_id === trial.id)
+                            )
+                          ),
+                      ])
+                    : null,
+                ]
+              : [emptyState(trialResult.ok ? 'ยังไม่มีรอบทดลอง' : trialResult.errorMessage)]
+          ),
+          actions.approve &&
+          flow?.stage === 'customer_tasting' &&
+          rdActionAllowed(profile, 'customer_confirm') &&
+          !requirements.some(({ status }) => status === 'pending')
+            ? approveForm(
+                project,
+                trials.filter(({ id }) => id === flow.trial_id),
+                skuResult.data ?? [],
+                { dataService, message, reload }
+              )
+            : null,
+          // ปิดงานแล้ว → ผู้บริหารเปิดกลับได้ (เหตุผล + audit + อุปกรณ์) · ชุด 26 คำตอบข้อ 3
+          project.status === 'closed' &&
+          context.sessionStore.getState().profile.positionCode === 'executive'
+            ? reopenForm({
+                title: 'เปิดงานกลับ (ผู้บริหาร)',
+                buttonText: 'เปิดงานกลับ',
+                rpcName: 'reopen_rd_project',
+                buildArgs: (reason) => ({ target_project_id: id, reason, device: deviceText() }),
+                context,
+                reload,
+              })
+            : null,
+          message.element,
+        ]),
+      ]),
+    ])
   );
 }

@@ -1,6 +1,6 @@
 import { element } from './dom.js';
 
-export function createFileChooser({ label, accept, multiple = false }) {
+export function createFileChooser({ label, accept, multiple = false, selectionUnit = 'ไฟล์' }) {
   const input = element('input', {
     attributes: { type: 'file', accept, multiple, hidden: true, 'aria-label': label },
   });
@@ -10,8 +10,16 @@ export function createFileChooser({ label, accept, multiple = false }) {
     attributes: { type: 'button', 'aria-label': `Choose File · ${label}` },
     on: { click: () => input.click() },
   });
+  const names = element('span', {
+    className: 'file-selection',
+    attributes: { role: 'status', hidden: true },
+  });
   const displaySelection = (files = input.files ?? []) => {
-    button.title = Array.from(files, (file) => file.name).join(', ') || label;
+    const filenames = Array.from(files, ({ name }) => name).join(', ');
+    button.title = filenames || label;
+    names.hidden = !files.length;
+    names.textContent =
+      files.length > 1 ? `เลือกแล้ว ${files.length} ${selectionUnit} · ${filenames}` : filenames;
     button.setAttribute(
       'aria-label',
       `Choose File · ${label}${files.length ? ` · ${files.length} ไฟล์` : ''}`
@@ -22,6 +30,6 @@ export function createFileChooser({ label, accept, multiple = false }) {
     input,
     button,
     displaySelection,
-    element: element('span', { className: 'file-chooser' }, [button, input]),
+    element: element('span', { className: 'file-chooser' }, [button, input, names]),
   };
 }

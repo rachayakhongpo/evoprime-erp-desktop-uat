@@ -7,45 +7,30 @@
 import { element } from './dom.js';
 import { createFileChooser } from './file-chooser.js';
 
-export function createPhotoInput({
-  label = 'รูปถ่าย',
-  required = false,
-  multiple = true,
-  showSelection = false,
-} = {}) {
+export function createPhotoInput({ label = 'รูปถ่าย', required = false, multiple = true } = {}) {
   let files = [];
   const chooser = createFileChooser({
     label: required ? `${label} (บังคับ)` : label,
     accept: 'image/*',
     multiple,
-  });
-  const names = element('div', {
-    className: 'muted',
-    attributes: { role: 'status', hidden: true },
+    selectionUnit: 'รูป',
   });
   chooser.input.addEventListener('change', () => {
     const selected = Array.from(chooser.input.files ?? []);
     files = multiple ? [...files, ...selected] : selected.slice(0, 1);
     chooser.input.value = '';
     chooser.displaySelection(files);
-    names.hidden = !files.length;
-    names.textContent = files.length
-      ? `เลือกแล้ว ${files.length} รูป · ${files.map(({ name }) => name).join(', ')}`
-      : '';
   });
   return {
     element: element('div', { className: 'file-chooser-field' }, [
       element('span', { className: 'field-label', text: required ? `${label} *` : label }),
       chooser.element,
-      showSelection ? names : null,
     ]),
     getFiles: () => files,
     clear: () => {
       files = [];
       chooser.input.value = '';
       chooser.displaySelection([]);
-      names.hidden = true;
-      names.textContent = '';
     },
   };
 }

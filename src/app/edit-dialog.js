@@ -6,6 +6,7 @@ const dialogRoutes = new Set([
   '/settings/account',
   '/settings/change-password',
   '/settings/users/:id',
+  '/settings/users/:id/view',
   '/settings/data/:entity/:id',
   '/settings/data/customers/:id/view',
   '/settings/data/material-groups/:id/view',
@@ -30,7 +31,11 @@ export function openEditDialog(container, link, { route, params }, context, refr
   let dialogLabel = 'เพิ่มข้อมูล';
   if (dialogRoutes.has(route.pattern)) dialogLabel = 'แก้ไขข้อมูล';
   if (viewOnly)
-    dialogLabel = route.pattern.includes('material-groups') ? 'ข้อมูลกลุ่มสาร' : 'ข้อมูลลูกค้า';
+    dialogLabel = route.pattern.startsWith('/settings/users/')
+      ? 'ข้อมูลพนักงาน'
+      : route.pattern.includes('material-groups')
+        ? 'ข้อมูลกลุ่มสาร'
+        : 'ข้อมูลลูกค้า';
   const editor = element('div', { className: 'record-edit-content' });
   const loading = element('p', {
     className: 'record-edit-loading',

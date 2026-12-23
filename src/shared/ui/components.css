@@ -2554,3 +2554,75 @@ details[open] > summary {
 .rd-trials-toolbar .section-heading-title {
   margin: 0;
 }
+
+.company-profile-preview .a4-head {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+}
+.company-profile-preview .a4-company {
+  align-items: start;
+  gap: clamp(0.55rem, 2vw, 1rem);
+}
+.company-profile-preview .a4-logo {
+  width: clamp(3rem, 14vw, 6.5rem);
+  max-width: 30%;
+  max-height: none;
+}
+.company-profile-preview .a4-company-details {
+  gap: 0.2rem;
+}
+.a4-company-address {
+  white-space: pre-line;
+}
+.rd-permission-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+.rd-permission-set {
+  min-width: 0;
+  margin: 0;
+  padding: 0.25rem 0.75rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.55rem;
+}
+.rd-permission-set legend {
+  padding-inline: 0.3rem;
+  font-weight: 700;
+}
+.rd-permission-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.45rem;
+  cursor: pointer;
+}
+.rd-permission-row input {
+  accent-color: var(--brand-action);
+}
+.rd-permission-row + .rd-permission-row {
+  border-top: 1px solid var(--color-border);
+}
+.rd-detail-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.rd-detail-tab {
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  color: var(--brand-ink);
+  background: var(--color-card);
+  cursor: pointer;
+}
+.rd-detail-tab[aria-pressed='true'] {
+  background: var(--brand-soft);
+  border-color: var(--brand-focus);
+  font-weight: 700;
+}
+.rd-detail-panel {
+  display: grid;
+  gap: 1rem;
+  max-width: 60rem;
+}

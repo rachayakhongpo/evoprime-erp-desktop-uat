@@ -32,16 +32,14 @@ export function documentHeader(company, documentTypeText, documentNumber) {
         : null,
       element('div', { className: 'a4-company-details' }, [
         element('strong', { text: company.name }),
-        company.address ? element('div', { text: company.address }) : null,
-        element('div', {
-          text: [
-            company.tax_id ? `เลขผู้เสียภาษี ${company.tax_id}` : null,
-            company.phone ? `โทร ${company.phone}` : null,
-            company.email,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        }),
+        company.tax_id
+          ? element('div', { text: `เลขประจำตัวผู้เสียภาษี ${company.tax_id}` })
+          : null,
+        company.phone ? element('div', { text: `โทร ${company.phone}` }) : null,
+        company.email ? element('div', { text: company.email }) : null,
+        company.address
+          ? element('div', { className: 'a4-company-address', text: company.address })
+          : null,
       ]),
     ]),
     element('div', { className: 'a4-doctype' }, [

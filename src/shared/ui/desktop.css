@@ -553,3 +553,8 @@
     display: block;
   }
 }
+
+.desktop-brand-logo img {
+  object-fit: contain;
+  border-radius: 0;
+}

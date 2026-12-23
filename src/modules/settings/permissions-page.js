@@ -125,11 +125,31 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
         ]),
         element(
           'div',
-          { className: 'rd-workflow-grid' },
-          Object.entries(RD_ACTION_PERMISSIONS).map(([key, label]) =>
-            element('label', { className: 'permission-switch' }, [
-              checkbox(`rd-action:${key}`, label, rules['/rd-actions']?.[key] !== false),
-              label,
+          { className: 'rd-permission-groups' },
+          [
+            ['Requirement', ['intake', 'requirement_request', 'requirement_decide']],
+            [
+              'ทดลองและชิม',
+              ['trial_write', 'submit_trial', 'trial_fail', 'taste', 'executive_approve', 'revise'],
+            ],
+            [
+              'ยืนยันสูตรและแผนผลิต',
+              ['send_sample', 'customer_confirm', 'handoff', 'plan', 'plan_approve', 'plan_revise'],
+            ],
+            [
+              'คลัง จัดซื้อ และเริ่มผลิต',
+              ['stock_ready', 'shortage', 'ordered', 'received', 'start'],
+            ],
+          ].map(([title, keys]) =>
+            element('fieldset', { className: 'rd-permission-set' }, [
+              element('legend', { text: title }),
+              ...keys.map((key) => {
+                const label = RD_ACTION_PERMISSIONS[key];
+                return element('label', { className: 'rd-permission-row' }, [
+                  checkbox(`rd-action:${key}`, label, rules['/rd-actions']?.[key] !== false),
+                  element('span', { text: label }),
+                ]);
+              }),
             ])
           )
         ),

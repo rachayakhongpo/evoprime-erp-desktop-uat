@@ -1,3 +1,4 @@
+import sidebarLogo from '../shared/assets/evo-prime-sidebar.png';
 import { menuGroups } from './menu-groups.js';
 import { ICONS } from '../shared/ui/icons.js';
 import { element } from '../shared/ui/dom.js';
@@ -71,7 +72,7 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
     },
     [
       element('img', {
-        attributes: { src: '/evo-prime-icon-v45.png', alt: 'EVO Prime', width: '50', height: '50' },
+        attributes: { src: sidebarLogo, alt: 'EVO Prime', width: '50', height: '50' },
       }),
     ]
   );

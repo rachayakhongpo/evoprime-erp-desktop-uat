@@ -26,12 +26,12 @@ export const MANUAL_RD_STATUSES = Object.freeze([
 ]);
 
 export const RD_TABS = Object.freeze([
+  { key: 'all', label: 'ทั้งหมด' },
   { key: 'open', label: 'กำลังดำเนินการ' },
   { key: 'requested', label: 'ขอพัฒนา' },
   { key: 'sample_sent', label: 'ส่งตัวอย่าง' },
   { key: 'customer_approved', label: 'ลูกค้าอนุมัติ' },
   { key: 'closed', label: 'ปิด' },
-  { key: 'all', label: 'ทั้งหมด' },
 ]);
 
 /** กรองตามแท็บ · open = ยังไม่อนุมัติ/ไม่ปิด */

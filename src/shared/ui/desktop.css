@@ -325,6 +325,12 @@
 
 .desktop-account {
   position: relative;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+.desktop-top-tasks:not([hidden]) + .desktop-account {
+  margin-inline-start: 0;
 }
 
 .desktop-account-trigger {
@@ -557,4 +563,39 @@
 .desktop-brand-logo img {
   object-fit: contain;
   border-radius: 0;
+}
+
+@media screen and (max-width: 1099px) {
+  .app-shell:not(.without-nav) .desktop-top:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.375rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-card);
+    position: relative;
+    z-index: 10;
+  }
+
+  .desktop-top .desktop-profile {
+    max-width: 55vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktop-top .desktop-account-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+  }
+
+  .desktop-top .desktop-top-tasks {
+    display: none;
+  }
+
+  .desktop-top .desktop-top-tasks:not([hidden]) + .desktop-account {
+    margin-inline-start: auto;
+  }
 }

@@ -874,7 +874,7 @@ begin
     raise exception 'วันครบกำหนดต้องไม่ก่อนวันออกใบแจ้งหนี้' using errcode = 'check_violation';
   end if;
   label := case when invoice_type = 'deposit' then 'เงินมัดจำ' else 'งวดก่อนส่งสินค้า' end
-    || case when amount is null then ' ' || trim(to_char(percent, 'FM990.##')) || '%' else '' end
+    || case when amount is null then ' ' || trim_scale(percent)::text || '%' else '' end
     || ' ตาม ' || customer_po.document_number
     || coalesce(' (PO ลูกค้า ' || nullif(btrim(customer_po.customer_reference), '') || ')', '');
   insert into public.invoices (customer_id, customer_po_id, invoice_type, invoiced_on, credit_days, due_date, vat_percent,

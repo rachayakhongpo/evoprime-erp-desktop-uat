@@ -62,19 +62,33 @@ const peerCriteria = [
 
 const option = (value, text) => element('option', { text, attributes: { value } });
 
-function assessmentCriterion([key, title, description], self) {
-  const control = self
-    ? element('input', { attributes: { type: 'checkbox' } })
-    : element('select', { attributes: { required: true, 'aria-label': title } }, [
-        option('', 'เลือกคะแนน'),
-        ...[1, 2, 3, 4, 5].map((score) => option(String(score), String(score))),
-      ]);
-  const copy = element('span', { className: 'assessment-criterion-copy' }, [
-    element('strong', { text: title }),
-    element('span', { className: 'muted', text: description }),
+function assessmentCriterion([key, title, description]) {
+  const radios = [1, 2, 3, 4, 5].map((score) =>
+    element('input', {
+      attributes: {
+        type: 'radio',
+        name: key,
+        value: String(score),
+        required: true,
+        'aria-label': String(score),
+      },
+    })
+  );
+  const row = element('div', { className: 'assessment-criterion' }, [
+    element('div', { className: 'assessment-criterion-copy' }, [
+      element('strong', { text: title, attributes: { id: `assessment-${key}` } }),
+      element('span', { className: 'muted', text: description }),
+    ]),
+    element(
+      'div',
+      {
+        className: 'assessment-scale',
+        attributes: { role: 'radiogroup', 'aria-labelledby': `assessment-${key}` },
+      },
+      radios.map((radio) => element('label', {}, [radio, element('span', { text: radio.value })]))
+    ),
   ]);
-  const row = element('label', { className: 'assessment-criterion' }, [copy, control]);
-  return { key, control, row };
+  return { key, radios, row };
 }
 
 export async function renderEmployeeAssessments(
@@ -122,7 +136,7 @@ export async function renderEmployeeAssessments(
     return;
   }
   const controls = (self ? selfCriteria : peerCriteria).map((criterion) =>
-    assessmentCriterion(criterion, self)
+    assessmentCriterion(criterion)
   );
   const person = element('select', { attributes: { required: !self } }, [
     option('', 'เลือกเพื่อนร่วมงาน'),
@@ -152,9 +166,8 @@ export async function renderEmployeeAssessments(
   const records = new Map(history.data.map((row) => [row.subject_id, row]));
   function loadAnswers() {
     const record = records.get(target());
-    for (const { key, control } of controls) {
-      if (self) control.checked = record?.criteria[key] === true;
-      else control.value = String(record?.criteria[key] ?? '');
+    for (const { key, radios } of controls) {
+      for (const radio of radios) radio.checked = Number(radio.value) === record?.criteria[key];
     }
     answers[0].value = record?.strengths ?? '';
     answers[1].value = record?.support_needed ?? '';
@@ -180,9 +193,7 @@ export async function renderEmployeeAssessments(
         element('legend', { text: 'เกณฑ์ประเมิน' }),
         element('p', {
           className: 'muted',
-          text: self
-            ? 'ติ๊กข้อที่ทำได้ในเดือนนี้'
-            : 'ให้คะแนนทุกข้อจาก 1 (ควรปรับปรุง) ถึง 5 (ดีเยี่ยม)',
+          text: 'เลือกหนึ่งคะแนนต่อข้อ ตั้งแต่ 1 (ควรปรับปรุง) ถึง 5 (ดีเยี่ยม)',
         }),
         ...controls.map(({ row }) => row),
       ]),
@@ -202,16 +213,17 @@ export async function renderEmployeeAssessments(
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (!form.reportValidity()) return;
     const subject = target();
     const criteria = Object.fromEntries(
-      controls.map(({ key, control }) => [key, self ? control.checked : Number(control.value)])
+      controls.map(({ key, radios }) => [key, Number(radios.find((radio) => radio.checked).value)])
     );
     const response = {
       criteria,
       strengths: answers[0].value.trim(),
       support_needed: answers[1].value.trim(),
     };
-    const inputs = [person, ...controls.map(({ control }) => control), ...answers];
+    const inputs = [person, ...controls.flatMap(({ radios }) => radios), ...answers];
     inputs.forEach((input) => {
       input.disabled = true;
     });

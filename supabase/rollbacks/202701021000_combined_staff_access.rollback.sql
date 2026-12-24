@@ -137,7 +137,7 @@ begin
 end;
 $$;
 grant execute on function public.switch_staff_position(text) to authenticated;
-do $$
+do $rollback$
 begin
   if to_regclass('public.uat_role_menu_settings') is not null then
     execute 'alter policy read_effective_role_menu_settings on public.uat_role_menu_settings using (position_code = public.current_position_code())';
@@ -163,6 +163,6 @@ $$;
     $restore$;
   end if;
 end;
-$$;
+$rollback$;
 drop function public.rd_handoff_actor(text,text);
 drop function public.staff_business_positions();

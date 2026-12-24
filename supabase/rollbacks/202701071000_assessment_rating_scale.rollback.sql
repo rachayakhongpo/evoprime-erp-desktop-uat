@@ -1,0 +1,44 @@
+create or replace function public.save_employee_assessment_response(
+  target_employee uuid, answers jsonb, strengths_note text, support_note text
+)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  actor uuid := auth.uid();
+  is_self boolean := actor = target_employee;
+  keys text[] := case when is_self
+    then array['accuracy','deadline','discipline','confidentiality','problem_solving']
+    else array['clarity','handoff','cooperation','ownership','attitude'] end;
+  period date := date_trunc('month', now() at time zone 'Asia/Bangkok')::date;
+begin
+  if actor is null or not public.is_active_staff() then
+    raise exception 'บัญชีนี้ไม่มีสิทธิ์ส่งแบบประเมิน' using errcode = 'insufficient_privilege';
+  end if;
+  if target_employee is null or (not is_self and not exists (
+    select 1 from public.profiles p where p.id = target_employee
+      and p.is_active and p.position_code <> 'developer'
+  )) then
+    raise exception 'เลือกบัญชีพนักงานที่เปิดใช้งาน';
+  end if;
+  if jsonb_typeof(answers) is distinct from 'object' then
+    raise exception 'รูปแบบข้อมูลการประเมินไม่ถูกต้อง' using errcode = 'invalid_parameter_value';
+  end if;
+  if not (answers ?& keys) or answers - keys <> '{}'::jsonb or exists (
+    select 1 from jsonb_each(answers) as item
+    where case when is_self then jsonb_typeof(item.value) <> 'boolean'
+       else item.value not in ('1'::jsonb, '2'::jsonb, '3'::jsonb, '4'::jsonb, '5'::jsonb) end
+  ) then
+    raise exception 'กรุณาตรวจคำตอบให้ครบทุกเกณฑ์' using errcode = 'invalid_parameter_value';
+  end if;
+  insert into public.employee_assessment_responses
+    (reviewer_id, subject_id, period_start, criteria, strengths, support_needed)
+  values
+    (actor, target_employee, period, answers, nullif(btrim(strengths_note), ''), nullif(btrim(support_note), ''))
+  on conflict (reviewer_id, subject_id, period_start) do update
+  set criteria = excluded.criteria, strengths = excluded.strengths,
+      support_needed = excluded.support_needed, updated_at = now();
+end;
+$$;
+revoke all on function public.save_employee_assessment_response(uuid,jsonb,text,text) from public, anon;
+grant execute on function public.save_employee_assessment_response(uuid,jsonb,text,text) to authenticated;
+
+notify pgrst, 'reload schema';

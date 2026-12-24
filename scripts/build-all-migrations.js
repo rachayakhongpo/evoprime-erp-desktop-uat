@@ -393,6 +393,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701061000',
     nextStep: 'ทดสอบแบบประเมินและสรุปผลใน Supabase Sandbox',
   },
+  {
+    outputFile: 'MIGRATIONS-44-assessment-rating-scale.sql',
+    title: 'MIGRATIONS-44 — คะแนนประเมิน 1–5',
+    firstVersion: '202701071000',
+    lastVersion: '202701071000',
+    nextStep: 'ทดสอบคะแนนประเมินตนเองและประเมินเพื่อนร่วมงานใน Sandbox',
+  },
 ];
 
 export function listMigrations() {

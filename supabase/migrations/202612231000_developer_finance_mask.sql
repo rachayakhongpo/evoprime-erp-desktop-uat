@@ -73,7 +73,7 @@ declare
   definition text := pg_get_functiondef('public.quotation_sku_prices()'::regprocedure);
 begin
   if position('assert_not_read_only_finance' in definition) = 0 then
-    execute regexp_replace(definition, E'\nbegin\n',
+    execute regexp_replace(definition, E'\r?\nbegin\r?\n',
       E'\nbegin\n  perform public.assert_not_read_only_finance(); -- ชุด 29\n');
   end if;
 end;

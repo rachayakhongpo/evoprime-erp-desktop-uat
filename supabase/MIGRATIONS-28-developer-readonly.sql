@@ -417,7 +417,7 @@ begin
   loop
     definition := pg_get_functiondef(target);
     if position('assert_not_read_only_secret_report' in definition) = 0 then
-      definition := regexp_replace(definition, E'\nbegin\n',
+      definition := regexp_replace(definition, E'\r?\nbegin\r?\n',
         E'\nbegin\n  perform public.assert_not_read_only_secret_report(); -- ชุด 28\n');
       execute definition;
     end if;

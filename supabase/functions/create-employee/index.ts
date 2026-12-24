@@ -79,8 +79,8 @@ export async function handleCreateEmployee(request: Request, admin: any) {
       error: 'กรุณาตรวจชื่อ อีเมล ตำแหน่ง และรหัสชั่วคราว (อย่างน้อย 12 ตัวอักษร ไม่เกิน 72 ไบต์)',
     });
 
-  if (recover) {
-    const { data: userId, error } = await admin.rpc('recover_pending_employee_profile', {
+  const completePendingProfile = () =>
+    admin.rpc('recover_pending_employee_profile', {
       actor_id: identity.user.id,
       employee_email: email,
       employee_name: name,
@@ -88,6 +88,9 @@ export async function handleCreateEmployee(request: Request, admin: any) {
       employee_phone: phone || null,
       employee_position: position,
     });
+
+  if (recover) {
+    const { data: userId, error } = await completePendingProfile();
     if (error) {
       return json(409, {
         error:
@@ -129,16 +132,19 @@ export async function handleCreateEmployee(request: Request, admin: any) {
     .select('full_name, position_code, must_change_password, nickname, phone')
     .eq('id', data.user.id)
     .maybeSingle();
-  if (
-    newProfileError ||
-    newProfile?.full_name !== name ||
-    (newProfile.phone ?? null) !== (phone || null) ||
-    newProfile.position_code !== position ||
-    newProfile.must_change_password !== true ||
-    (newProfile.nickname ?? null) !== (nickname || null)
-  ) {
+  const verified =
+    !newProfileError &&
+    newProfile?.full_name === name &&
+    (newProfile.phone ?? null) === (phone || null) &&
+    newProfile.position_code === position &&
+    newProfile.must_change_password === true &&
+    (newProfile.nickname ?? null) === (nickname || null);
+
+  const completed = verified ? null : await completePendingProfile();
+  if (!verified && (completed?.error || completed?.data !== data.user.id)) {
     console.error('create-employee onboarding verification failed', {
       code: newProfileError?.code,
+      completionCode: completed?.error?.code,
     });
     return json(500, {
       error:
@@ -149,8 +155,8 @@ export async function handleCreateEmployee(request: Request, admin: any) {
     onboarding_version: 3,
     user_id: data.user.id,
     email: data.user.email,
-    position_code: newProfile.position_code,
-    must_change_password: newProfile.must_change_password,
+    position_code: position,
+    must_change_password: true,
   });
 }
 

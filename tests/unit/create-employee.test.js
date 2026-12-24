@@ -12,7 +12,7 @@ const payload = {
   position_code: 'qc',
 };
 
-function setup(position = 'developer', pendingPassword = true, ready = true) {
+function setup(position = 'developer', pendingPassword = true, ready = true, completedId = null) {
   let selectedId;
   const query = {
     select: () => query,
@@ -36,7 +36,7 @@ function setup(position = 'developer', pendingPassword = true, ready = true) {
   const createUser = vi.fn(async () => ({ data: { user: { id: 'new', email: payload.email } } }));
   const admin = {
     from: () => query,
-    rpc: async () => ({ data: ready }),
+    rpc: async (name) => ({ data: name === 'employee_onboarding_v3_ready' ? ready : completedId }),
     auth: { getUser: async () => ({ data: { user: { id: 'actor' } } }), admin: { createUser } },
   };
   const send = (data) =>
@@ -100,6 +100,14 @@ describe('Create employee', () => {
     const { send, createUser } = setup('developer', true, false);
     expect((await send(payload)).status).toBe(503);
     expect(createUser).not.toHaveBeenCalled();
+  });
+
+  it('completes a pending profile in the same creation request', async () => {
+    const { send, createUser } = setup('developer', false, true, 'new');
+    const response = await send(payload);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ user_id: 'new', must_change_password: true });
+    expect(createUser).toHaveBeenCalledTimes(1);
   });
 
   it('reports failed onboarding when the created profile does not require a password change', async () => {

@@ -379,6 +379,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701041000',
     nextStep: 'ทดสอบอนุมัติรอบทดลองและบันทึกแบบประเมินใน Sandbox',
   },
+  {
+    outputFile: 'MIGRATIONS-42-people-checklists-onboarding.sql',
+    title: 'MIGRATIONS-42 — เช็กลิสต์ประเมินตนเอง รายงาน และสร้างบัญชีพนักงาน',
+    firstVersion: '202701051000',
+    lastVersion: '202701051000',
+    nextStep: 'Deploy create-employee จาก Build 49 และทดสอบใน Sandbox',
+  },
 ];
 
 export function listMigrations() {

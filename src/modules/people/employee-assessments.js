@@ -1,3 +1,4 @@
+import { currentAssessmentMonth } from './assessment-report.js';
 import { element, emptyState } from '../../shared/ui/dom.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
@@ -15,7 +16,7 @@ export async function renderEmployeeAssessments(
     self
       ? { ok: true, data: [{ id: profile.id, full_name: profile.fullName }] }
       : listAllRows(dataService, 'profiles', {
-          select: 'id,full_name',
+          select: 'id,full_name,nickname',
           filters: [
             ['is_active', 'eq', true],
             ['position_code', 'neq', 'developer'],
@@ -26,11 +27,8 @@ export async function renderEmployeeAssessments(
             ['id', true],
           ],
         }),
-    listAllRows(dataService, 'employee_assessments', {
-      order: [
-        ['period_start', false],
-        ['subject_id', true],
-      ],
+    listAllRows(dataService, self ? 'employee_self_checklists' : 'employee_assessments', {
+      order: [['period_start', false], ...(self ? [] : [['subject_id', true]])],
     }),
   ]);
   const header = subHeader({ title, eyebrow: 'People Management', backHref: '#/', search: false });
@@ -48,12 +46,7 @@ export async function renderEmployeeAssessments(
     );
     return;
   }
-  const period = new Intl.DateTimeFormat('en-CA', {
-    year: 'numeric',
-    month: '2-digit',
-    timeZone: 'Asia/Bangkok',
-  }).formatToParts(new Date());
-  const month = `${period.find(({ type }) => type === 'year').value}-${period.find(({ type }) => type === 'month').value}-01`;
+  const month = `${currentAssessmentMonth()}-01`;
   const field = (label, control) =>
     element('label', { className: 'field' }, [
       element('span', { className: 'field-label', text: label }),
@@ -63,20 +56,24 @@ export async function renderEmployeeAssessments(
   const person = element(
     'select',
     {},
-    staff.data.map(({ id, full_name }) => option(id, full_name))
+    staff.data.map(({ id, full_name, nickname }) =>
+      option(id, nickname?.trim() ? `${full_name} (${nickname.trim()})` : full_name)
+    )
   );
   const fields = [
-    ['responsibility', 'ความรับผิดชอบ', 'responsibility_score'],
-    ['collaboration', 'การทำงานร่วมกัน', 'collaboration_score'],
-    ['work_quality', 'คุณภาพงาน', 'work_quality_score'],
-  ].map(([key, text, argument]) => ({
+    ['responsibility', 'ความรับผิดชอบ', 'responsibility_score', 'ส่งงานที่รับผิดชอบตามกำหนด'],
+    ['collaboration', 'การทำงานร่วมกัน', 'collaboration_score', 'ประสานงานและช่วยเหลือทีม'],
+    ['work_quality', 'คุณภาพงาน', 'work_quality_score', 'ตรวจความถูกต้องของงานก่อนส่ง'],
+  ].map(([key, text, argument, checklistLabel]) => ({
     key,
-    text,
+    text: self ? checklistLabel : text,
     argument,
-    control: element('select', { attributes: { required: true } }, [
-      option('', 'เลือกคะแนน'),
-      ...[1, 2, 3, 4, 5].map((n) => option(String(n), String(n))),
-    ]),
+    control: self
+      ? element('input', { attributes: { type: 'checkbox' } })
+      : element('select', { attributes: { required: true } }, [
+          option('', 'เลือกคะแนน'),
+          ...[1, 2, 3, 4, 5].map((n) => option(String(n), String(n))),
+        ]),
   }));
   const comments = element('textarea', { attributes: { rows: '4', maxlength: '2000' } });
   const status = createMessage();
@@ -86,10 +83,15 @@ export async function renderEmployeeAssessments(
     attributes: { type: 'submit' },
   });
   const selected = () =>
-    history.data.find((row) => row.subject_id === person.value && row.period_start === month);
+    history.data.find(
+      (row) => (self || row.subject_id === person.value) && row.period_start === month
+    );
   function updateFields() {
     const record = selected();
-    for (const { key, control } of fields) control.value = record ? String(record[key]) : '';
+    for (const { key, control } of fields) {
+      if (self) control.checked = record?.self_checklist?.[key] === true;
+      else control.value = record ? String(record[key]) : '';
+    }
     comments.value = record?.comments ?? '';
     status.clear();
   }
@@ -102,12 +104,21 @@ export async function renderEmployeeAssessments(
     self ? element('strong', { text: profile.fullName }) : field('ผู้รับการประเมิน', person),
     element('p', {
       className: 'muted',
-      text: 'ให้คะแนน 1–5 โดย 1 คือควรปรับปรุง และ 5 คือดีเยี่ยม',
+      text: self
+        ? 'ติ๊กข้อที่ทำได้ในรอบเดือนนี้'
+        : 'ให้คะแนน 1–5 โดย 1 คือควรปรับปรุง และ 5 คือดีเยี่ยม',
     }),
     element(
       'div',
-      { className: 'field-grid' },
-      fields.map(({ text, control }) => field(text, control))
+      { className: self ? 'assessment-checklist' : 'field-grid' },
+      fields.map(({ text, control }) =>
+        self
+          ? element('label', { className: 'assessment-checklist-item' }, [
+              control,
+              element('span', { text }),
+            ])
+          : field(text, control)
+      )
     ),
     field('ความคิดเห็นเพิ่มเติม', comments),
     status.element,
@@ -118,7 +129,7 @@ export async function renderEmployeeAssessments(
     const employee = person.value;
     const feedback = comments.value;
     const scores = Object.fromEntries(
-      fields.map(({ key, control }) => [key, Number(control.value)])
+      fields.map(({ key, control }) => [key, self ? control.checked : Number(control.value)])
     );
     const args = Object.fromEntries(fields.map(({ key, argument }) => [argument, scores[key]]));
     status.clear();
@@ -126,14 +137,21 @@ export async function renderEmployeeAssessments(
     for (const { control } of fields) control.disabled = true;
     setBusy(save, true);
     try {
-      const result = await dataService.rpc('save_employee_assessment', {
-        target_employee: employee,
-        ...args,
-        feedback,
-      });
+      const result = self
+        ? await dataService.rpc('save_self_assessment', { checklist: scores, feedback })
+        : await dataService.rpc('save_employee_assessment', {
+            target_employee: employee,
+            ...args,
+            feedback,
+          });
       if (!result.ok) return status.showError(result.errorMessage);
       const record = selected();
-      const changes = { subject_id: employee, period_start: month, ...scores, comments: feedback };
+      const changes = {
+        subject_id: employee,
+        period_start: month,
+        ...(self ? { self_checklist: scores } : scores),
+        comments: feedback,
+      };
       if (record) Object.assign(record, changes);
       else history.data.push(changes);
       status.showSuccess('บันทึกแบบประเมินแล้ว');

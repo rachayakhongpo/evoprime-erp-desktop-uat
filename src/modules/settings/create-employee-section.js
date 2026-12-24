@@ -26,6 +26,7 @@ export async function renderCreateEmployeeSection(context, onCreated) {
   }
   const fields = [
     { name: 'full_name', label: 'ชื่อ–นามสกุล', required: true },
+    { name: 'nickname', label: 'ชื่อเล่น' },
     { name: 'email', label: 'Username (อีเมลพนักงาน)', type: 'email', required: true },
     {
       name: 'position_code',
@@ -42,6 +43,7 @@ export async function renderCreateEmployeeSection(context, onCreated) {
     },
   ];
   const inputs = fields.map((field) => createFormField(field));
+  inputs[1].querySelector('input').maxLength = 80;
   inputs.at(-1).querySelector('input').autocomplete = 'new-password';
   const message = createMessage();
   const save = element('button', {
@@ -63,7 +65,10 @@ export async function renderCreateEmployeeSection(context, onCreated) {
     if (error) return message.showError(error);
     close.disabled = true;
     setBusy(save, true, 'กำลังสร้างบัญชี…');
-    const result = await context.dataService.invokeFunction('create-employee', values);
+    const result = await context.dataService.invokeFunction('create-employee', {
+      ...values,
+      onboarding_version: 2,
+    });
     setBusy(save, false);
     close.disabled = false;
     if (!result.ok) return message.showError(result.errorMessage);
@@ -72,7 +77,7 @@ export async function renderCreateEmployeeSection(context, onCreated) {
       result.data?.must_change_password !== true
     ) {
       return message.showError(
-        'ยืนยันตำแหน่งและการตั้งรหัสครั้งแรกไม่ได้ กรุณาอัปเดต SQL และ Edge Function ของ Build 24'
+        'บริการไม่ได้ส่งผลยืนยันการสร้างบัญชี กรุณาตรวจว่าอีเมลนี้อยู่ใน Auth แล้วหรือยัง และ deploy create-employee จาก Build 49'
       );
     }
     form.reset();

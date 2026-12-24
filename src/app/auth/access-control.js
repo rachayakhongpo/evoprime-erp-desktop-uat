@@ -37,7 +37,7 @@ export function isActiveStaff(profile) {
 }
 
 /**
- * @param {{ access?: string, allowedPositions?: string[], redirectWhenSignedIn?: boolean }} route
+ * @param {{ access?: string, allowedPositions?: string[], allowedRealPositions?: string[], redirectWhenSignedIn?: boolean }} route
  * @param {{ session: object|null, profile: object|null }} authState
  * @returns {string|null} path ที่ต้องพาไป หรือ null = เปิดหน้านี้ได้
  */
@@ -68,6 +68,8 @@ export function decideRedirect(route, { session, profile }) {
   if (access === ACCESS.SIGNED_IN) return null;
 
   if (!isActiveStaff(profile)) return NO_ACCESS_PATH;
+  if (route.allowedRealPositions && !route.allowedRealPositions.includes(profile.realPositionCode))
+    return NO_ACCESS_PATH;
   if (
     profile.realPositionCode !== 'developer' &&
     route.allowedPositions &&

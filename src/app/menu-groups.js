@@ -110,6 +110,7 @@ export const menuGroups = [
     [
       ['ประเมินตนเอง', '/people/assessments/self'],
       ['ประเมินเพื่อนร่วมงาน', '/people/assessments/peer'],
+      ['สรุปผลการประเมิน', '/people/assessment-report'],
     ],
   ],
 ];

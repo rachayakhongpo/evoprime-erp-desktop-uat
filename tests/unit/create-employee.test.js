@@ -4,12 +4,14 @@ import { handleCreateEmployee } from '../../supabase/functions/create-employee/i
 const password = 'Temporary123!';
 const payload = {
   full_name: 'Employee Name',
+  nickname: 'เอ',
+  onboarding_version: 2,
   email: 'employee@example.test',
   password,
   position_code: 'qc',
 };
 
-function setup(position = 'developer', pendingPassword = true) {
+function setup(position = 'developer', pendingPassword = true, ready = true) {
   let selectedId;
   const query = {
     select: () => query,
@@ -20,13 +22,18 @@ function setup(position = 'developer', pendingPassword = true) {
     maybeSingle: async () => ({
       data:
         selectedId === 'new'
-          ? { position_code: 'qc', must_change_password: pendingPassword }
+          ? {
+              position_code: 'qc',
+              must_change_password: pendingPassword,
+              nickname: payload.nickname,
+            }
           : { position_code: position, is_active: true, must_change_password: false },
     }),
   };
   const createUser = vi.fn(async () => ({ data: { user: { id: 'new', email: payload.email } } }));
   const admin = {
     from: () => query,
+    rpc: async () => ({ data: ready }),
     auth: { getUser: async () => ({ data: { user: { id: 'actor' } } }), admin: { createUser } },
   };
   const send = (data) =>
@@ -56,7 +63,12 @@ describe('Create employee', () => {
       expect.objectContaining({
         password,
         email_confirm: true,
-        app_metadata: { erp_initial_position: 'qc', erp_created_by: 'actor' },
+        user_metadata: { full_name: payload.full_name, nickname: payload.nickname },
+        app_metadata: {
+          erp_initial_position: 'qc',
+          erp_created_by: 'actor',
+          erp_onboarding_version: 2,
+        },
       })
     );
     const created = await response.json();
@@ -67,6 +79,12 @@ describe('Create employee', () => {
       must_change_password: true,
     });
     expect(JSON.stringify(created)).not.toContain(password);
+  });
+
+  it('checks database readiness before creating an Auth user', async () => {
+    const { send, createUser } = setup('developer', true, false);
+    expect((await send(payload)).status).toBe(503);
+    expect(createUser).not.toHaveBeenCalled();
   });
 
   it('reports failed onboarding when the created profile does not require a password change', async () => {

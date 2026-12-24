@@ -324,7 +324,7 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
     });
     [priceInput, groupSelect].forEach((control) => control.addEventListener('input', recompute));
 
-    const rowElement = element('div', { className: 'card' }, [
+    const rowElement = element('div', { className: 'card rd-trial-ingredient' }, [
       element('div', { className: 'quotation-row-grid' }, [
         field('กลุ่ม', groupSelect),
         field('ปริมาณ', amountInput),
@@ -335,9 +335,9 @@ export async function renderRdTrialFormPage(container, { id, trialId, fromTrialI
       field('Supplier', supplierInput),
       info,
       element('button', {
-        className: 'button is-compact',
-        text: 'ลบแถวสาร',
-        attributes: { type: 'button' },
+        className: 'quiet-icon-action rd-remove-ingredient',
+        text: '×',
+        attributes: { type: 'button', 'aria-label': 'ลบแถวสาร', title: 'ลบแถวสาร' },
         on: {
           click: () => {
             rows.splice(rows.indexOf(row), 1);

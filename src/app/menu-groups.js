@@ -103,6 +103,15 @@ export const menuGroups = [
       ['Google Drive', '/settings/drive-archive'],
     ],
   ],
+  [
+    'People Management',
+    'บุคลากรและการประเมิน',
+    'users',
+    [
+      ['ประเมินตนเอง', '/people/assessments/self'],
+      ['ประเมินเพื่อนร่วมงาน', '/people/assessments/peer'],
+    ],
+  ],
 ];
 
 const warehouseGroup = menuGroups.findIndex(([label]) => label === 'Warehouse Management');

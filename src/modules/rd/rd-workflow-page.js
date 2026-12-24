@@ -11,6 +11,7 @@ import { field, input, select } from './rd-form-ui.js';
 const stages = {
   intake: ['รับ Requirement', 'R&D'],
   trial: ['ทดลองสูตร', 'R&D'],
+  tasting_approval: ['รออนุมัติก่อนส่งทีมชิม', 'ผู้บริหาร'],
   internal_tasting: ['ทีมและผู้บริหารชิม', 'R&D'],
   executive_review: ['รอผู้บริหารเห็นชอบ', 'ผู้บริหาร'],
   send_sample: ['ส่งตัวอย่างให้ลูกค้า', 'R&D'],
@@ -110,6 +111,41 @@ export function rdWorkflowPanel(flow, events, trials, context, reload) {
       )
     );
   });
+  const canDecideTasting =
+    flow.stage === 'tasting_approval' &&
+    (profile.realPositionCode ?? profile.positionCode) === 'executive' &&
+    rdActionAllowed(
+      candidates.find(({ positionCode }) => positionCode === 'executive') ?? profile,
+      'executive_approve'
+    );
+  const tastingReason = element('textarea', { attributes: { rows: '2', maxlength: '2500' } });
+  const tastingButtons = [true, false].map((approve) =>
+    element('button', {
+      className: approve ? 'button is-primary is-compact' : 'button is-compact',
+      text: approve ? 'อนุมัติส่งทีมชิม' : 'ส่งกลับไปทดลอง',
+      attributes: { type: 'button' },
+      on: {
+        click: async () => {
+          message.clear();
+          if (!approve && !tastingReason.value.trim())
+            return message.showError('กรุณาระบุเหตุผลที่ส่งกลับ');
+          tastingButtons.forEach((button) => {
+            button.disabled = true;
+          });
+          const result = await context.dataService.rpc('decide_rd_tasting_gate', {
+            target_project: flow.project_id,
+            approve,
+            note: tastingReason.value || null,
+          });
+          if (result.ok) return reload();
+          tastingButtons.forEach((button) => {
+            button.disabled = false;
+          });
+          message.showError(result.errorMessage);
+        },
+      },
+    })
+  );
   const actionForms = eligible.map((action) => {
     const [label, , detailLabel] = operations[action];
     const note = detailLabel
@@ -261,6 +297,12 @@ export function rdWorkflowPanel(flow, events, trials, context, reload) {
           attributes: { href: `#/production-orders/${flow.production_order_id}` },
         })
       : null,
+    canDecideTasting
+      ? element('div', { className: 'form rd-workflow-action' }, [
+          field('หมายเหตุผู้บริหาร (กรอกเมื่อส่งกลับ)', tastingReason),
+          element('div', { className: 'button-row' }, tastingButtons),
+        ])
+      : null,
     ...actionForms,
     message.element,
     events.length
@@ -268,7 +310,15 @@ export function rdWorkflowPanel(flow, events, trials, context, reload) {
           element('summary', { text: 'ประวัติการส่งต่อ' }),
           ...[...events].reverse().map((event) =>
             element('div', { className: 'rd-workflow-event' }, [
-              element('strong', { text: operations[event.action]?.[0] ?? event.action }),
+              element('strong', {
+                text:
+                  operations[event.action]?.[0] ??
+                  {
+                    tasting_gate_approve: 'ผู้บริหารอนุมัติส่งทีมชิม',
+                    tasting_gate_reject: 'ผู้บริหารส่งกลับไปทดลอง',
+                  }[event.action] ??
+                  event.action,
+              }),
               element('span', {
                 className: 'muted',
                 text: `${POSITION_NAMES_TH[event.actor_role] ?? event.actor_role} · ${formatThaiDateTime(new Date(event.created_at))}`,

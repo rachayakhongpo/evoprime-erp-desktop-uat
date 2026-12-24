@@ -206,8 +206,10 @@ export function rdTrialReviewPanel(project, trials, reviews, context, reload) {
     details.textContent = !trial
       ? 'เปิดรอบทดลองใหม่เพื่อบันทึกผล'
       : pass.disabled
-        ? 'ก่อนส่งทีมชิม ตรวจให้น้ำหนักสารรวมเท่ากับน้ำหนักต่อซองและเลือกสารจากทะเบียนให้ครบ'
-        : 'น้ำหนักสูตรครบและเชื่อมสารครบ พร้อมส่งทีมชิม';
+        ? !trial.is_complete
+          ? 'ยังส่งไม่ได้: น้ำหนักสารรวมต้องเท่ากับน้ำหนักต่อซอง'
+          : `ยังส่งไม่ได้: เหลือสารที่ไม่ผูกทะเบียน ${trial.unlinked_count} รายการ`
+        : 'น้ำหนักสูตรครบและเชื่อมสารครบ พร้อมส่งให้ผู้บริหารพิจารณา';
   };
   async function review(button, passed) {
     message.clear();
@@ -234,7 +236,7 @@ export function rdTrialReviewPanel(project, trials, reviews, context, reload) {
   }
   const pass = element('button', {
     className: 'button is-primary is-compact',
-    text: 'ผ่าน · ส่งทีมชิม',
+    text: 'ผ่าน · ยื่นผู้บริหารอนุมัติ',
     attributes: { type: 'button' },
     on: { click: (event) => void review(event.currentTarget, true) },
   });

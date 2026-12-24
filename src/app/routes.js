@@ -1,3 +1,4 @@
+import { renderEmployeeAssessments } from '../modules/people/employee-assessments.js';
 import { renderRdHandoffsPage } from '../modules/rd/rd-workflow-page.js';
 import { renderWarehouseBomPage } from '../modules/warehouse/warehouse-bom-page.js';
 import { renderSalesOrderPage } from '../modules/sales/sales-order-page.js';
@@ -123,6 +124,12 @@ import {
 const EXECUTIVE_ONLY = [POSITIONS.EXECUTIVE];
 
 export const ROUTES = [
+  ...['self', 'peer'].map((kind) => ({
+    pattern: `/people/assessments/${kind}`,
+    render: (container, _params, context) =>
+      renderEmployeeAssessments(container, { kind }, context),
+  })),
+
   {
     pattern: LOGIN_PATH,
     render: renderLoginPage,

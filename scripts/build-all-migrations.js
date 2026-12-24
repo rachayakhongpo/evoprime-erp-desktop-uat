@@ -372,6 +372,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701031000',
     nextStep: 'ทดสอบเข้าสู่ระบบด้วยบัญชีผู้พัฒนาระบบ',
   },
+  {
+    outputFile: 'MIGRATIONS-41-rd-tasting-people-assessments.sql',
+    title: 'MIGRATIONS-41 — อนุมัติก่อนส่งทีมชิมและแบบประเมินพนักงาน',
+    firstVersion: '202701041000',
+    lastVersion: '202701041000',
+    nextStep: 'ทดสอบอนุมัติรอบทดลองและบันทึกแบบประเมินใน Sandbox',
+  },
 ];
 
 export function listMigrations() {

@@ -1,3 +1,5 @@
+import { desktopGroupsFor } from './desktop-navigation.js';
+import { matchRoute, startRouter } from './router.js';
 import { profileForRoute } from './assigned-role-access.js';
 /**
  * จุดเริ่มต้นของเว็บแอป
@@ -13,7 +15,6 @@ import { ACCESS, decideRedirect } from './auth/access-control.js';
 import { isRecoveryReturn, parseAuthLink, RESET_PASSWORD_PATH } from './auth/password-recovery.js';
 import { renderLayout } from './layout.js';
 import { accentColorFor } from '../shared/constants/position-theme.js';
-import { startRouter } from './router.js';
 import { observePageSearch } from '../shared/ui/page-search.js';
 import { visibleMasterDataEntities } from '../modules/settings/settings-page.js';
 import { ROUTES, NOT_FOUND_ROUTE } from './routes.js';
@@ -75,7 +76,15 @@ async function startApp() {
       const state = context.sessionStore.getState();
       if (!state.profile) return decideRedirect(route, state);
       if (profileForRoute(state, route, path)) return null;
-      return decideRedirect(route, state) ?? '/no-access';
+      const redirect = decideRedirect(route, state);
+      if (redirect) return redirect;
+      if (route.pattern === '/') {
+        const tasks = matchRoute('/tasks', ROUTES).route;
+        if (profileForRoute(state, tasks, '/tasks')) return '/tasks';
+        const groups = desktopGroupsFor(state.profile, ROUTES, visibleMasterDataEntities);
+        return groups[0]?.items[0]?.[1] ?? '/settings/account';
+      }
+      return '/no-access';
     },
     contextForRoute: (route, path) => ({
       ...context,

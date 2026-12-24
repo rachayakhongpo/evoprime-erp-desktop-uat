@@ -15,7 +15,13 @@ export function currentAssessmentMonth() {
 
 export function renderAssessmentReport(container, _params, { dataService }) {
   const month = element('input', {
-    attributes: { type: 'month', value: currentAssessmentMonth(), required: true },
+    className: 'assessment-month-picker',
+    attributes: {
+      type: 'month',
+      value: currentAssessmentMonth(),
+      required: true,
+      'aria-label': 'รอบประเมิน',
+    },
   });
   const content = element('section', { attributes: { 'aria-live': 'polite' } });
   const metrics = [
@@ -50,8 +56,8 @@ export function renderAssessmentReport(container, _params, { dataService }) {
       )
     );
   }
-  const filter = element('form', { className: 'card assessment-report-filter' }, [
-    element('label', { className: 'field' }, [element('span', { text: 'รอบประเมิน' }), month]),
+  const filter = element('form', { className: 'assessment-report-filter' }, [
+    month,
     element('button', {
       className: 'button is-primary',
       text: 'แสดงรายงาน',

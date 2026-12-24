@@ -105,11 +105,13 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
                     element('th', { text: label, attributes: { scope: 'row' } }),
                     ...operations.map(([operation, caption]) =>
                       element('td', {}, [
-                        checkbox(
-                          path + ':' + operation,
-                          caption + ' ' + label,
-                          (rules[path]?.[operation] ?? old?.['can_' + operation]) !== false
-                        ),
+                        (path === '/' || path === '/tasks') && operation !== 'view'
+                          ? '—'
+                          : checkbox(
+                              path + ':' + operation,
+                              caption + ' ' + label,
+                              (rules[path]?.[operation] ?? old?.['can_' + operation]) !== false
+                            ),
                       ])
                     ),
                   ]);
@@ -173,7 +175,11 @@ export async function renderPermissionsPage(container, _params, { sessionStore, 
       rules['group:' + group] = enabled;
       for (const [, path] of items) {
         if (path === '/settings/permissions') continue;
-        const item = Object.fromEntries(operations.map(([key]) => [key, read(path + ':' + key)]));
+        const item = Object.fromEntries(
+          operations
+            .filter(([key]) => (path !== '/' && path !== '/tasks') || key === 'view')
+            .map(([key]) => [key, read(path + ':' + key)])
+        );
         rules[path] = item;
         if (master[path])
           masters.push({

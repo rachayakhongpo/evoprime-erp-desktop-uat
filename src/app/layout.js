@@ -5,6 +5,8 @@
  * กติกาสำคัญ: เมนูล่างซ่อนในหน้า login/ยังไม่มีสิทธิ์ · ปุ่มเมนูสูง ≥48px · สีเน้นตามตำแหน่ง
  *   ช่องที่ 3 เปลี่ยนตามตำแหน่ง (คลัง/QC = สต็อก) — ดู navigation.js
  */
+import { profileForRoute } from './assigned-role-access.js';
+import { matchRoute } from './router.js';
 import { createDesktopNavigation } from './desktop-navigation.js';
 import { element } from '../shared/ui/dom.js';
 import { findActiveNavigationItem, NAVIGATION_ITEMS, navigationItemsFor } from './navigation.js';
@@ -63,6 +65,10 @@ export function renderLayout(
     const activeItem = findActiveNavigationItem(path, items);
     items.forEach((item, index) => {
       const link = navigationLinks[index];
+      if (item.href === '#/') {
+        const home = matchRoute('/', routes);
+        link.hidden = Boolean(home && !profileForRoute({ session: {}, profile }, home.route, '/'));
+      }
       if (link.getAttribute('href') !== item.href) {
         link.setAttribute('href', item.href);
         link.innerHTML = item.icon;

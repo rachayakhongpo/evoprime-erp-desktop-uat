@@ -113,6 +113,15 @@ export const menuGroups = [
       ['สรุปผลการประเมิน', '/people/assessment-report'],
     ],
   ],
+  [
+    'หน้าหลักและงาน',
+    'ควบคุมการแสดงหน้าเริ่มต้นและรายการงาน',
+    'menu',
+    [
+      ['หน้าหลัก (Dashboard)', '/'],
+      ['งานของฉัน', '/tasks'],
+    ],
+  ],
 ];
 
 const warehouseGroup = menuGroups.findIndex(([label]) => label === 'Warehouse Management');
@@ -127,6 +136,7 @@ const warehouseWorkflowRoutes = [
 
 export function roleMenuAllows(profile, path = '', operation = 'view') {
   if (!profile?.menuRules || profile.realPositionCode === 'developer') return true;
+  path = path.replace(/\/+$/, '') || '/';
   const route = menuGroups
     .flatMap(([, , , items], group) => items.map(([, base]) => ({ base, group })))
     .concat(warehouseWorkflowRoutes)

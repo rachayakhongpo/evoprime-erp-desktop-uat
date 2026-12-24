@@ -44,3 +44,21 @@ describe('combined department access', () => {
     ).toBeNull();
   });
 });
+
+describe('home and My Tasks permissions', () => {
+  it('checks both routes independently and applies the combined positions', () => {
+    const state = {
+      ...account,
+      profile: {
+        ...account.profile,
+        positionRules: {
+          sales: { '/': { view: false }, '/tasks': { view: true } },
+          purchasing: { '/': { view: false }, '/tasks': { view: false } },
+        },
+      },
+    };
+    expect(open('/', state)).toBeNull();
+    expect(open('/tasks', state)?.positionCode).toBe('sales');
+    expect(open('/tasks/', state)?.positionCode).toBe('sales');
+  });
+});

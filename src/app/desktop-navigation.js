@@ -27,6 +27,7 @@ const icons = {
 export function desktopGroupsFor(profile, routes, visibleEntities) {
   if (!profile?.isActive || !profile.positionCode) return [];
   return menuGroups
+    .filter(([, , , items]) => !items.some(([, path]) => path === '/'))
     .map(([title, subtitle, icon, items]) => ({
       title,
       subtitle,
@@ -173,6 +174,13 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
     profileText.textContent = profile?.fullName?.trim() || 'บัญชีของฉัน';
     profileText.title = profileText.textContent;
     const available = desktopGroupsFor(profile, routes, visibleEntities);
+    const canOpen = (target) => {
+      const match = matchRoute(target, routes);
+      return Boolean(match && profileForRoute({ session: {}, profile }, match.route, target));
+    };
+    const showHome = canOpen('/');
+    const showTasks = canOpen('/tasks');
+    top.querySelector('.desktop-top-tasks').hidden = !showTasks;
     const paths = available.flatMap((g) => g.items.map((i) => i[1]));
     const active = paths
       .filter((p) => path === p || path.startsWith(p + '/'))
@@ -195,8 +203,8 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
         [element('span', { text: label })]
       );
     menu.replaceChildren(
-      link('หน้าหลัก (Dashboard)', '/', ICONS.tasks),
-      link('งานของฉัน', '/tasks', ICONS.calendar),
+      ...(showHome ? [link('หน้าหลัก (Dashboard)', '/', ICONS.tasks)] : []),
+      ...(showTasks ? [link('งานของฉัน', '/tasks', ICONS.calendar)] : []),
       element('div', { className: 'mobile-account-link' }, [
         link('บัญชีของฉัน', '/settings/account', ICONS.menu),
       ])

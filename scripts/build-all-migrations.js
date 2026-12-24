@@ -386,6 +386,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701051000',
     nextStep: 'Deploy create-employee จาก Build 49 และทดสอบใน Sandbox',
   },
+  {
+    outputFile: 'MIGRATIONS-43-people-assessment-forms.sql',
+    title: 'MIGRATIONS-43 — แบบประเมินบุคลากร 5 เกณฑ์',
+    firstVersion: '202701061000',
+    lastVersion: '202701061000',
+    nextStep: 'ทดสอบแบบประเมินและสรุปผลใน Supabase Sandbox',
+  },
 ];
 
 export function listMigrations() {

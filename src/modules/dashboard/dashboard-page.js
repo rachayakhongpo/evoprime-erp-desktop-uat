@@ -1,3 +1,4 @@
+import { roleMenuAllows } from '../../app/menu-groups.js';
 /**
  * Dashboard ต่อฝ่าย
  * route: #/ (หน้าแรก — คำตอบ PR #26 ข้อ 2: Dashboard + งานของฉันอยู่ข้าง ๆ)
@@ -81,7 +82,7 @@ export function dashboardHref(department, rangeKey, custom) {
  */
 export function renderHomePage(container, params, context) {
   const { profile } = context.sessionStore.getState();
-  if (!dashboardsFor(profile.positionCode).length)
+  if (!dashboardsFor(profile.positionCode).length && roleMenuAllows(profile, '/tasks'))
     return renderMyTasksPage(container, params, context);
   return renderDashboardPage(container, {}, context, { isHome: true });
 }
@@ -89,10 +90,12 @@ export function renderHomePage(container, params, context) {
 export async function renderDashboardPage(container, params, context, { isHome = false } = {}) {
   const { profile } = context.sessionStore.getState();
   const departments = dashboardsFor(profile.positionCode);
+  const showTasks = roleMenuAllows(profile, '/tasks');
+  const showDepartmentControls = roleMenuAllows(profile, '/dashboard');
   if (!departments.length) {
     container.append(
       subHeader({ title: 'Dashboard', backHref: '#/' }),
-      pageBody([emptyState('ตำแหน่งนี้ยังไม่มี Dashboard ฝ่าย — ดูงานที่ต้องทำได้ที่ "งานของฉัน"')])
+      pageBody([emptyState('ตำแหน่งนี้ยังไม่มี Dashboard ฝ่าย')])
     );
     return;
   }
@@ -188,8 +191,10 @@ export async function renderDashboardPage(container, params, context, { isHome =
     ['สร้างใบเสนอราคา / PI', '#/quotations/new', 'quotations'],
     ['สร้างใบสั่งผลิต', '#/production-orders/new', 'production_orders'],
     ['สร้างใบขอซื้อ', '#/purchasing/requests/new', 'purchase_requests'],
-  ].filter(([, , permission]) =>
-    canWrite(profile.realPositionCode ?? profile.positionCode, permission)
+  ].filter(
+    ([, href, permission]) =>
+      roleMenuAllows(profile, href.slice(1), 'add') &&
+      canWrite(profile.realPositionCode ?? profile.positionCode, permission)
   );
 
   const header = isHome
@@ -198,11 +203,13 @@ export async function renderDashboardPage(container, params, context, { isHome =
           element('h1', { text: 'หน้าหลัก' }),
           element('p', { className: 'muted', text: profile.fullName }),
         ]),
-        element('a', {
-          className: 'button',
-          text: 'เปิดงานของฉัน',
-          attributes: { href: '#/tasks' },
-        }),
+        showTasks
+          ? element('a', {
+              className: 'button',
+              text: 'เปิดงานของฉัน',
+              attributes: { href: '#/tasks' },
+            })
+          : null,
       ])
     : subHeader({ title: definition.title, eyebrow: 'แดชบอร์ด', backHref: '#/' });
 
@@ -232,7 +239,7 @@ export async function renderDashboardPage(container, params, context, { isHome =
         },
         [
           element('div', { className: 'dashboard-toolbar' }, [
-            departments.length > 1
+            showDepartmentControls && departments.length > 1
               ? element('label', { className: 'field dashboard-department' }, [
                   element('span', { className: 'field-label', text: 'ฝ่าย' }),
                   departmentPicker,
@@ -240,35 +247,45 @@ export async function renderDashboardPage(container, params, context, { isHome =
               : element('strong', { text: definition.title }),
             element('div', { className: 'dashboard-dates' }, [
               element('span', { className: 'muted', text: periodLabel }),
-              rangeChips,
+              showDepartmentControls ? rangeChips : null,
             ]),
             element('div', { className: 'dashboard-export' }, [excelButton, printButton]),
           ]),
-          customRow,
+          showDepartmentControls ? customRow : null,
         ]
       ),
       element('div', { className: 'print-only', text: `${definition.title} · ${periodLabel}` }),
       message.element,
-      element('div', { className: 'home-board dashboard-print' }, [
-        element('section', { className: 'home-overview' }, [
-          element('h2', { className: 'workspace-section-title', text: 'ตัวเลขสำคัญ' }),
-          statGrid,
-        ]),
-        element('section', { className: 'card home-queue' }, [
-          element('div', { className: 'section-heading' }, [
-            element('h2', {
-              className: 'card-section-title',
-              text: isHome ? 'งานของฉัน' : 'งานค้าง',
-            }),
-            taskCount,
+      element(
+        'div',
+        {
+          className: showTasks
+            ? 'home-board dashboard-print'
+            : 'home-board dashboard-print without-task-queue',
+        },
+        [
+          element('section', { className: 'home-overview' }, [
+            element('h2', { className: 'workspace-section-title', text: 'ตัวเลขสำคัญ' }),
+            statGrid,
           ]),
-          taskList,
-        ]),
-        element('section', { className: 'home-charts' }, [
-          element('h2', { className: 'workspace-section-title', text: 'รายงานตามช่วงวันที่' }),
-          chartArea,
-        ]),
-      ]),
+          showTasks
+            ? element('section', { className: 'card home-queue' }, [
+                element('div', { className: 'section-heading' }, [
+                  element('h2', {
+                    className: 'card-section-title',
+                    text: isHome ? 'งานของฉัน' : 'งานค้าง',
+                  }),
+                  taskCount,
+                ]),
+                taskList,
+              ])
+            : null,
+          element('section', { className: 'home-charts' }, [
+            element('h2', { className: 'workspace-section-title', text: 'รายงานตามช่วงวันที่' }),
+            chartArea,
+          ]),
+        ]
+      ),
     ])
   );
 
@@ -278,10 +295,12 @@ export async function renderDashboardPage(container, params, context, { isHome =
       period_start: range.start,
       period_end: range.end,
     }),
-    loadMyTasks(context, taskPositionFor(department, profile.positionCode)).catch((error) => ({
-      tasks: [],
-      errorMessage: error.message,
-    })),
+    showTasks
+      ? loadMyTasks(context, taskPositionFor(department, profile.positionCode)).catch((error) => ({
+          tasks: [],
+          errorMessage: error.message,
+        }))
+      : { tasks: [] },
   ]);
   if (!dashboardResult.ok) message.showError(dashboardResult.errorMessage);
   const tiles = kpiTiles(department, dashboardResult.data);

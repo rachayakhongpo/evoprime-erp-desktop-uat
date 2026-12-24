@@ -27,6 +27,7 @@ export async function renderCreateEmployeeSection(context, onCreated) {
   const fields = [
     { name: 'full_name', label: 'ชื่อ–นามสกุล', required: true },
     { name: 'nickname', label: 'ชื่อเล่น' },
+    { name: 'phone', label: 'โทรศัพท์', type: 'tel' },
     { name: 'email', label: 'Username (อีเมลพนักงาน)', type: 'email', required: true },
     {
       name: 'position_code',
@@ -51,40 +52,66 @@ export async function renderCreateEmployeeSection(context, onCreated) {
     text: 'สร้างบัญชี',
     attributes: { type: 'submit' },
   });
+  const recover = element('button', {
+    className: 'button',
+    text: 'บันทึกโปรไฟล์ให้บัญชีเดิม',
+    attributes: { type: 'submit', formnovalidate: true },
+  });
   const form = element('form', { className: 'form' }, [
     ...inputs,
     message.element,
-    element('div', { className: 'page-header-actions' }, [save]),
+    element('div', { className: 'page-header-actions' }, [recover, save]),
   ]);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (save.disabled) return;
+    const isRecovery = event.submitter === recover;
     const values = readFormValues(form, fields);
-    // Keep the password as typed, including any leading or trailing spaces.
+    // Preserve the temporary password exactly as entered for new accounts.
     values.password = form.elements.namedItem('password').value;
-    const error = validateFieldValues(fields, values);
+    const validatedFields = isRecovery ? fields.filter(({ name }) => name !== 'password') : fields;
+    const error = validateFieldValues(validatedFields, values);
     if (error) return message.showError(error);
-    close.disabled = true;
-    setBusy(save, true, 'กำลังสร้างบัญชี…');
-    const result = await context.dataService.invokeFunction('create-employee', {
-      ...values,
-      onboarding_version: 2,
-    });
-    setBusy(save, false);
-    close.disabled = false;
-    if (!result.ok) return message.showError(result.errorMessage);
-    if (
-      result.data?.position_code !== values.position_code ||
-      result.data?.must_change_password !== true
-    ) {
-      return message.showError(
-        'บริการไม่ได้ส่งผลยืนยันการสร้างบัญชี กรุณาตรวจว่าอีเมลนี้อยู่ใน Auth แล้วหรือยัง และ deploy create-employee จาก Build 49'
+    message.clear();
+    close.disabled = recover.disabled = true;
+    setBusy(save, true, 'กำลังบันทึก…');
+    try {
+      const invoke = (payload) =>
+        context.dataService.invokeFunction('create-employee', {
+          ...payload,
+          onboarding_version: 3,
+        });
+      const readiness = await invoke({ action: 'check' });
+      if (!readiness.ok || readiness.data?.onboarding_version !== 3)
+        return message.showError(
+          'ยังไม่ได้ส่งข้อมูลพนักงาน กรุณาตรวจว่าได้รัน SQL ชุด 46 และ deploy create-employee จาก Build 53 ใน Sandbox แล้ว'
+        );
+      const { password, ...profile } = values;
+      const result = await invoke(
+        isRecovery ? { ...profile, action: 'recover' } : { ...profile, password }
       );
+      if (!result.ok) return message.showError(result.errorMessage);
+      if (
+        result.data?.onboarding_version !== 3 ||
+        !result.data?.user_id ||
+        (isRecovery
+          ? result.data.recovered !== true
+          : result.data.position_code !== values.position_code ||
+            result.data.must_change_password !== true)
+      ) {
+        return message.showError('ยังยืนยันผลบันทึกไม่ได้ กรุณาตรวจรายการบัญชีพนักงานก่อนส่งซ้ำ');
+      }
+      form.reset();
+      message.showSuccess(
+        isRecovery
+          ? `บันทึกโปรไฟล์ ${result.data.email} แล้ว ให้พนักงานใช้รหัสชั่วคราวเดิม`
+          : `สร้างบัญชี ${result.data.email} แล้ว กรุณาแจ้งอีเมลและรหัสชั่วคราวแก่พนักงานโดยตรง`
+      );
+      await onCreated();
+    } finally {
+      setBusy(save, false);
+      close.disabled = recover.disabled = false;
     }
-    form.reset();
-    message.showSuccess(
-      `สร้างบัญชี ${result.data.email} แล้ว กรุณาแจ้งอีเมลและรหัสชั่วคราวแก่พนักงานโดยตรง`
-    );
-    await onCreated();
   });
   dialog.addEventListener('cancel', (event) => {
     if (save.disabled) event.preventDefault();

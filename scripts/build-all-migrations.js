@@ -407,6 +407,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701081000',
     nextStep: 'ทดสอบส่งแบบประเมินและตรวจสอบการล็อกคำตอบหลังบันทึก',
   },
+  {
+    outputFile: 'MIGRATIONS-46-employee-profile-integrity.sql',
+    title: 'MIGRATIONS-46 — บันทึกโปรไฟล์พร้อมสร้างบัญชีพนักงาน',
+    firstVersion: '202701091000',
+    lastVersion: '202701091000',
+    nextStep: 'Deploy create-employee จาก Build 53 แล้วทดสอบสร้างบัญชี',
+  },
 ];
 
 export function listMigrations() {

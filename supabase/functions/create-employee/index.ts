@@ -52,39 +52,62 @@ export async function handleCreateEmployee(request: Request, admin: any) {
     return json(403, { error: 'เฉพาะผู้พัฒนาระบบจึงจะสร้างบัญชีได้' });
 
   const body = await request.json().catch(() => null);
+  if (body?.onboarding_version !== 3)
+    return json(409, { error: 'กรุณาเปิดเว็บเวอร์ชันล่าสุดก่อนสร้างบัญชี' });
+  const { data: ready, error: readinessError } = await admin.rpc('employee_onboarding_v3_ready');
+  if (readinessError || ready !== true)
+    return json(503, { error: 'กรุณารัน SQL ชุด 46 ใน Supabase Sandbox ก่อนสร้างบัญชี' });
+  if (body.action === 'check') return json(200, { onboarding_version: 3 });
+
+  const recover = body.action === 'recover';
   const name = typeof body?.full_name === 'string' ? body.full_name.trim() : '';
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   const password = typeof body?.password === 'string' ? body.password : '';
   const position = body?.position_code;
   const nickname = typeof body?.nickname === 'string' ? body.nickname.trim() : '';
+  const phone = typeof body?.phone === 'string' ? body.phone.trim() : '';
+  if (phone.length > 40) return json(400, { error: 'เบอร์โทรต้องไม่เกิน 40 ตัวอักษร' });
   if (nickname.length > 80) return json(400, { error: 'ชื่อเล่นต้องไม่เกิน 80 ตัวอักษร' });
   if (
     !name ||
     name.length > 150 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    password.length < 12 ||
-    new TextEncoder().encode(password).length > 72 ||
+    (!recover && (password.length < 12 || new TextEncoder().encode(password).length > 72)) ||
     !EMPLOYEE_POSITIONS.includes(position)
   )
     return json(400, {
       error: 'กรุณาตรวจชื่อ อีเมล ตำแหน่ง และรหัสชั่วคราว (อย่างน้อย 12 ตัวอักษร ไม่เกิน 72 ไบต์)',
     });
 
-  if (body?.onboarding_version !== 2)
-    return json(409, { error: 'กรุณาเปิดเว็บเวอร์ชันล่าสุดก่อนสร้างบัญชี' });
-  const { data: ready, error: readinessError } = await admin.rpc('employee_onboarding_ready');
-  if (readinessError || ready !== true)
-    return json(503, { error: 'กรุณารัน SQL ชุด 42 ใน Supabase Sandbox ก่อนสร้างบัญชี' });
+  if (recover) {
+    const { data: userId, error } = await admin.rpc('recover_pending_employee_profile', {
+      actor_id: identity.user.id,
+      employee_email: email,
+      employee_name: name,
+      employee_nickname: nickname || null,
+      employee_phone: phone || null,
+      employee_position: position,
+    });
+    if (error) {
+      return json(409, {
+        error:
+          error.code === '22023'
+            ? 'กู้โปรไฟล์ไม่ได้ บัญชีต้องยืนยันอีเมลแล้ว ยังไม่เคยเข้าระบบ ไม่มีตำแหน่ง และใช้ตำแหน่งพนักงานทั่วไป'
+            : 'บันทึกโปรไฟล์ไม่สำเร็จ กรุณาตรวจ Logs ของ create-employee',
+      });
+    }
+    return json(200, { onboarding_version: 3, recovered: true, user_id: userId, email });
+  }
 
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: name, nickname: nickname || null },
+    user_metadata: { full_name: name, nickname: nickname || null, erp_phone: phone || null },
     app_metadata: {
       erp_initial_position: position,
       erp_created_by: identity.user.id,
-      erp_onboarding_version: 2,
+      erp_onboarding_version: 3,
     },
   });
   if (error || !data?.user) {
@@ -103,12 +126,14 @@ export async function handleCreateEmployee(request: Request, admin: any) {
   }
   const { data: newProfile, error: newProfileError } = await admin
     .from('profiles')
-    .select('position_code, must_change_password, nickname')
+    .select('full_name, position_code, must_change_password, nickname, phone')
     .eq('id', data.user.id)
     .maybeSingle();
   if (
     newProfileError ||
-    newProfile?.position_code !== position ||
+    newProfile?.full_name !== name ||
+    (newProfile.phone ?? null) !== (phone || null) ||
+    newProfile.position_code !== position ||
     newProfile.must_change_password !== true ||
     (newProfile.nickname ?? null) !== (nickname || null)
   ) {
@@ -121,6 +146,7 @@ export async function handleCreateEmployee(request: Request, admin: any) {
     });
   }
   return json(201, {
+    onboarding_version: 3,
     user_id: data.user.id,
     email: data.user.email,
     position_code: newProfile.position_code,

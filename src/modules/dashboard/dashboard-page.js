@@ -12,11 +12,7 @@ import { roleMenuAllows } from '../../app/menu-groups.js';
  *  - งานค้างด้านล่าง = การ์ดเดียวกับ "งานของฉัน" ของตำแหน่งนั้น
  */
 import { loadMyTasks } from '../../app/my-tasks/load-my-tasks.js';
-import {
-  createTaskActionHandler,
-  renderMyTasksPage,
-  renderTaskCard,
-} from '../../app/my-tasks/my-tasks-page.js';
+import { createTaskActionHandler, renderTaskCard } from '../../app/my-tasks/my-tasks-page.js';
 import { barList, chartPng } from '../../shared/ui/bar-chart.js';
 import { element, emptyState, replaceChildren } from '../../shared/ui/dom.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
@@ -74,17 +70,6 @@ export function dashboardHref(department, rangeKey, custom) {
   if (rangeKey === 'custom' && custom?.start && custom?.end)
     return `#/dashboard/${department}/custom/${custom.start}/${custom.end}`;
   return `#/dashboard/${department}/${rangeKey}`;
-}
-
-/**
- * หน้าแรก: ตำแหน่งที่มี Dashboard ฝ่าย = Dashboard (วันนี้) + งานของฉันอยู่ข้าง ๆ (แท็บเล็ต) / ต่อท้าย (มือถือ)
- * ตำแหน่งที่ไม่มี (ผู้ช่วยทั่วไป) = หน้างานของฉันแบบเดิม
- */
-export function renderHomePage(container, params, context) {
-  const { profile } = context.sessionStore.getState();
-  if (!dashboardsFor(profile.positionCode).length && roleMenuAllows(profile, '/tasks'))
-    return renderMyTasksPage(container, params, context);
-  return renderDashboardPage(container, {}, context, { isHome: true });
 }
 
 export async function renderDashboardPage(container, params, context, { isHome = false } = {}) {

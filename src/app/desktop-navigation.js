@@ -27,7 +27,7 @@ const icons = {
 export function desktopGroupsFor(profile, routes, visibleEntities) {
   if (!profile?.isActive || !profile.positionCode) return [];
   return menuGroups
-    .filter(([, , , items]) => !items.some(([, path]) => path === '/'))
+    .filter(([, , , items]) => !items.some(([, path]) => path === '/tasks'))
     .map(([title, subtitle, icon, items]) => ({
       title,
       subtitle,
@@ -63,11 +63,8 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
       className: 'desktop-brand-logo',
       attributes: { href: '#/', 'aria-label': 'EVO Prime หน้าหลัก' },
       on: {
-        click: (event) => {
-          if (!shell.classList.contains('desktop-collapsed')) return;
-          event.preventDefault();
-          setSidebarCollapsed(false);
-          collapse.focus();
+        click: () => {
+          if (shell.classList.contains('desktop-collapsed')) setSidebarCollapsed(false);
         },
       },
     },
@@ -92,7 +89,10 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
   function setSidebarCollapsed(collapsed) {
     shell.classList.toggle('desktop-collapsed', collapsed);
     collapse.hidden = collapsed;
-    logo.setAttribute('aria-label', collapsed ? 'ขยายแถบด้านข้าง' : 'EVO Prime หน้าหลัก');
+    logo.setAttribute(
+      'aria-label',
+      collapsed ? 'กลับหน้าหลักและขยายแถบด้านข้าง' : 'EVO Prime หน้าหลัก'
+    );
   }
 
   nav.append(
@@ -203,7 +203,7 @@ export function createDesktopNavigation(shell, routes, visibleEntities, onSignOu
         [element('span', { text: label })]
       );
     menu.replaceChildren(
-      ...(showHome ? [link('หน้าหลัก (Dashboard)', '/', ICONS.tasks)] : []),
+      ...(showHome ? [link('หน้าหลัก', '/', ICONS.tasks)] : []),
       ...(showTasks ? [link('งานของฉัน', '/tasks', ICONS.calendar)] : []),
       element('div', { className: 'mobile-account-link' }, [
         link('บัญชีของฉัน', '/settings/account', ICONS.menu),

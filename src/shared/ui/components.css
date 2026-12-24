@@ -2766,3 +2766,20 @@ details[open] > summary {
     grid-template-areas: 'overview' 'charts';
   }
 }
+
+.workspace-welcome.auth-screen {
+  min-height: calc(100dvh - 96px);
+  background: transparent;
+}
+
+.workspace-welcome .auth-panel {
+  width: min(100%, 38rem);
+  padding: 1rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.workspace-welcome .auth-title {
+  margin-bottom: 0;
+}

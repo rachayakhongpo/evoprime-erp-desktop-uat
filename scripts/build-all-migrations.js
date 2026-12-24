@@ -400,6 +400,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701071000',
     nextStep: 'ทดสอบคะแนนประเมินตนเองและประเมินเพื่อนร่วมงานใน Sandbox',
   },
+  {
+    outputFile: 'MIGRATIONS-45-assessment-submission-lock.sql',
+    title: 'MIGRATIONS-45 — ส่งแบบประเมินครั้งเดียวต่อรอบ',
+    firstVersion: '202701081000',
+    lastVersion: '202701081000',
+    nextStep: 'ทดสอบส่งแบบประเมินและตรวจสอบการล็อกคำตอบหลังบันทึก',
+  },
 ];
 
 export function listMigrations() {

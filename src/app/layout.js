@@ -45,7 +45,7 @@ export function renderLayout(
     if (open) desktop.nav.querySelector('a')?.focus();
   });
   desktop.nav.addEventListener('click', (event) => {
-    if (event.target.closest('.desktop-nav-link')) closeMenu();
+    if (event.target.closest('.desktop-nav-link, .desktop-brand-logo')) closeMenu();
   });
   shell.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && shell.classList.contains('with-mobile-menu')) {

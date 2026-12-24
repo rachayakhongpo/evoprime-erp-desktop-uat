@@ -46,7 +46,7 @@ describe('combined department access', () => {
 });
 
 describe('home and My Tasks permissions', () => {
-  it('checks both routes independently and applies the combined positions', () => {
+  it('opens welcome even with a legacy home restriction and applies combined positions to tasks', () => {
     const state = {
       ...account,
       profile: {
@@ -57,7 +57,7 @@ describe('home and My Tasks permissions', () => {
         },
       },
     };
-    expect(open('/', state)).toBeNull();
+    expect(open('/', state)?.isActive).toBe(true);
     expect(open('/tasks', state)?.positionCode).toBe('sales');
     expect(open('/tasks/', state)?.positionCode).toBe('sales');
   });

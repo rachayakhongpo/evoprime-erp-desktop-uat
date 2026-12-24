@@ -1,7 +1,7 @@
 import { element } from '../../shared/ui/dom.js';
 
-export function authFrame(title, children) {
-  return element('div', { className: 'auth-screen' }, [
+export function authFrame(title, children, className = '') {
+  return element('div', { className: ['auth-screen', className].filter(Boolean).join(' ') }, [
     element(
       'section',
       { className: 'auth-panel', attributes: { 'aria-labelledby': 'auth-title' } },

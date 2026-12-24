@@ -35,7 +35,8 @@ import { renderRdProjectFormPage } from '../modules/rd/rd-project-form-page.js';
 import { renderRdProjectDetailPage } from '../modules/rd/rd-project-detail-page.js';
 import { renderRdTrialFormPage } from '../modules/rd/rd-trial-form-page.js';
 import { renderRdTrialPage, renderRdTrialPrintPage } from '../modules/rd/rd-trial-page.js';
-import { renderDashboardPage, renderHomePage } from '../modules/dashboard/dashboard-page.js';
+import { renderDashboardPage } from '../modules/dashboard/dashboard-page.js';
+import { authFrame } from './auth/auth-frame.js';
 import { renderAccountPage } from '../modules/settings/account-page.js';
 import {
   renderUserEditPage,
@@ -151,8 +152,13 @@ export const ROUTES = [
   },
   { pattern: NO_ACCESS_PATH, render: renderNoAccessPage, access: ACCESS.SIGNED_IN },
   { pattern: RESET_PASSWORD_PATH, render: renderResetPasswordPage, access: ACCESS.SIGNED_IN },
-  // หน้าแรก = Dashboard ฝ่าย + งานของฉันข้าง ๆ (คำตอบ PR #26 ข้อ 2) · งานของฉันหน้าเต็ม = #/tasks
-  { pattern: '/', render: renderHomePage },
+  {
+    pattern: '/',
+    render: (container) =>
+      container.append(
+        authFrame('ยินดีต้อนรับเข้าสู่ระบบ ERP 2.0 OEM Factory', [], 'workspace-welcome')
+      ),
+  },
   { pattern: '/tasks', render: renderMyTasksPage },
   // Dashboard ต่อฝ่าย (ชุด 20) — ฝ่ายที่เห็นตัดสินในหน้า (dashboardsFor) · ตัวเลขผ่าน RLS ของผู้ดู
   { pattern: '/dashboard', render: renderDashboardPage },

@@ -1,3 +1,4 @@
+import { showSaveConfirmation } from '../../shared/ui/save-confirmation.js';
 import { currentAssessmentMonth } from './assessment-report.js';
 import { element, emptyState } from '../../shared/ui/dom.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
@@ -100,14 +101,15 @@ export async function renderEmployeeAssessments(
   const self = kind !== 'peer';
   const month = `${currentAssessmentMonth()}-01`;
   const subjectFilter = self ? ['subject_id', 'eq', profile.id] : ['subject_id', 'neq', profile.id];
-  const [staff, history] = await Promise.all([
+  const periodFilter = ['period_start', 'eq', month];
+  const [staff, history, legacy, checklists] = await Promise.all([
     self
       ? { ok: true, data: [] }
       : listAllRows(dataService, 'profiles', {
           select: 'id,full_name,nickname',
           filters: [
             ['is_active', 'eq', true],
-            ['position_code', 'neq', 'developer'],
+            ['position_code', 'not.in', '(developer,executive)'],
             ['id', 'neq', profile.id],
           ],
           order: [
@@ -116,9 +118,21 @@ export async function renderEmployeeAssessments(
           ],
         }),
     listAllRows(dataService, 'employee_assessment_responses', {
-      filters: [['period_start', 'eq', month], subjectFilter],
+      filters: [periodFilter, subjectFilter],
       order: [['subject_id', true]],
     }),
+    listAllRows(dataService, 'employee_assessments', {
+      select: 'subject_id',
+      filters: [periodFilter, subjectFilter],
+      order: [['subject_id', true]],
+    }),
+    self
+      ? dataService.list('employee_self_checklists', {
+          select: 'reviewer_id',
+          filters: [periodFilter],
+          limit: 1,
+        })
+      : { ok: true, data: [] },
   ]);
   const header = subHeader({
     title: self ? 'ประเมินตนเอง' : 'ประเมินเพื่อนร่วมงาน',
@@ -126,11 +140,20 @@ export async function renderEmployeeAssessments(
     backHref: '#/',
     search: false,
   });
-  if (!staff.ok || !history.ok || (!self && !staff.data.length)) {
+  if (
+    ![staff, history, legacy, checklists].every(({ ok }) => ok) ||
+    (!self && !staff.data.length)
+  ) {
     container.append(
       header,
       pageBody([
-        emptyState(staff.errorMessage ?? history.errorMessage ?? 'ไม่มีบัญชีพนักงานให้ประเมิน'),
+        emptyState(
+          staff.errorMessage ??
+            history.errorMessage ??
+            legacy.errorMessage ??
+            checklists.errorMessage ??
+            'ไม่มีบัญชีพนักงานให้ประเมิน'
+        ),
       ])
     );
     return;
@@ -138,11 +161,14 @@ export async function renderEmployeeAssessments(
   const controls = (self ? selfCriteria : peerCriteria).map((criterion) =>
     assessmentCriterion(criterion)
   );
+  const submitted = new Set([...legacy.data, ...history.data].map(({ subject_id }) => subject_id));
+  if (checklists.data.length) submitted.add(profile.id);
   const person = element('select', { attributes: { required: !self } }, [
     option('', 'เลือกเพื่อนร่วมงาน'),
-    ...staff.data.map(({ id, full_name, nickname }) =>
-      option(id, nickname?.trim() ? `${full_name} (${nickname.trim()})` : full_name)
-    ),
+    ...staff.data.map(({ id, full_name, nickname }) => {
+      const name = nickname?.trim() ? `${full_name} (${nickname.trim()})` : full_name;
+      return option(id, submitted.has(id) ? `${name} · ประเมินแล้ว` : name);
+    }),
   ]);
   const questions = self
     ? [
@@ -164,6 +190,18 @@ export async function renderEmployeeAssessments(
   });
   const target = () => (self ? profile.id : person.value);
   const records = new Map(history.data.map((row) => [row.subject_id, row]));
+  const fields = [...controls.flatMap(({ radios }) => radios), ...answers];
+  const completedText = self
+    ? 'คุณดำเนินการประเมินตนเองเรียบร้อยแล้ว'
+    : 'คุณดำเนินการประเมินเพื่อนร่วมงานเรียบร้อยแล้ว';
+  function updateLockedState() {
+    const locked = submitted.has(target());
+    fields.forEach((input) => {
+      input.disabled = locked;
+    });
+    save.disabled = locked;
+    if (locked) status.showInfo(completedText);
+  }
   function loadAnswers() {
     const record = records.get(target());
     for (const { key, radios } of controls) {
@@ -172,6 +210,7 @@ export async function renderEmployeeAssessments(
     answers[0].value = record?.strengths ?? '';
     answers[1].value = record?.support_needed ?? '';
     status.clear();
+    updateLockedState();
   }
   person.addEventListener('change', loadAnswers);
 
@@ -213,7 +252,7 @@ export async function renderEmployeeAssessments(
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!form.reportValidity()) return;
+    if (save.disabled || submitted.has(target()) || !form.reportValidity()) return;
     const subject = target();
     const criteria = Object.fromEntries(
       controls.map(({ key, radios }) => [key, Number(radios.find((radio) => radio.checked).value)])
@@ -223,7 +262,7 @@ export async function renderEmployeeAssessments(
       strengths: answers[0].value.trim(),
       support_needed: answers[1].value.trim(),
     };
-    const inputs = [person, ...controls.flatMap(({ radios }) => radios), ...answers];
+    const inputs = [person, ...fields];
     inputs.forEach((input) => {
       input.disabled = true;
     });
@@ -236,14 +275,25 @@ export async function renderEmployeeAssessments(
         strengths_note: response.strengths,
         support_note: response.support_needed,
       });
-      if (!result.ok) return status.showError(result.errorMessage);
-      records.set(subject, response);
-      status.showSuccess('บันทึกแบบประเมินแล้ว');
+      if (!result.ok) {
+        if (result.errorMessage === 'ส่งแบบประเมินสำหรับรอบเดือนนี้แล้ว') {
+          submitted.add(subject);
+        } else {
+          return status.showError(result.errorMessage);
+        }
+      }
+      submitted.add(subject);
+      if (container.isConnected) {
+        showSaveConfirmation(container, completedText, () => {
+          window.location.hash = '#/';
+        });
+      }
     } finally {
       inputs.forEach((input) => {
         input.disabled = false;
       });
       setBusy(save, false);
+      updateLockedState();
     }
   });
   loadAnswers();

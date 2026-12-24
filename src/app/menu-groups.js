@@ -113,15 +113,7 @@ export const menuGroups = [
       ['สรุปผลการประเมิน', '/people/assessment-report'],
     ],
   ],
-  [
-    'หน้าหลักและงาน',
-    'ควบคุมการแสดงหน้าเริ่มต้นและรายการงาน',
-    'menu',
-    [
-      ['หน้าหลัก (Dashboard)', '/'],
-      ['งานของฉัน', '/tasks'],
-    ],
-  ],
+  ['งานของฉัน', 'ควบคุมการแสดงรายการงาน', 'menu', [['งานของฉัน', '/tasks']]],
 ];
 
 const warehouseGroup = menuGroups.findIndex(([label]) => label === 'Warehouse Management');

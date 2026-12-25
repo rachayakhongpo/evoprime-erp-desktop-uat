@@ -52,28 +52,21 @@ export async function renderCreateEmployeeSection(context, onCreated) {
     text: 'สร้างบัญชี',
     attributes: { type: 'submit' },
   });
-  const recover = element('button', {
-    className: 'button',
-    text: 'บันทึกโปรไฟล์ให้บัญชีเดิม',
-    attributes: { type: 'submit', formnovalidate: true },
-  });
   const form = element('form', { className: 'form' }, [
     ...inputs,
     message.element,
-    element('div', { className: 'page-header-actions' }, [recover, save]),
+    element('div', { className: 'page-header-actions' }, [save]),
   ]);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (save.disabled) return;
-    const isRecovery = event.submitter === recover;
     const values = readFormValues(form, fields);
     // Preserve the temporary password exactly as entered for new accounts.
     values.password = form.elements.namedItem('password').value;
-    const validatedFields = isRecovery ? fields.filter(({ name }) => name !== 'password') : fields;
-    const error = validateFieldValues(validatedFields, values);
+    const error = validateFieldValues(fields, values);
     if (error) return message.showError(error);
     message.clear();
-    close.disabled = recover.disabled = true;
+    close.disabled = true;
     setBusy(save, true, 'กำลังบันทึก…');
     try {
       const invoke = (payload) =>
@@ -86,31 +79,24 @@ export async function renderCreateEmployeeSection(context, onCreated) {
         return message.showError(
           'ยังไม่ได้ส่งข้อมูลพนักงาน กรุณาตรวจว่าได้รัน SQL ชุด 46 และ deploy create-employee จาก Build 53 ใน Sandbox แล้ว'
         );
-      const { password, ...profile } = values;
-      const result = await invoke(
-        isRecovery ? { ...profile, action: 'recover' } : { ...profile, password }
-      );
+      const result = await invoke(values);
       if (!result.ok) return message.showError(result.errorMessage);
       if (
         result.data?.onboarding_version !== 3 ||
         !result.data?.user_id ||
-        (isRecovery
-          ? result.data.recovered !== true
-          : result.data.position_code !== values.position_code ||
-            result.data.must_change_password !== true)
+        result.data.position_code !== values.position_code ||
+        result.data.must_change_password !== true
       ) {
         return message.showError('ยังยืนยันผลบันทึกไม่ได้ กรุณาตรวจรายการบัญชีพนักงานก่อนส่งซ้ำ');
       }
       form.reset();
       message.showSuccess(
-        isRecovery
-          ? `บันทึกโปรไฟล์ ${result.data.email} แล้ว ให้พนักงานใช้รหัสชั่วคราวเดิม`
-          : `สร้างบัญชี ${result.data.email} แล้ว กรุณาแจ้งอีเมลและรหัสชั่วคราวแก่พนักงานโดยตรง`
+        `สร้างบัญชี ${result.data.email} แล้ว กรุณาแจ้งอีเมลและรหัสชั่วคราวแก่พนักงานโดยตรง`
       );
       await onCreated();
     } finally {
       setBusy(save, false);
-      close.disabled = recover.disabled = false;
+      close.disabled = false;
     }
   });
   dialog.addEventListener('cancel', (event) => {

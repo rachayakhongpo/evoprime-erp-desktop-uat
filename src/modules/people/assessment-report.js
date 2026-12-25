@@ -102,49 +102,67 @@ function summarizeAnswers(comments) {
   });
 }
 
-function summaryCards(rows) {
-  const cards = rows.flatMap((row) => {
-    const groups = summarizeAnswers(row.comments ?? []);
-    if (!groups.length) return [];
-    return [
-      element('article', { className: 'card assessment-ai-card' }, [
-        element('h3', { text: row.employee_name }),
-        element(
-          'dl',
-          { className: 'assessment-ai-result' },
-          groups.flatMap(([label, entries]) => [
-            element('dt', { text: label }),
-            element('dd', {}, [
-              element(
-                'ul',
-                {},
-                entries.map(({ value, sources }) =>
-                  element('li', {}, [
-                    element('span', { text: value, style: { 'white-space': 'pre-wrap' } }),
-                    element('small', {
-                      className: 'muted',
-                      text: ` · ${[...sources].join(' / ')}`,
-                    }),
-                  ])
-                )
-              ),
-            ]),
-          ])
-        ),
-        openAnswers(row),
-      ]),
-    ];
-  });
+function summaryCard(row, groups) {
+  return element('article', { className: 'card assessment-ai-card' }, [
+    element('h3', { text: row.employee_name }),
+    element(
+      'dl',
+      { className: 'assessment-ai-result' },
+      groups.flatMap(([label, entries]) => [
+        element('dt', { text: label }),
+        element('dd', {}, [
+          element(
+            'ul',
+            {},
+            entries.map(({ value, sources }) =>
+              element('li', {}, [
+                element('span', { text: value, style: { 'white-space': 'pre-wrap' } }),
+                element('small', {
+                  className: 'muted',
+                  text: ` · ${[...sources].join(' / ')}`,
+                }),
+              ])
+            )
+          ),
+        ]),
+      ])
+    ),
+    openAnswers(row),
+  ]);
+}
 
+function summaryPicker(rows) {
+  const choices = rows.flatMap((row) => {
+    const groups = summarizeAnswers(row.comments ?? []);
+    return groups.length ? [{ row, groups }] : [];
+  });
+  const heading = element('h2', { text: 'สรุปคำตอบปลายเปิดรายคน' });
+  if (!choices.length) {
+    return element('section', { className: 'assessment-results assessment-comments' }, [
+      heading,
+      emptyState('ยังไม่มีคำตอบปลายเปิดในรอบนี้'),
+    ]);
+  }
+
+  const selector = element('select', { attributes: { 'aria-label': 'เลือกพนักงาน' } }, [
+    element('option', { text: 'เลือกชื่อพนักงาน', attributes: { value: '' } }),
+    ...choices.map(({ row }, index) =>
+      element('option', { text: row.employee_name, attributes: { value: String(index) } })
+    ),
+  ]);
+  const result = element('div', { className: 'assessment-results' });
+  selector.addEventListener('change', () => {
+    if (selector.value === '') return result.replaceChildren();
+    const { row, groups } = choices[Number(selector.value)];
+    result.replaceChildren(summaryCard(row, groups));
+  });
   return element('section', { className: 'assessment-results assessment-comments' }, [
-    element('h2', { text: 'สรุปคำตอบปลายเปิดรายคน' }),
-    element('p', {
-      className: 'muted',
-      text: 'รวบรวมคำตอบในรอบที่เลือกตามหัวข้อ พร้อมเปิดดูคำตอบต้นฉบับของแต่ละคน',
-    }),
-    cards.length
-      ? element('div', { className: 'assessment-ai-grid' }, cards)
-      : emptyState('ยังไม่มีคำตอบปลายเปิดในรอบนี้'),
+    heading,
+    element('label', { className: 'field' }, [
+      element('span', { className: 'field-label', text: 'เลือกพนักงาน' }),
+      selector,
+    ]),
+    result,
   ]);
 }
 
@@ -192,7 +210,7 @@ export function renderAssessmentReport(container, _params, { dataService }) {
         )
       ),
       ...(details.ok
-        ? [summaryCards(details.data), employeeResults(details.data)]
+        ? [summaryPicker(details.data), employeeResults(details.data)]
         : [emptyState(details.errorMessage ?? 'โหลดคะแนนรายบุคคลไม่สำเร็จ')])
     );
   }

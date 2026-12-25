@@ -2816,3 +2816,23 @@ details[open] > summary {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.assessment-ai-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.assessment-ai-card h3 {
+  margin: 0 0 0.5rem;
+}
+
+.assessment-ai-result dt {
+  font-weight: 700;
+}
+
+.assessment-ai-result dd {
+  margin: 0.2rem 0 0.75rem;
+  overflow-wrap: anywhere;
+}

@@ -27,6 +27,10 @@ export const POSITION_CODES = [
   'rd',
   'finance',
   'chief_accountant',
+  'customer_service',
+  'technician',
+  'driver',
+  'graphic_design',
   'developer',
 ];
 

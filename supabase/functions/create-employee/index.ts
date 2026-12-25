@@ -13,6 +13,10 @@ export const EMPLOYEE_POSITIONS = [
   'rd',
   'finance',
   'chief_accountant',
+  'customer_service',
+  'technician',
+  'driver',
+  'graphic_design',
 ];
 
 const cors = {

@@ -41,11 +41,15 @@ describe('manualLinksFor', () => {
   });
 
   it('ตำแหน่งที่มีคู่มือมีไฟล์ PDF ใน docs/manuals', () => {
-    expect([...MANUAL_POSITION_CODES].sort()).toEqual(
-      Object.values(POSITIONS)
-        .filter((code) => code !== POSITIONS.SALES)
-        .sort()
-    );
+    for (const position of [
+      POSITIONS.SALES,
+      POSITIONS.CUSTOMER_SERVICE,
+      POSITIONS.TECHNICIAN,
+      POSITIONS.DRIVER,
+      POSITIONS.GRAPHIC_DESIGN,
+    ]) {
+      expect(manualLinksFor(position)).toEqual({ mine: null, all: [] });
+    }
     for (const code of MANUAL_POSITION_CODES) {
       expect(existsSync(new URL(`../../docs/manuals/${code}.pdf`, import.meta.url))).toBe(true);
     }

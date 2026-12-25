@@ -414,6 +414,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701091000',
     nextStep: 'Deploy create-employee จาก Build 53 แล้วทดสอบสร้างบัญชี',
   },
+  {
+    outputFile: 'MIGRATIONS-47-add-employee-positions.sql',
+    title: 'MIGRATIONS-47 — เพิ่มตำแหน่งพนักงาน 4 ตำแหน่ง',
+    firstVersion: '202701101000',
+    lastVersion: '202701101000',
+    nextStep: 'Deploy create-employee และอัปเดตเว็บจาก Build 56',
+  },
 ];
 
 export function listMigrations() {

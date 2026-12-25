@@ -19,6 +19,10 @@ export const POSITIONS = Object.freeze({
   CHIEF_ACCOUNTANT: 'chief_accountant',
   // ชุด 28: ผู้พัฒนาระบบ — บัญชีผู้ดูแลระบบ
   DEVELOPER: 'developer',
+  CUSTOMER_SERVICE: 'customer_service',
+  TECHNICIAN: 'technician',
+  DRIVER: 'driver',
+  GRAPHIC_DESIGN: 'graphic_design',
 });
 
 export const POSITION_NAMES_TH = Object.freeze({
@@ -36,4 +40,8 @@ export const POSITION_NAMES_TH = Object.freeze({
   [POSITIONS.FINANCE]: 'พนักงานบัญชี',
   [POSITIONS.CHIEF_ACCOUNTANT]: 'หัวหน้าบัญชี',
   [POSITIONS.DEVELOPER]: 'ผู้พัฒนาระบบ',
+  [POSITIONS.CUSTOMER_SERVICE]: 'บริการลูกค้า',
+  [POSITIONS.TECHNICIAN]: 'ช่าง',
+  [POSITIONS.DRIVER]: 'พนักงานขับรถ',
+  [POSITIONS.GRAPHIC_DESIGN]: 'กราฟิค',
 });

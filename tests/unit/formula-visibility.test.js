@@ -11,6 +11,10 @@ import {
 
 // [ตำแหน่ง, ชื่อสารจริง, สูตร %, ต้นทุน]
 const EXPECTED_MATRIX = [
+  [POSITIONS.CUSTOMER_SERVICE, false, false, false],
+  [POSITIONS.TECHNICIAN, false, false, false],
+  [POSITIONS.DRIVER, false, false, false],
+  [POSITIONS.GRAPHIC_DESIGN, false, false, false],
   [POSITIONS.SALES, false, false, false],
   [POSITIONS.EXECUTIVE, true, true, true],
   [POSITIONS.RD, true, true, true],

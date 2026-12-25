@@ -2783,3 +2783,36 @@ details[open] > summary {
 .workspace-welcome .auth-title {
   margin-bottom: 0;
 }
+
+.permissions-saved-dialog.is-compact-message h2 {
+  font-size: clamp(0.875rem, 4vw, 1rem);
+}
+
+.assessment-results {
+  margin-top: 1rem;
+}
+
+.assessment-results-table {
+  overflow-x: auto;
+}
+
+.assessment-score {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 7rem;
+}
+
+.assessment-score progress {
+  width: 100%;
+  accent-color: var(--brand-action);
+}
+
+.assessment-comments details {
+  padding-block: 0.6rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.assessment-comments p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

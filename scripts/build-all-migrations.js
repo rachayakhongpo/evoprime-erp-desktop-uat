@@ -421,6 +421,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701101000',
     nextStep: 'Deploy create-employee และอัปเดตเว็บจาก Build 56',
   },
+  {
+    outputFile: 'MIGRATIONS-48-people-assessment-dashboard.sql',
+    title: 'MIGRATIONS-48 — แดชบอร์ดผลประเมินบุคลากร',
+    firstVersion: '202701111000',
+    lastVersion: '202701111000',
+    nextStep: 'อัปเดตเว็บจาก Build 57',
+  },
 ];
 
 export function listMigrations() {

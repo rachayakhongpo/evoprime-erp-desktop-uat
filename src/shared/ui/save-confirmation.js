@@ -1,10 +1,12 @@
 import { element } from './dom.js';
 
-export function showSaveConfirmation(container, text, onClose) {
+export function showSaveConfirmation(container, text, onClose, { compact = false } = {}) {
   const dialog = element(
     'dialog',
     {
-      className: 'permissions-saved-dialog',
+      className: compact
+        ? 'permissions-saved-dialog is-compact-message'
+        : 'permissions-saved-dialog',
       attributes: { 'aria-label': text },
     },
     [

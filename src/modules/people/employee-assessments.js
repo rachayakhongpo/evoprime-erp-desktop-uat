@@ -283,10 +283,26 @@ export async function renderEmployeeAssessments(
         }
       }
       submitted.add(subject);
+      if (result.ok) records.set(subject, response);
+      if (!self && !person.selectedOptions[0].textContent.endsWith(' · ประเมินแล้ว')) {
+        person.selectedOptions[0].textContent += ' · ประเมินแล้ว';
+      }
       if (container.isConnected) {
-        showSaveConfirmation(container, completedText, () => {
-          window.location.hash = '#/';
-        });
+        if (self)
+          showSaveConfirmation(container, completedText, () => {
+            window.location.hash = '#/';
+          });
+        else
+          showSaveConfirmation(
+            container,
+            'บันทึกแบบประเมินเรียบร้อยแล้ว',
+            () => {
+              person.value = '';
+              loadAnswers();
+              person.focus();
+            },
+            { compact: true }
+          );
       }
     } finally {
       inputs.forEach((input) => {

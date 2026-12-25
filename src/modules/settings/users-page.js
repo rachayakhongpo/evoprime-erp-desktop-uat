@@ -111,10 +111,11 @@ export async function renderUsersPage(container, _params, context) {
         on: {
           click: async () => {
             setBusy(createButton, true);
-            const dialog = await renderCreateEmployeeSection(context, async () => {
+            const dialog = await renderCreateEmployeeSection(context, async (savedDialog) => {
               search.value = '';
               pagination.reset();
               await refreshList();
+              if (savedDialog.open) savedDialog.close();
             });
             setBusy(createButton, false);
             if (!container.contains(createButton)) return;

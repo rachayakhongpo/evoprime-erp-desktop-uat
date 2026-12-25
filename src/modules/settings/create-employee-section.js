@@ -93,7 +93,7 @@ export async function renderCreateEmployeeSection(context, onCreated) {
       message.showSuccess(
         `สร้างบัญชี ${result.data.email} แล้ว กรุณาแจ้งอีเมลและรหัสชั่วคราวแก่พนักงานโดยตรง`
       );
-      await onCreated();
+      await onCreated(dialog);
     } finally {
       setBusy(save, false);
       close.disabled = false;

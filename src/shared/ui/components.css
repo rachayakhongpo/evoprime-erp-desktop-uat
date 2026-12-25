@@ -2785,7 +2785,7 @@ details[open] > summary {
 }
 
 .permissions-saved-dialog.is-compact-message h2 {
-  font-size: clamp(0.875rem, 4vw, 1rem);
+  font-size: clamp(0.8125rem, 4vw, 0.9375rem);
 }
 
 .assessment-results {

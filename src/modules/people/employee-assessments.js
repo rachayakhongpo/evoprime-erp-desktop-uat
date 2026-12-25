@@ -289,9 +289,14 @@ export async function renderEmployeeAssessments(
       }
       if (container.isConnected) {
         if (self)
-          showSaveConfirmation(container, completedText, () => {
-            window.location.hash = '#/';
-          });
+          showSaveConfirmation(
+            container,
+            completedText,
+            () => {
+              window.location.hash = '#/';
+            },
+            { compact: true }
+          );
         else
           showSaveConfirmation(
             container,

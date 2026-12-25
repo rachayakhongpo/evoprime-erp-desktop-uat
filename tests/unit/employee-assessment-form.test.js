@@ -44,7 +44,8 @@ it('allows a developer to submit a complete self assessment and separate open an
     expect(confirm).toHaveBeenCalledWith(
       container,
       'คุณดำเนินการประเมินตนเองเรียบร้อยแล้ว',
-      expect.any(Function)
+      expect.any(Function),
+      { compact: true }
     )
   );
   expect(container.querySelector('button[type="submit"]').disabled).toBe(true);

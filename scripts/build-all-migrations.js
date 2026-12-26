@@ -442,6 +442,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701131000',
     nextStep: 'อัปเดตเว็บจาก Build 65',
   },
+  {
+    outputFile: 'MIGRATIONS-51-assessment-section-notes.sql',
+    title: 'MIGRATIONS-51 — หลักฐานและข้อเสนอแนะรายหมวด',
+    firstVersion: '202701141000',
+    lastVersion: '202701141000',
+    nextStep: 'อัปเดตเว็บจาก Build 68',
+  },
 ];
 
 export function listMigrations() {

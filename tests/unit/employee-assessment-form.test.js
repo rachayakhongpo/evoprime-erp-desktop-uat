@@ -24,6 +24,9 @@ it('allows a developer to submit a complete self assessment and separate open an
     expect(radios).toHaveLength(6);
     radios[index % 6].checked = true;
   });
+  const sectionNotes = container.querySelectorAll('.assessment-criteria textarea');
+  expect(sectionNotes).toHaveLength(8);
+  sectionNotes[0].value = 'ตัวอย่างของหมวดแรก';
   const answers = container.querySelectorAll('.assessment-questions textarea');
   container.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
   expect(dataService.rpc).not.toHaveBeenCalled();
@@ -41,6 +44,7 @@ it('allows a developer to submit a complete self assessment and separate open an
     ),
     notes: {
       ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`open_${i + 1}`, 'N/A'])),
+      section_common_1: 'ตัวอย่างของหมวดแรก',
       open_1: 'Work completed',
       open_2: 'Tools needed',
     },

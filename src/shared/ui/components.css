@@ -2852,25 +2852,36 @@ details[open] > summary {
 }
 
 .login-password-field {
-  display: flex;
-  align-items: end;
-  gap: 0.5rem;
+  position: relative;
 }
 
-.login-password-field .field {
-  flex: 1;
-  min-width: 0;
-}
-
-.login-password-field button {
-  flex: 0 0 auto;
+.field .login-password-field input {
+  width: 100%;
   min-height: 44px;
+  padding-inline-end: 3rem;
 }
 
-.login-password-field button {
-  min-width: 44px;
-  display: inline-grid;
+.login-password-field input::-ms-reveal {
+  display: none;
+}
+
+.login-password-toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 44px;
+  display: grid;
   place-items: center;
+  border: 0;
+  border-radius: 0.5rem;
+  color: var(--color-text-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.login-password-toggle:focus-visible {
+  outline: 2px solid var(--brand-action);
+  outline-offset: -3px;
 }
 
 .login-remember {

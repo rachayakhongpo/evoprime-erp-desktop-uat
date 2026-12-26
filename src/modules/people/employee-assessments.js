@@ -60,21 +60,7 @@ function assessmentCriterion([key, , description, context]) {
       radios.map((radio) => element('label', {}, [radio, element('span', { text: radio.value })]))
     ),
   ]);
-  const example = noteInput();
-  const suggestion = noteInput();
-  const notes = element('details', {}, [
-    element('summary', { text: 'เพิ่มหลักฐานหรือข้อเสนอแนะ' }),
-    textField('หลักฐาน / ตัวอย่างเหตุการณ์', example),
-    textField(key.startsWith('peer_') ? 'ผลกระทบต่องาน' : 'ข้อเสนอแนะ', suggestion),
-  ]);
-  return {
-    key,
-    radios,
-    mark,
-    row: element('div', { className: 'assessment-360-item' }, [row, notes]),
-    example,
-    suggestion,
-  };
+  return { key, radios, mark, row: element('div', { className: 'assessment-360-item' }, [row]) };
 }
 
 export async function renderEmployeeAssessments(
@@ -176,7 +162,8 @@ export async function renderEmployeeAssessments(
   const target = () => (self ? profile.id : person.value);
   const records = new Map(history.data.map((row) => [row.subject_id, row]));
   const fields = () => [
-    ...controls.flatMap(({ radios, example, suggestion }) => [...radios, example, suggestion]),
+    ...controls.flatMap(({ radios }) => radios),
+    ...sectionMarks.map(({ note }) => note),
     ...openFields.map(({ input }) => input),
   ];
   const completedText = self
@@ -234,20 +221,32 @@ export async function renderEmployeeAssessments(
           savedScore !== undefined &&
           (savedScore === null ? radio.value === 'N/A' : radio.value === String(savedScore));
       }
-      control.example.value = record?.details_360?.[control.key + '_example'] ?? '';
-      control.suggestion.value = record?.details_360?.[control.key + '_suggestion'] ?? '';
       return control;
     });
-    sectionMarks = [...sections].map(([group, controls]) => ({
-      group,
-      controls,
-      mark: requiredMark(),
-    }));
+    sectionMarks = [...sections].map(([group, controls]) => {
+      const key = 'section_' + controls[0].key;
+      const note = noteInput();
+      note.value = record?.details_360?.[key] ?? '';
+      const olderNotes = controls.flatMap(({ key }, index) =>
+        [
+          ['_example', 'หลักฐาน'],
+          ['_suggestion', key.startsWith('peer_') ? 'ผลกระทบ' : 'ข้อเสนอแนะ'],
+        ].flatMap(([suffix, label]) => {
+          const value = record?.details_360?.[key + suffix];
+          return value
+            ? [element('p', { text: `ข้อย่อย ${index + 1} · ${label} — ${value}` })]
+            : [];
+        })
+      );
+      return { group, controls, mark: requiredMark(), key, note, olderNotes };
+    });
     criteriaPanel.replaceChildren(
-      ...sectionMarks.map(({ group, controls, mark }, index) =>
+      ...sectionMarks.map(({ group, controls, mark, note, olderNotes }, index) =>
         element('details', { className: 'card', attributes: { open: index === 0 } }, [
           element('summary', {}, [`${group} (${controls.length} ข้อ)`, mark]),
           ...controls.map(({ row }) => row),
+          textField('หลักฐานและข้อเสนอแนะสำหรับหมวดนี้ (ถ้ามี)', note),
+          ...olderNotes,
         ])
       )
     );
@@ -345,10 +344,7 @@ export async function renderEmployeeAssessments(
     const notes = Object.fromEntries(
       [
         ...openFields.map(({ key, input }) => [key, input.value.trim()]),
-        ...controls.flatMap(({ key, example, suggestion }) => [
-          [key + '_example', example.value.trim()],
-          [key + '_suggestion', suggestion.value.trim()],
-        ]),
+        ...sectionMarks.map(({ key, note }) => [key, note.value.trim()]),
       ].filter(([, value]) => value)
     );
     const response = { criteria, details_360: notes };

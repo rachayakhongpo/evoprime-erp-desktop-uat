@@ -75,9 +75,16 @@ const reportQuestionLabels = new Map(
   )
 );
 
+const reportSectionLabels = new Map([
+  ...[...commonCriteria, ...collaborationCriteria].map(([key, group]) => ['section_' + key, group]),
+  ['section_role_1', 'เฉพาะตำแหน่ง'],
+]);
+
 function workbookNotes(details) {
   return Object.entries(details ?? {}).flatMap(([key, value]) => {
     if (!value || key === 'open_1' || key === 'open_2') return [];
+    if (reportSectionLabels.has(key))
+      return [[`หลักฐานและข้อเสนอแนะ · ${reportSectionLabels.get(key)}`, value]];
     const criterion = key.replace(/_(example|suggestion)$/, '');
     const label =
       reportQuestionLabels.get(criterion) ?? `คำถามเฉพาะตำแหน่งข้อ ${criterion.split('_')[1]}`;

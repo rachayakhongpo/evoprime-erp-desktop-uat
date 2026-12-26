@@ -27,7 +27,7 @@ export function renderLoginPage(container, _params, context) {
   passwordField.input.id = 'login-password';
   const toggle = element('button', {
     iconHtml: ICONS.eyeOff,
-    className: 'button is-compact',
+    className: 'login-password-toggle',
     attributes: { type: 'button', 'aria-controls': 'login-password', 'aria-label': 'แสดงรหัสผ่าน' },
     on: {
       click: () => {
@@ -58,7 +58,14 @@ export function renderLoginPage(container, _params, context) {
 
   form.append(
     emailField.wrapper,
-    element('div', { className: 'login-password-field' }, [passwordField.wrapper, toggle]),
+    element('div', { className: 'field' }, [
+      element('label', {
+        className: 'field-label',
+        text: 'รหัสผ่าน',
+        attributes: { for: 'login-password' },
+      }),
+      element('div', { className: 'login-password-field' }, [passwordField.input, toggle]),
+    ]),
     rememberField,
     message.element,
     submitButton,

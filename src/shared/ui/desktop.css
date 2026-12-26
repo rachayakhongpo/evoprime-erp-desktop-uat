@@ -566,6 +566,10 @@
 }
 
 @media screen and (max-width: 1099px) {
+  .desktop-top .desktop-sandbox {
+    display: none;
+  }
+
   .app-shell:not(.without-nav) .desktop-top:not([hidden]) {
     display: flex;
     align-items: center;

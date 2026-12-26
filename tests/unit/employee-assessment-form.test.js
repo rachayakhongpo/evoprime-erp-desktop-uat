@@ -27,6 +27,14 @@ it('allows a developer to submit a complete self assessment and separate open an
   const sectionNotes = container.querySelectorAll('.assessment-criteria textarea');
   expect(sectionNotes).toHaveLength(8);
   sectionNotes[0].value = 'ตัวอย่างของหมวดแรก';
+  const sections = container.querySelectorAll('.assessment-criteria details');
+  expect(sections[0].open).toBe(true);
+  sections[1].querySelector('summary').click();
+  expect(sections[0].open).toBe(false);
+  expect(sections[1].open).toBe(true);
+  sections[0].querySelector('summary').click();
+  expect(sections[1].open).toBe(false);
+  expect(sectionNotes[0].value).toBe('ตัวอย่างของหมวดแรก');
   const answers = container.querySelectorAll('.assessment-questions textarea');
   container.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
   expect(dataService.rpc).not.toHaveBeenCalled();

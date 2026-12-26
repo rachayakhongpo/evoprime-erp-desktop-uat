@@ -198,6 +198,10 @@ export async function renderEmployeeAssessments(
       openFields.some((field) => !field.mark.hidden)
     );
   }
+  function openSection(section) {
+    for (const other of criteriaPanel.children) other.open = other === section;
+  }
+
   function loadAnswers() {
     showMissing = false;
     const record = records.get(target());
@@ -241,14 +245,25 @@ export async function renderEmployeeAssessments(
       return { group, controls, mark: requiredMark(), key, note, olderNotes };
     });
     criteriaPanel.replaceChildren(
-      ...sectionMarks.map(({ group, controls, mark, note, olderNotes }, index) =>
-        element('details', { className: 'card', attributes: { open: index === 0 } }, [
-          element('summary', {}, [`${group} (${controls.length} ข้อ)`, mark]),
-          ...controls.map(({ row }) => row),
-          textField('หลักฐานและข้อเสนอแนะสำหรับหมวดนี้ (ถ้ามี)', note),
-          ...olderNotes,
-        ])
-      )
+      ...sectionMarks.map(({ group, controls, mark, note, olderNotes }, index) => {
+        const summary = element('summary', {}, [`${group} (${controls.length} ข้อ)`, mark]);
+        const section = element(
+          'details',
+          { className: 'card', attributes: { open: index === 0 } },
+          [
+            summary,
+            ...controls.map(({ row }) => row),
+            textField('หลักฐานและข้อเสนอแนะสำหรับหมวดนี้ (ถ้ามี)', note),
+            ...olderNotes,
+          ]
+        );
+        summary.addEventListener('click', (event) => {
+          event.preventDefault();
+          if (section.open) section.open = false;
+          else openSection(section);
+        });
+        return section;
+      })
     );
     for (const { key, input } of openFields) input.value = record?.details_360?.[key] ?? '';
     oldNote.hidden = !record || !!record.details_360;
@@ -324,7 +339,7 @@ export async function renderEmployeeAssessments(
     const subject = target();
     const missing = controls.find(({ radios }) => !radios.some((radio) => radio.checked));
     if (missing) {
-      missing.row.closest('details').open = true;
+      openSection(missing.row.closest('details'));
       missing.radios[0].focus();
       return status.showError('กรุณาเลือกคะแนนหรือ N/A ให้ครบทุกข้อ');
     }

@@ -2901,3 +2901,7 @@ details[open] > summary {
   color: #b42318;
   font-weight: 700;
 }
+
+.assessment-criteria details > summary {
+  scroll-margin-block-start: calc(max(64px, var(--mobile-header-height, 56px)) + 12px);
+}

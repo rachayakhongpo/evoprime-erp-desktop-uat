@@ -259,8 +259,16 @@ export async function renderEmployeeAssessments(
         );
         summary.addEventListener('click', (event) => {
           event.preventDefault();
-          if (section.open) section.open = false;
-          else openSection(section);
+          if (section.open) {
+            section.open = false;
+            return;
+          }
+          openSection(section);
+          requestAnimationFrame(() => {
+            if (section.isConnected && section.open) {
+              summary.scrollIntoView?.({ block: 'start', inline: 'nearest', behavior: 'instant' });
+            }
+          });
         });
         return section;
       })

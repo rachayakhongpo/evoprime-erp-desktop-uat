@@ -29,9 +29,18 @@ it('allows a developer to submit a complete self assessment and separate open an
   sectionNotes[0].value = 'ตัวอย่างของหมวดแรก';
   const sections = container.querySelectorAll('.assessment-criteria details');
   expect(sections[0].open).toBe(true);
-  sections[1].querySelector('summary').click();
+  const nextSummary = sections[1].querySelector('summary');
+  nextSummary.scrollIntoView = vi.fn();
+  nextSummary.click();
   expect(sections[0].open).toBe(false);
   expect(sections[1].open).toBe(true);
+  await vi.waitFor(() =>
+    expect(nextSummary.scrollIntoView).toHaveBeenCalledWith({
+      block: 'start',
+      inline: 'nearest',
+      behavior: 'instant',
+    })
+  );
   sections[0].querySelector('summary').click();
   expect(sections[1].open).toBe(false);
   expect(sectionNotes[0].value).toBe('ตัวอย่างของหมวดแรก');

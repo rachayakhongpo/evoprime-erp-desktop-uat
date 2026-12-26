@@ -21,6 +21,26 @@ export function renderLoginPage(container, _params, context) {
     type: 'password',
     autocomplete: 'current-password',
   });
+  emailField.input.name = 'username';
+  passwordField.input.name = 'password';
+  passwordField.input.id = 'login-password';
+  const toggle = element('button', {
+    text: 'แสดงรหัสผ่าน',
+    className: 'button is-compact',
+    attributes: { type: 'button', 'aria-controls': 'login-password' },
+    on: {
+      click: () => {
+        const reveal = passwordField.input.type === 'password';
+        passwordField.input.type = reveal ? 'text' : 'password';
+        toggle.textContent = reveal ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน';
+      },
+    },
+  });
+  form.autocomplete = 'on';
+  const rememberHint = element('p', {
+    className: 'muted login-password-hint',
+    text: 'หากต้องการจดจำรหัสผ่าน ให้กดบันทึกเมื่อเบราว์เซอร์ถามหลังเข้าสู่ระบบ',
+  });
   const message = createMessage();
   const submitButton = document.createElement('button');
   submitButton.type = 'submit';
@@ -33,7 +53,14 @@ export function renderLoginPage(container, _params, context) {
     attributes: { href: '#/forgot-password' },
   });
 
-  form.append(emailField.wrapper, passwordField.wrapper, message.element, submitButton, forgotLink);
+  form.append(
+    emailField.wrapper,
+    element('div', { className: 'login-password-field' }, [passwordField.wrapper, toggle]),
+    rememberHint,
+    message.element,
+    submitButton,
+    forgotLink
+  );
   container.append(authFrame('เข้าสู่ระบบ', [form]));
 
   form.addEventListener('submit', async (event) => {

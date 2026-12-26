@@ -61,3 +61,32 @@ it.each([
   });
   expect(sendPasswordResetEmail).not.toHaveBeenCalled();
 });
+
+it('requests recovery through Auth when the directory check is unavailable', async () => {
+  const container = document.createElement('div');
+  const sendPasswordResetEmail = vi.fn().mockResolvedValue({ ok: true });
+  renderForgotPasswordPage(
+    container,
+    {},
+    {
+      authService: { sendPasswordResetEmail },
+      dataService: { invokeFunction: async () => ({ ok: false, errorMessage: '404' }) },
+    }
+  );
+  container.querySelector('input[type="email"]').value = 'employee@example.test';
+  container.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+  await vi.waitFor(() => expect(container.textContent).toContain('หากมีบัญชีสำหรับอีเมลนี้'));
+  expect(sendPasswordResetEmail).toHaveBeenCalledOnce();
+});
+
+it('lets the employee reveal and hide the password while keeping password-manager hints', () => {
+  const container = document.createElement('div');
+  renderLoginPage(container, {}, {});
+  const password = container.querySelector('[name="password"]');
+  const toggle = container.querySelector('[aria-controls="login-password"]');
+  expect(password.autocomplete).toBe('current-password');
+  toggle.click();
+  expect(password.type).toBe('text');
+  toggle.click();
+  expect(password.type).toBe('password');
+});

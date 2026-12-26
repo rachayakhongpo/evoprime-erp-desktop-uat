@@ -2,7 +2,7 @@
  * โครงหน้าจอหลัก (Layout)
  * ทำอะไร: พื้นที่เนื้อหา (แต่ละหน้าวาดหัวของตัวเองตาม mockup) + ปุ่มเปิดเมนูบนมือถือ
  * เกี่ยวกับใคร: ทุกคน
- * กติกาสำคัญ: เมนูล่างซ่อนในหน้า login/ยังไม่มีสิทธิ์ · ปุ่มเมนูสูง ≥48px · สีเน้นตามตำแหน่ง
+ * ปุ่มเมนูมือถืออยู่ในส่วนหัวและใช้รายการเดียวกับแถบด้านข้าง
  */
 import { createDesktopNavigation } from './desktop-navigation.js';
 import { element } from '../shared/ui/dom.js';
@@ -26,13 +26,10 @@ export function renderLayout(
     },
     ['เมนู']
   );
-  const navigation = element(
-    'nav',
-    { className: 'bottom-nav', attributes: { 'aria-label': 'เมนูหลัก' } },
-    [element('div', { className: 'bottom-nav-inner' }, [menuButton])]
-  );
-  const shell = element('div', { className: 'app-shell' }, [contentElement, navigation]);
+  const shell = element('div', { className: 'app-shell' }, [contentElement]);
   const desktop = createDesktopNavigation(shell, routes, visibleEntities, onSignOut);
+  menuButton.className = 'mobile-main-menu-button';
+  desktop.top.prepend(menuButton);
   shell.prepend(desktop.nav, desktop.top);
   desktop.nav.id = 'mobile-main-menu';
   const closeMenu = () => {
@@ -58,7 +55,6 @@ export function renderLayout(
   function updateNavigation({ visible, path, accentColor, profile }) {
     closeMenu();
     desktop.update({ visible, path, profile });
-    navigation.hidden = !visible;
     shell.classList.toggle('without-nav', !visible);
     shell.style.setProperty('--accent-color', accentColor);
   }

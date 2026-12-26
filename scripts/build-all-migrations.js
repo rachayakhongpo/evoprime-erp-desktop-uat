@@ -435,6 +435,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701121000',
     nextStep: 'อัปเดตเว็บจาก Build 64',
   },
+  {
+    outputFile: 'MIGRATIONS-50-require-assessment-open-answers.sql',
+    title: 'MIGRATIONS-50 — บังคับกรอกคำตอบปลายเปิด',
+    firstVersion: '202701131000',
+    lastVersion: '202701131000',
+    nextStep: 'อัปเดตเว็บจาก Build 65',
+  },
 ];
 
 export function listMigrations() {

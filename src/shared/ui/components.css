@@ -2850,3 +2850,30 @@ details[open] > summary {
 .assessment-360-item .assessment-scale {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
+
+.login-password-field {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.login-password-field .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.login-password-field button {
+  flex: 0 0 auto;
+  min-height: 44px;
+}
+
+.login-password-hint {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.assessment-required {
+  margin-inline-start: 0.28em;
+  color: #b42318;
+  font-weight: 700;
+}

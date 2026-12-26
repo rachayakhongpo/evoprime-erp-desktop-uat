@@ -25,6 +25,12 @@ it('allows a developer to submit a complete self assessment and separate open an
     radios[index % 6].checked = true;
   });
   const answers = container.querySelectorAll('.assessment-questions textarea');
+  container.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+  expect(dataService.rpc).not.toHaveBeenCalled();
+  expect(answers[0].getAttribute('aria-invalid')).toBe('true');
+  answers.forEach((answer) => {
+    answer.value = 'N/A';
+  });
   answers[0].value = 'Work completed';
   answers[1].value = 'Tools needed';
   container.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
@@ -33,7 +39,11 @@ it('allows a developer to submit a complete self assessment and separate open an
     answers: Object.fromEntries(
       Array.from({ length: 37 }, (_, i) => [`common_${i + 1}`, i % 6 === 5 ? null : (i % 6) + 1])
     ),
-    notes: { open_1: 'Work completed', open_2: 'Tools needed' },
+    notes: {
+      ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`open_${i + 1}`, 'N/A'])),
+      open_1: 'Work completed',
+      open_2: 'Tools needed',
+    },
   });
   await vi.waitFor(() =>
     expect(confirm).toHaveBeenCalledWith(

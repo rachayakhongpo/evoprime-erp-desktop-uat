@@ -28,27 +28,31 @@ export function renderForgotPasswordPage(container, _params, context) {
   ]);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (submit.disabled) return;
     message.clear();
     const address = email.input.value.trim();
     setBusy(submit, true, 'กำลังส่ง…');
-    const checked = await context.dataService.invokeFunction('check-recovery-email', {
-      email: address,
-    });
-    if (!checked.ok || checked.data?.exists !== true) {
-      setBusy(submit, false);
-      return message.showError(
-        checked.ok && checked.data?.exists === false
-          ? 'ไม่มีอีเมลนี้ในระบบ กรุณาตรวจสอบอีเมลใหม่อีกครั้ง'
-          : (checked.errorMessage ?? 'ตรวจสอบอีเมลไม่ได้ กรุณาลองใหม่')
+    try {
+      const checked = await context.dataService.invokeFunction('check-recovery-email', {
+        email: address,
+      });
+      if (checked.ok && checked.data?.exists === false)
+        return message.showError('ไม่มีอีเมลนี้ในระบบ กรุณาตรวจสอบอีเมลใหม่อีกครั้ง');
+
+      // Auth can still accept a reset request when the optional directory lookup is unavailable.
+      const result = await context.authService.sendPasswordResetEmail(
+        address,
+        buildRecoveryRedirectUrl(window.location.origin)
       );
+      if (!result.ok) return message.showError(result.errorMessage);
+      message.showSuccess(
+        checked.ok && checked.data?.exists === true
+          ? `กรุณาตรวจสอบกล่องข้อความของ ${address}`
+          : `หากมีบัญชีสำหรับอีเมลนี้ กรุณาตรวจสอบกล่องข้อความของ ${address}`
+      );
+    } finally {
+      setBusy(submit, false);
     }
-    const result = await context.authService.sendPasswordResetEmail(
-      address,
-      buildRecoveryRedirectUrl(window.location.origin)
-    );
-    setBusy(submit, false);
-    if (!result.ok) return message.showError(result.errorMessage);
-    message.showSuccess(`กรุณาตรวจสอบกล่องข้อความของ ${address}`);
   });
   container.append(authFrame('ลืมรหัสผ่าน', [form]));
 }

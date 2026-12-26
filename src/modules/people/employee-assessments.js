@@ -19,11 +19,19 @@ const textField = (label, input) =>
     input,
   ]);
 
+const requiredMark = () =>
+  element('span', {
+    className: 'assessment-required',
+    text: '*',
+    attributes: { hidden: true, 'aria-label': 'ยังกรอกไม่ครบ' },
+  });
+
 const noteInput = () => element('textarea', { attributes: { rows: '2', maxlength: '2000' } });
 
 const option = (value, text) => element('option', { text, attributes: { value } });
 
-function assessmentCriterion([key, title, description, context]) {
+function assessmentCriterion([key, , description, context]) {
+  const mark = requiredMark();
   const radios = [1, 2, 3, 4, 5, 'N/A'].map((score) =>
     element('input', {
       attributes: {
@@ -36,15 +44,18 @@ function assessmentCriterion([key, title, description, context]) {
   );
   const row = element('div', { className: 'assessment-criterion' }, [
     element('div', { className: 'assessment-criterion-copy' }, [
-      element('strong', { text: title, attributes: { id: `assessment-${key}` } }),
-      element('span', { className: 'muted', text: description }),
+      element('strong', { attributes: { id: `assessment-${key}` } }, [description, mark]),
       context ? element('small', { text: context }) : null,
     ]),
     element(
       'div',
       {
         className: 'assessment-scale',
-        attributes: { role: 'radiogroup', 'aria-labelledby': `assessment-${key}` },
+        attributes: {
+          role: 'radiogroup',
+          'aria-labelledby': `assessment-${key}`,
+          'aria-required': 'true',
+        },
       },
       radios.map((radio) => element('label', {}, [radio, element('span', { text: radio.value })]))
     ),
@@ -59,6 +70,7 @@ function assessmentCriterion([key, title, description, context]) {
   return {
     key,
     radios,
+    mark,
     row: element('div', { className: 'assessment-360-item' }, [row, notes]),
     example,
     suggestion,
@@ -145,11 +157,15 @@ export async function renderEmployeeAssessments(
     ([key, title, question]) => ({
       key,
       input: noteInput(),
+      mark: requiredMark(),
       title,
       question,
     })
   );
   let controls = [];
+  let sectionMarks = [];
+  let showMissing = false;
+  const openMark = requiredMark();
   const oldNote = element('p', { className: 'muted', attributes: { hidden: true } });
   const status = createMessage();
   const save = element('button', {
@@ -174,7 +190,29 @@ export async function renderEmployeeAssessments(
     save.disabled = locked;
     if (locked) status.showInfo(completedText);
   }
+  function markIncomplete() {
+    const mark = (indicator, invalid) => {
+      indicator.hidden = !showMissing || !invalid;
+    };
+    for (const control of controls)
+      mark(control.mark, !control.radios.some((radio) => radio.checked));
+    for (const section of sectionMarks)
+      mark(
+        section.mark,
+        section.controls.some((control) => !control.mark.hidden)
+      );
+    for (const field of openFields) {
+      const invalid = !field.input.value.trim();
+      mark(field.mark, invalid);
+      field.input.setAttribute('aria-invalid', String(showMissing && invalid));
+    }
+    mark(
+      openMark,
+      openFields.some((field) => !field.mark.hidden)
+    );
+  }
   function loadAnswers() {
+    showMissing = false;
     const record = records.get(target());
     const position = self
       ? (profile.realPositionCode ?? profile.positionCode)
@@ -189,7 +227,7 @@ export async function renderEmployeeAssessments(
       const control = assessmentCriterion(criterion);
       const group = criterion[1];
       if (!sections.has(group)) sections.set(group, []);
-      sections.get(group).push(control.row);
+      sections.get(group).push(control);
       const savedScore = record?.criteria[control.key];
       for (const radio of control.radios) {
         radio.checked =
@@ -200,11 +238,16 @@ export async function renderEmployeeAssessments(
       control.suggestion.value = record?.details_360?.[control.key + '_suggestion'] ?? '';
       return control;
     });
+    sectionMarks = [...sections].map(([group, controls]) => ({
+      group,
+      controls,
+      mark: requiredMark(),
+    }));
     criteriaPanel.replaceChildren(
-      ...[...sections].map(([group, rows], index) =>
+      ...sectionMarks.map(({ group, controls, mark }, index) =>
         element('details', { className: 'card', attributes: { open: index === 0 } }, [
-          element('summary', { text: `${group} (${rows.length} ข้อ)` }),
-          ...rows,
+          element('summary', {}, [`${group} (${controls.length} ข้อ)`, mark]),
+          ...controls.map(({ row }) => row),
         ])
       )
     );
@@ -217,6 +260,7 @@ export async function renderEmployeeAssessments(
           .join(' — ');
     status.clear();
     updateLockedState();
+    markIncomplete();
   }
   person.addEventListener('change', loadAnswers);
 
@@ -247,10 +291,21 @@ export async function renderEmployeeAssessments(
         criteriaPanel,
       ]),
       element('fieldset', { className: 'assessment-questions' }, [
-        element('legend', { text: 'คำถามปลายเปิด' }),
-        ...openFields.map(({ title, question, input }) =>
-          textField(title === question ? question : `${title} — ${question}`, input)
-        ),
+        element('legend', {}, ['คำถามปลายเปิด', openMark]),
+        element('p', {
+          className: 'muted',
+          text: 'ตอบทุกข้อ หากไม่มีความคิดเห็น ให้พิมพ์ N/A หรือ ไม่มี',
+        }),
+        ...openFields.map(({ title, question, input, mark }) => {
+          input.setAttribute('aria-required', 'true');
+          return element('label', { className: 'field' }, [
+            element('span', { className: 'field-label' }, [
+              title === question ? question : `${title} — ${question}`,
+              mark,
+            ]),
+            input,
+          ]);
+        }),
       ]),
       oldNote,
       status.element,
@@ -258,15 +313,28 @@ export async function renderEmployeeAssessments(
     ]
   );
 
+  form.addEventListener('input', () => {
+    if (showMissing) markIncomplete();
+  });
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (save.disabled || submitted.has(target()) || !form.reportValidity()) return;
+    showMissing = true;
+    markIncomplete();
     const subject = target();
     const missing = controls.find(({ radios }) => !radios.some((radio) => radio.checked));
     if (missing) {
       missing.row.closest('details').open = true;
       missing.radios[0].focus();
       return status.showError('กรุณาเลือกคะแนนหรือ N/A ให้ครบทุกข้อ');
+    }
+    const blankAnswer = openFields.find(({ input }) => !input.value.trim());
+    if (blankAnswer) {
+      blankAnswer.input.focus();
+      return status.showError(
+        'กรุณาตอบคำถามปลายเปิดทุกข้อ หากไม่มีความคิดเห็นให้พิมพ์ N/A หรือ ไม่มี'
+      );
     }
     const criteria = Object.fromEntries(
       controls.map(({ key, radios }) => {

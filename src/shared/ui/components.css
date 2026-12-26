@@ -2840,3 +2840,13 @@ details[open] > summary {
   margin: 0.2rem 0 0.75rem;
   overflow-wrap: anywhere;
 }
+
+.assessment-360-item {
+  display: grid;
+  gap: 0.4rem;
+  padding-block: 0.65rem;
+}
+
+.assessment-360-item .assessment-scale {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}

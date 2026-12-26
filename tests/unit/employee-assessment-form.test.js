@@ -18,27 +18,22 @@ it('allows a developer to submit a complete self assessment and separate open an
   };
   await renderEmployeeAssessments(container, { kind: 'self' }, { dataService, sessionStore });
   const groups = container.querySelectorAll('[role="radiogroup"]');
-  expect(groups).toHaveLength(5);
+  expect(groups).toHaveLength(37);
   groups.forEach((group, index) => {
     const radios = group.querySelectorAll('input[type="radio"]');
-    expect(radios).toHaveLength(5);
-    radios[index].checked = true;
+    expect(radios).toHaveLength(6);
+    radios[index % 6].checked = true;
   });
-  const answers = container.querySelectorAll('textarea');
+  const answers = container.querySelectorAll('.assessment-questions textarea');
   answers[0].value = 'Work completed';
   answers[1].value = 'Tools needed';
   container.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
-  expect(dataService.rpc).toHaveBeenCalledWith('save_employee_assessment_response', {
+  expect(dataService.rpc).toHaveBeenCalledWith('save_employee_assessment_360', {
     target_employee: 'dev',
-    answers: {
-      accuracy: 1,
-      deadline: 2,
-      discipline: 3,
-      confidentiality: 4,
-      problem_solving: 5,
-    },
-    strengths_note: 'Work completed',
-    support_note: 'Tools needed',
+    answers: Object.fromEntries(
+      Array.from({ length: 37 }, (_, i) => [`common_${i + 1}`, i % 6 === 5 ? null : (i % 6) + 1])
+    ),
+    notes: { open_1: 'Work completed', open_2: 'Tools needed' },
   });
   await vi.waitFor(() =>
     expect(confirm).toHaveBeenCalledWith(

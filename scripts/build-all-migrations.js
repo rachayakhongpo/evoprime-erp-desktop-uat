@@ -428,6 +428,13 @@ export const SQL_EDITOR_BUNDLES = [
     lastVersion: '202701111000',
     nextStep: 'อัปเดตเว็บจาก Build 57',
   },
+  {
+    outputFile: 'MIGRATIONS-49-assessment-360-workbook.sql',
+    title: 'MIGRATIONS-49 — แบบประเมิน 360 จาก Excel',
+    firstVersion: '202701121000',
+    lastVersion: '202701121000',
+    nextStep: 'อัปเดตเว็บจาก Build 64',
+  },
 ];
 
 export function listMigrations() {

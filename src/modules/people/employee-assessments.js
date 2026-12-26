@@ -5,72 +5,31 @@ import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 import { createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 import { listAllRows } from '../../shared/ui/list-pagination.js';
 
-const selfCriteria = [
-  [
-    'accuracy',
-    'ความแม่นยำและคุณภาพงาน',
-    'ทำงานในความรับผิดชอบได้ถูกต้องครบถ้วน ลดข้อผิดพลาดและการทำงานซ้ำในเดือนนี้',
-  ],
-  [
-    'deadline',
-    'ความตรงต่อเวลา (Deadline)',
-    'ส่งมอบงานเสร็จตามกำหนด ไม่ทำให้งานของแผนกถัดไปหรือรอบส่งลูกค้าสะดุด',
-  ],
-  [
-    'discipline',
-    'วินัยและความรับผิดชอบ',
-    'ปฏิบัติตามกฎระเบียบของบริษัท/โรงงาน และเข้างาน–เลิกงานตรงเวลา',
-  ],
-  [
-    'confidentiality',
-    'การรักษาความลับและเอกสาร',
-    'จัดเก็บข้อมูลลูกค้า สูตรสินค้า หรือเอกสารภายในอย่างปลอดภัย ไม่เผยแพร่หรือวางทิ้งไว้',
-  ],
-  [
-    'problem_solving',
-    'การแก้ปัญหาและสื่อสาร',
-    'เมื่อพบปัญหาหน้างาน แจ้งผู้เกี่ยวข้องได้ทันท่วงที และช่วยหาทางออกร่วมกัน',
-  ],
-];
+import {
+  commonCriteria,
+  roleCriteria,
+  collaborationCriteria,
+  openQuestions,
+  handoffQuestions,
+} from './assessment-360-questions.js';
 
-const peerCriteria = [
-  [
-    'clarity',
-    'ความชัดเจนของข้อมูล',
-    'สื่อสารและส่งต่อข้อมูล เช่น สเปกงาน ไฟล์อาร์ตเวิร์ก ใบเบิก และเอกสาร QC ได้ชัดเจน ครบถ้วน ลดการถามซ้ำ',
-  ],
-  [
-    'handoff',
-    'ความตรงต่อเวลาในการส่งต่อ',
-    'ส่งมอบงานหรือตอบกลับในส่วนของตนเองทันตามกำหนด ทำให้ทีมไม่ต้องรอ',
-  ],
-  [
-    'cooperation',
-    'ความร่วมมือ',
-    'เต็มใจช่วยเหลือและร่วมกันแก้ปัญหาเมื่อมีออเดอร์เร่งด่วนหรืองานขัดข้อง',
-  ],
-  [
-    'ownership',
-    'ความรับผิดชอบ',
-    'รับผิดชอบงานในส่วนของตนเองได้ดี ไม่ปัดความรับผิดชอบให้ผู้อื่นเมื่อเกิดปัญหา',
-  ],
-  [
-    'attitude',
-    'ทัศนคติและการสื่อสาร',
-    'พูดจาสุภาพ ให้เกียรติ และควบคุมอารมณ์ได้ดีแม้ในสถานการณ์เร่งรีบ',
-  ],
-];
+const textField = (label, input) =>
+  element('label', { className: 'field' }, [
+    element('span', { className: 'field-label', text: label }),
+    input,
+  ]);
+
+const noteInput = () => element('textarea', { attributes: { rows: '2', maxlength: '2000' } });
 
 const option = (value, text) => element('option', { text, attributes: { value } });
 
-function assessmentCriterion([key, title, description]) {
-  const radios = [1, 2, 3, 4, 5].map((score) =>
+function assessmentCriterion([key, title, description, context]) {
+  const radios = [1, 2, 3, 4, 5, 'N/A'].map((score) =>
     element('input', {
       attributes: {
         type: 'radio',
         name: key,
         value: String(score),
-        required: true,
         'aria-label': String(score),
       },
     })
@@ -79,6 +38,7 @@ function assessmentCriterion([key, title, description]) {
     element('div', { className: 'assessment-criterion-copy' }, [
       element('strong', { text: title, attributes: { id: `assessment-${key}` } }),
       element('span', { className: 'muted', text: description }),
+      context ? element('small', { text: context }) : null,
     ]),
     element(
       'div',
@@ -89,7 +49,20 @@ function assessmentCriterion([key, title, description]) {
       radios.map((radio) => element('label', {}, [radio, element('span', { text: radio.value })]))
     ),
   ]);
-  return { key, radios, row };
+  const example = noteInput();
+  const suggestion = noteInput();
+  const notes = element('details', {}, [
+    element('summary', { text: 'เพิ่มหลักฐานหรือข้อเสนอแนะ' }),
+    textField('หลักฐาน / ตัวอย่างเหตุการณ์', example),
+    textField(key.startsWith('peer_') ? 'ผลกระทบต่องาน' : 'ข้อเสนอแนะ', suggestion),
+  ]);
+  return {
+    key,
+    radios,
+    row: element('div', { className: 'assessment-360-item' }, [row, notes]),
+    example,
+    suggestion,
+  };
 }
 
 export async function renderEmployeeAssessments(
@@ -106,7 +79,7 @@ export async function renderEmployeeAssessments(
     self
       ? { ok: true, data: [] }
       : listAllRows(dataService, 'profiles', {
-          select: 'id,full_name,nickname',
+          select: 'id,full_name,nickname,position_code',
           filters: [
             ['is_active', 'eq', true],
             ['position_code', 'not.in', '(developer,executive)'],
@@ -158,9 +131,6 @@ export async function renderEmployeeAssessments(
     );
     return;
   }
-  const controls = (self ? selfCriteria : peerCriteria).map((criterion) =>
-    assessmentCriterion(criterion)
-  );
   const submitted = new Set([...legacy.data, ...history.data].map(({ subject_id }) => subject_id));
   if (checklists.data.length) submitted.add(profile.id);
   const person = element('select', { attributes: { required: !self } }, [
@@ -170,18 +140,17 @@ export async function renderEmployeeAssessments(
       return option(id, submitted.has(id) ? `${name} · ประเมินแล้ว` : name);
     }),
   ]);
-  const questions = self
-    ? [
-        'เดือนนี้มีผลงานหรือเรื่องที่ทำได้ดีเป็นพิเศษอะไรบ้าง?',
-        'เดือนนี้พบปัญหาหรือจุดติดขัดอะไรในงาน และอยากให้หัวหน้า/บริษัทช่วยสนับสนุนเรื่องใด?',
-      ]
-    : [
-        'สิ่งที่เพื่อนร่วมงานคนนี้ทำได้ดีมากในเดือนนี้คืออะไร?',
-        'สิ่งหนึ่งที่หากปรับปรุงได้ จะช่วยให้การทำงานร่วมกันราบรื่นขึ้นในเดือนหน้าคืออะไร?',
-      ];
-  const answers = questions.map(() =>
-    element('textarea', { attributes: { rows: '3', maxlength: '2000' } })
+  const criteriaPanel = element('div', { className: 'form' });
+  const openFields = (self ? openQuestions : [...openQuestions, ...handoffQuestions]).map(
+    ([key, title, question]) => ({
+      key,
+      input: noteInput(),
+      title,
+      question,
+    })
   );
+  let controls = [];
+  const oldNote = element('p', { className: 'muted', attributes: { hidden: true } });
   const status = createMessage();
   const save = element('button', {
     className: 'button is-primary',
@@ -190,13 +159,16 @@ export async function renderEmployeeAssessments(
   });
   const target = () => (self ? profile.id : person.value);
   const records = new Map(history.data.map((row) => [row.subject_id, row]));
-  const fields = [...controls.flatMap(({ radios }) => radios), ...answers];
+  const fields = () => [
+    ...controls.flatMap(({ radios, example, suggestion }) => [...radios, example, suggestion]),
+    ...openFields.map(({ input }) => input),
+  ];
   const completedText = self
     ? 'คุณดำเนินการประเมินตนเองเรียบร้อยแล้ว'
     : 'คุณดำเนินการประเมินเพื่อนร่วมงานเรียบร้อยแล้ว';
   function updateLockedState() {
     const locked = submitted.has(target());
-    fields.forEach((input) => {
+    fields().forEach((input) => {
       input.disabled = locked;
     });
     save.disabled = locked;
@@ -204,11 +176,45 @@ export async function renderEmployeeAssessments(
   }
   function loadAnswers() {
     const record = records.get(target());
-    for (const { key, radios } of controls) {
-      for (const radio of radios) radio.checked = Number(radio.value) === record?.criteria[key];
-    }
-    answers[0].value = record?.strengths ?? '';
-    answers[1].value = record?.support_needed ?? '';
+    const position = self
+      ? (profile.realPositionCode ?? profile.positionCode)
+      : staff.data.find((row) => row.id === target())?.position_code;
+    const questions = [
+      ...commonCriteria,
+      ...(roleCriteria[position] ?? []),
+      ...(self ? [] : collaborationCriteria),
+    ];
+    const sections = new Map();
+    controls = questions.map((criterion) => {
+      const control = assessmentCriterion(criterion);
+      const group = criterion[1];
+      if (!sections.has(group)) sections.set(group, []);
+      sections.get(group).push(control.row);
+      const savedScore = record?.criteria[control.key];
+      for (const radio of control.radios) {
+        radio.checked =
+          savedScore !== undefined &&
+          (savedScore === null ? radio.value === 'N/A' : radio.value === String(savedScore));
+      }
+      control.example.value = record?.details_360?.[control.key + '_example'] ?? '';
+      control.suggestion.value = record?.details_360?.[control.key + '_suggestion'] ?? '';
+      return control;
+    });
+    criteriaPanel.replaceChildren(
+      ...[...sections].map(([group, rows], index) =>
+        element('details', { className: 'card', attributes: { open: index === 0 } }, [
+          element('summary', { text: `${group} (${rows.length} ข้อ)` }),
+          ...rows,
+        ])
+      )
+    );
+    for (const { key, input } of openFields) input.value = record?.details_360?.[key] ?? '';
+    oldNote.hidden = !record || !!record.details_360;
+    oldNote.textContent = oldNote.hidden
+      ? ''
+      : ['ส่งแบบประเมินด้วยแบบฟอร์มเดิมแล้ว', record.strengths, record.support_needed]
+          .filter(Boolean)
+          .join(' — ');
     status.clear();
     updateLockedState();
   }
@@ -232,19 +238,21 @@ export async function renderEmployeeAssessments(
         element('legend', { text: 'เกณฑ์ประเมิน' }),
         element('p', {
           className: 'muted',
-          text: 'เลือกหนึ่งคะแนนต่อข้อ ตั้งแต่ 1 (ควรปรับปรุง) ถึง 5 (ดีเยี่ยม)',
+          text: 'ประเมินจากพฤติกรรมที่สังเกตได้ในช่วง 3–6 เดือนที่ผ่านมา เลือก N/A เมื่อไม่มีข้อมูลเพียงพอ คะแนน N/A ไม่นำมาคำนวณ',
         }),
-        ...controls.map(({ row }) => row),
+        element('p', {
+          className: 'muted',
+          text: '5 ทำได้ดีสม่ำเสมอ · 4 เกินความคาดหวังในหลายครั้ง · 3 ตามความคาดหวัง · 2 พบปัญหาเป็นบางครั้ง · 1 มีปัญหาชัดเจนหรือเกิดซ้ำ',
+        }),
+        criteriaPanel,
       ]),
       element('fieldset', { className: 'assessment-questions' }, [
         element('legend', { text: 'คำถามปลายเปิด' }),
-        ...questions.map((text, index) =>
-          element('label', { className: 'field' }, [
-            element('span', { className: 'field-label', text }),
-            answers[index],
-          ])
+        ...openFields.map(({ title, question, input }) =>
+          textField(title === question ? question : `${title} — ${question}`, input)
         ),
       ]),
+      oldNote,
       status.element,
       element('div', { className: 'assessment-save' }, [save]),
     ]
@@ -254,26 +262,39 @@ export async function renderEmployeeAssessments(
     event.preventDefault();
     if (save.disabled || submitted.has(target()) || !form.reportValidity()) return;
     const subject = target();
+    const missing = controls.find(({ radios }) => !radios.some((radio) => radio.checked));
+    if (missing) {
+      missing.row.closest('details').open = true;
+      missing.radios[0].focus();
+      return status.showError('กรุณาเลือกคะแนนหรือ N/A ให้ครบทุกข้อ');
+    }
     const criteria = Object.fromEntries(
-      controls.map(({ key, radios }) => [key, Number(radios.find((radio) => radio.checked).value)])
+      controls.map(({ key, radios }) => {
+        const selected = radios.find((radio) => radio.checked).value;
+        return [key, selected === 'N/A' ? null : Number(selected)];
+      })
     );
-    const response = {
-      criteria,
-      strengths: answers[0].value.trim(),
-      support_needed: answers[1].value.trim(),
-    };
-    const inputs = [person, ...fields];
+    const notes = Object.fromEntries(
+      [
+        ...openFields.map(({ key, input }) => [key, input.value.trim()]),
+        ...controls.flatMap(({ key, example, suggestion }) => [
+          [key + '_example', example.value.trim()],
+          [key + '_suggestion', suggestion.value.trim()],
+        ]),
+      ].filter(([, value]) => value)
+    );
+    const response = { criteria, details_360: notes };
+    const inputs = [person, ...fields()];
     inputs.forEach((input) => {
       input.disabled = true;
     });
     status.clear();
     setBusy(save, true);
     try {
-      const result = await dataService.rpc('save_employee_assessment_response', {
+      const result = await dataService.rpc('save_employee_assessment_360', {
         target_employee: subject,
         answers: criteria,
-        strengths_note: response.strengths,
-        support_note: response.support_needed,
+        notes,
       });
       if (!result.ok) {
         if (result.errorMessage === 'ส่งแบบประเมินสำหรับรอบเดือนนี้แล้ว') {

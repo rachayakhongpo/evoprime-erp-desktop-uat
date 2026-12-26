@@ -1,3 +1,9 @@
+import {
+  commonCriteria,
+  collaborationCriteria,
+  openQuestions,
+  handoffQuestions,
+} from './assessment-360-questions.js';
 import { element, emptyState } from '../../shared/ui/dom.js';
 import { pageBody, subHeader } from '../../shared/ui/page-header.js';
 
@@ -63,6 +69,29 @@ function employeeResults(rows) {
   ]);
 }
 
+const reportQuestionLabels = new Map(
+  [...commonCriteria, ...collaborationCriteria, ...openQuestions, ...handoffQuestions].map(
+    ([key, title, question]) => [key, key.startsWith('open_') ? title : question]
+  )
+);
+
+function workbookNotes(details) {
+  return Object.entries(details ?? {}).flatMap(([key, value]) => {
+    if (!value || key === 'open_1' || key === 'open_2') return [];
+    const criterion = key.replace(/_(example|suggestion)$/, '');
+    const label =
+      reportQuestionLabels.get(criterion) ?? `คำถามเฉพาะตำแหน่งข้อ ${criterion.split('_')[1]}`;
+    const prefix = key.endsWith('_example')
+      ? 'หลักฐาน · '
+      : key.endsWith('_suggestion')
+        ? key.startsWith('peer_')
+          ? 'ผลกระทบ · '
+          : 'ข้อเสนอแนะ · '
+        : '';
+    return [[prefix + label, value]];
+  });
+}
+
 function openAnswers(row) {
   return element('details', {}, [
     element('summary', { text: `ดูคำตอบต้นฉบับ · ${row.comments.length} แบบประเมิน` }),
@@ -71,8 +100,12 @@ function openAnswers(row) {
         element('strong', { text: note.self ? 'ประเมินตนเอง' : 'จากเพื่อนร่วมงาน' }),
         ...[
           ['สิ่งที่ทำได้ดี', note.strengths],
-          [note.self ? 'ปัญหาและสิ่งที่ต้องการให้ช่วย' : 'สิ่งที่ควรปรับปรุง', note.improvement],
+          [
+            note.self && !note.details_360 ? 'ปัญหาและสิ่งที่ต้องการให้ช่วย' : 'สิ่งที่ควรปรับปรุง',
+            note.improvement,
+          ],
           ['ความคิดเห็นจากแบบประเมินเดิม', note.legacy],
+          ...workbookNotes(note.details_360),
         ]
           .filter(([, value]) => value)
           .map(([label, value]) => element('p', { text: `${label} — ${value}` })),
@@ -83,8 +116,8 @@ function openAnswers(row) {
 
 const answerGroups = [
   ['จุดแข็ง', 'strengths', () => true],
-  ['สิ่งที่ควรพัฒนา', 'improvement', (note) => !note.self],
-  ['ปัญหาและสิ่งที่ต้องการการสนับสนุน', 'improvement', (note) => note.self],
+  ['สิ่งที่ควรพัฒนา', 'improvement', (note) => !note.self || Boolean(note.details_360)],
+  ['ปัญหาและสิ่งที่ต้องการการสนับสนุน', 'improvement', (note) => note.self && !note.details_360],
   ['ความคิดเห็นจากแบบประเมินเดิม', 'legacy', () => true],
 ];
 

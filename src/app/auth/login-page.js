@@ -5,6 +5,7 @@
  * กติกาสำคัญ: ปุ่มกดซ้ำไม่ได้ระหว่างรอ (DEVELOPER-GUIDE 6)
  */
 import { authFrame } from './auth-frame.js';
+import { ICONS } from '../../shared/ui/icons.js';
 import { element } from '../../shared/ui/dom.js';
 import { createField, createMessage, setBusy } from '../../shared/ui/form-helpers.js';
 
@@ -25,22 +26,24 @@ export function renderLoginPage(container, _params, context) {
   passwordField.input.name = 'password';
   passwordField.input.id = 'login-password';
   const toggle = element('button', {
-    text: 'แสดงรหัสผ่าน',
+    iconHtml: ICONS.eyeOff,
     className: 'button is-compact',
-    attributes: { type: 'button', 'aria-controls': 'login-password' },
+    attributes: { type: 'button', 'aria-controls': 'login-password', 'aria-label': 'แสดงรหัสผ่าน' },
     on: {
       click: () => {
         const reveal = passwordField.input.type === 'password';
         passwordField.input.type = reveal ? 'text' : 'password';
-        toggle.textContent = reveal ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน';
+        toggle.innerHTML = reveal ? ICONS.eye : ICONS.eyeOff;
+        toggle.setAttribute('aria-label', reveal ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
       },
     },
   });
   form.autocomplete = 'on';
-  const rememberHint = element('p', {
-    className: 'muted login-password-hint',
-    text: 'หากต้องการจดจำรหัสผ่าน ให้กดบันทึกเมื่อเบราว์เซอร์ถามหลังเข้าสู่ระบบ',
-  });
+  const remember = element('input', { attributes: { type: 'checkbox', name: 'remember' } });
+  const rememberField = element('label', { className: 'login-remember' }, [
+    remember,
+    'จดจำการเข้าสู่ระบบบนเครื่องนี้',
+  ]);
   const message = createMessage();
   const submitButton = document.createElement('button');
   submitButton.type = 'submit';
@@ -56,7 +59,7 @@ export function renderLoginPage(container, _params, context) {
   form.append(
     emailField.wrapper,
     element('div', { className: 'login-password-field' }, [passwordField.wrapper, toggle]),
-    rememberHint,
+    rememberField,
     message.element,
     submitButton,
     forgotLink
@@ -65,11 +68,16 @@ export function renderLoginPage(container, _params, context) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (submitButton.disabled) return;
     message.clear();
     setBusy(submitButton, true, 'กำลังเข้าสู่ระบบ...');
     const address = emailField.input.value.trim();
     try {
-      const result = await context.authService.signIn(address, passwordField.input.value);
+      const result = await context.authService.signIn(
+        address,
+        passwordField.input.value,
+        remember.checked
+      );
       if (result.ok || address !== emailField.input.value.trim()) return;
       if (result.errorCode === 'invalid_credentials') {
         const checked = await context.dataService.invokeFunction('check-recovery-email', {

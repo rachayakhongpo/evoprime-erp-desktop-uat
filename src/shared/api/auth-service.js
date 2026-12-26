@@ -5,7 +5,7 @@
  * เกี่ยวกับใคร: ทุกคน
  * กติกาสำคัญ:
  *  - ส่ง client เข้ามา (createAuthService(client)) เพื่อเทสต์ด้วย client ปลอมได้
- *  - session จำในเครื่องโดย supabase-js (localStorage) — ปิดแอปแล้วเปิดใหม่ไม่ต้อง login ซ้ำ
+ *  - เซสชันเก็บตามตัวเลือกจดจำการเข้าสู่ระบบ
  *  - ลิงก์รีเซ็ตรหัสผ่านพากลับมาที่ <เว็บ>/?flow=recovery แล้วแอปพาไปหน้า #/reset-password
  *    (ดู src/app/auth/password-recovery.js) — ต้องเพิ่ม URL นี้ใน Supabase Auth → URL Configuration
  */
@@ -35,9 +35,10 @@ async function callSafely(action, translate) {
   }
 }
 
-export function createAuthService(client) {
+export function createAuthService(client, choosePersistence = () => {}) {
   return {
-    signIn(email, password) {
+    signIn(email, password, remember = false) {
+      choosePersistence(remember);
       return callSafely(
         () => client.auth.signInWithPassword({ email: email.trim(), password }),
         (error) =>

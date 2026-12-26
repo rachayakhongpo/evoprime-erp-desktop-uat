@@ -7,12 +7,12 @@ import { createAuthService } from '../shared/api/auth-service.js';
 import { createDataService } from '../shared/api/data-service.js';
 import { configureNotifications } from '../shared/api/notification-hooks.js';
 import { createProfileService } from '../shared/api/profile-service.js';
-import { getSupabaseClient } from '../shared/api/supabase-client.js';
+import { chooseSessionPersistence, getSupabaseClient } from '../shared/api/supabase-client.js';
 import { createSessionStore } from './auth/session-store.js';
 
 export function createAppContext() {
   const client = getSupabaseClient();
-  const authService = createAuthService(client);
+  const authService = createAuthService(client, chooseSessionPersistence);
   const profiles = createProfileService(client);
   const dataService = createDataService(client);
   const sessionStore = createSessionStore({

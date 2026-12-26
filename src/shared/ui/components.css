@@ -2867,9 +2867,22 @@ details[open] > summary {
   min-height: 44px;
 }
 
-.login-password-hint {
+.login-password-field button {
+  min-width: 44px;
+  display: inline-grid;
+  place-items: center;
+}
+
+.login-remember {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.login-remember input {
+  width: auto;
   margin: 0;
-  font-size: 0.8rem;
 }
 
 .assessment-required {

@@ -6,6 +6,10 @@
  *  - ค่า VITE_* ถูกฝังตอน build: เปลี่ยนค่าใน Cloudflare แล้วต้อง build ใหม่จึงมีผล
  */
 import { createClient } from '@supabase/supabase-js';
+import { createAuthSessionStorage } from './auth-session-storage.js';
+
+const sessionStorage = createAuthSessionStorage();
+export const chooseSessionPersistence = sessionStorage.choosePersistence;
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -34,7 +38,8 @@ export function getSupabaseClient() {
       auth: {
         // PKCE: ลิงก์ในอีเมล (ลืมรหัสผ่าน) ส่ง ?code= กลับมาทาง query ไม่ชนกับ hash router
         flowType: 'pkce',
-        persistSession: true, // จำ login ในเครื่อง ปิดแอปแล้วเปิดใหม่ไม่ต้อง login ซ้ำ
+        persistSession: true,
+        storage: sessionStorage.storage,
         autoRefreshToken: true,
         // Recovery/Invite links are verified explicitly before choosing a reset route.
         detectSessionInUrl: !/[?&]flow=(recovery|invite)(?:&|$)/.test(
